@@ -156,7 +156,7 @@ export function NoteCard({
           ) : null}
         </div>
 
-        {canWrite && note.status !== "archived" ? (
+        {canWrite ? (
           <Button
             type="button"
             size="sm"

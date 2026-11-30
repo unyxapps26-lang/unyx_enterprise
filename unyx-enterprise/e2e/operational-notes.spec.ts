@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test"
 
 const userId = "11111111-1111-4111-8111-111111111111"
 const organizationId = "22222222-2222-4222-8222-222222222222"
+const branchId = "44444444-4444-4444-8444-444444444444"
 
 // O prazo é digitado no horário de Brasília e precisa chegar ao banco com o fuso correto.
 test.use({ timezoneId: "America/Sao_Paulo" })
@@ -43,6 +44,9 @@ test.describe("authenticated operational notes", () => {
         if (failAudit) return route.fulfill({ status: 500, json: { message: "audit indisponivel" } })
         return route.fulfill({ status: 201, json: [] })
       }
+      if (table === "branches" && method === "GET") {
+        return route.fulfill({ json: [{ id: branchId, organization_id: organizationId, name: "Loja Centro", active: true }] })
+      }
       if (table === "operational_notes") {
         if (method === "POST") {
           const body = route.request().postDataJSON() as Row
@@ -64,7 +68,12 @@ test.describe("authenticated operational notes", () => {
         }
         const id = url.searchParams.get("id")?.replace("eq.", "")
         if (id) return route.fulfill({ json: notes.find((note) => note.id === id) ?? null })
-        return route.fulfill({ json: notes })
+        // Quadro (status=neq.archived) e coluna de arquivadas (status=eq.archived) vêm separados.
+        const status = url.searchParams.get("status")
+        const rows = notes.filter((note) =>
+          status === "neq.archived" ? note.status !== "archived" : status === "eq.archived" ? note.status === "archived" : true
+        )
+        return route.fulfill({ json: rows })
       }
       return route.fulfill({ json: [] })
     })
@@ -85,6 +94,7 @@ test.describe("authenticated operational notes", () => {
 
     await expect.poll(() => posted.length).toBe(1)
     expect(posted[0]).toMatchObject({
+      branch_id: branchId,
       title: "Balança do caixa 3",
       content: "A balança está descalibrada.",
       status: "open",
@@ -95,7 +105,8 @@ test.describe("authenticated operational notes", () => {
     await expect(page.getByRole("heading", { name: "Balança do caixa 3" })).toBeVisible()
 
     // Edita: o campo mostra o horário local e o salvamento mantém o prazo.
-    await page.getByRole("button", { name: "Editar" }).click()
+    await page.getByRole("button", { name: "Mais ações para Balança do caixa 3" }).click()
+    await page.getByRole("menuitem", { name: "Editar" }).click()
     await expect(page.getByLabel("Prazo")).toHaveValue("05/11/2030 12:00")
     await page.getByLabel("Título").fill("Balança do caixa 4")
     await page.getByLabel("Conteúdo").fill("Calibrada pelo técnico.")
@@ -120,19 +131,41 @@ test.describe("authenticated operational notes", () => {
     await page.getByRole("button", { name: "Salvar anotação" }).click()
     await expect(page.getByRole("heading", { name: "Falta de sacolas" })).toBeVisible()
 
-    // Sem anotação arquivada não há Excluir: só Arquivar.
-    await expect(page.getByRole("button", { name: "Excluir" })).toHaveCount(0)
+    // Sem anotação arquivada não há Excluir no menu.
+    await page.getByRole("button", { name: "Mais ações para Falta de sacolas" }).click()
+    await expect(page.getByRole("menuitem", { name: "Excluir" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
 
     await page.getByRole("button", { name: "Analisar" }).click()
     await expect.poll(() => patches.length).toBe(1)
     expect(patches[0]).toMatchObject({ status: "in_review" })
     await expect(page.getByRole("button", { name: "Resolver" })).toBeVisible()
 
-    await page.getByRole("button", { name: "Arquivar" }).click()
+    await page.getByRole("button", { name: "Mais ações para Falta de sacolas" }).click()
+    await page.getByRole("menuitem", { name: "Arquivada" }).click()
     await expect.poll(() => patches.length).toBe(2)
     expect(patches[1]).toMatchObject({ status: "archived" })
-    await expect(page.getByRole("button", { name: "Excluir" })).toBeVisible()
+
+    // Arquivadas só aparecem quando pedidas; lá o menu oferece Excluir.
+    await page.getByRole("button", { name: "Ver arquivadas" }).click()
     await expect(page.getByRole("button", { name: "Reabrir" })).toBeVisible()
+    await page.getByRole("button", { name: "Mais ações para Falta de sacolas" }).click()
+    await expect(page.getByRole("menuitem", { name: "Excluir" })).toBeVisible()
+  })
+
+  test("asks what was done when resolving", async ({ page }) => {
+    await page.getByRole("button", { name: "Nova anotação" }).click()
+    await page.getByLabel("Título").fill("Troco acabando")
+    await page.getByLabel("Conteúdo").fill("Caixa 2 sem moedas.")
+    await page.getByRole("button", { name: "Salvar anotação" }).click()
+    await page.getByRole("button", { name: "Analisar" }).click()
+    await page.getByRole("button", { name: "Resolver" }).click()
+
+    await page.getByLabel("O que foi feito? (opcional)").fill("Tesouraria repôs as moedas.")
+    await page.getByRole("button", { name: "Marcar como resolvida" }).click()
+    await expect.poll(() => patches.length).toBe(2)
+    expect(patches[1]).toMatchObject({ status: "resolved", resolution_note: "Tesouraria repôs as moedas." })
+    await expect(page.getByText("Tesouraria repôs as moedas.")).toBeVisible()
   })
 
   test("rolls the card back when moving fails", async ({ page }) => {
@@ -158,11 +191,14 @@ test.describe("authenticated operational notes", () => {
     await page.getByRole("button", { name: "Salvar anotação" }).click()
     await expect(page.getByRole("heading", { name: "Vazamento no freezer" })).toBeVisible()
 
+    // Pula a espera da janela de impressão (100 ms); os demais timers seguem normais.
     await page.evaluate(() => {
-      window.setTimeout = ((fn: TimerHandler, ms?: number) =>
-        ms === 100 ? 0 : setTimeout(fn, ms)) as typeof window.setTimeout
+      const original = window.setTimeout.bind(window)
+      window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) =>
+        ms === 100 ? 0 : original(fn, ms, ...args)) as typeof window.setTimeout
     })
-    await page.getByRole("button", { name: "Imprimir" }).click()
+    await page.getByRole("button", { name: "Mais ações para Vazamento no freezer" }).click()
+    await page.getByRole("menuitem", { name: "Imprimir" }).click()
     await expect
       .poll(async () => {
         for (const frame of page.frames()) {
