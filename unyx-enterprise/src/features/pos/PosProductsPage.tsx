@@ -35,6 +35,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useBranches,
   useCreateProduct,
@@ -1326,53 +1327,67 @@ export function PosProductsPage() {
             {activeView === "products" ? (
               <Card className="border bg-white shadow-sm">
                 <CardHeader>
-                  <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-                    <CardTitle>Produtos cadastrados</CardTitle>
-                    <div className="flex flex-wrap gap-2">
-                      <div className="relative">
-                        <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          className="w-56 pl-8"
-                          placeholder="Buscar nome, codigo, marca..."
-                          value={search}
-                          onChange={(e) => setSearch(e.target.value)}
-                        />
-                      </div>
-                      <select
-                        className={`${fieldClass} w-40`}
-                        value={categoryFilter}
-                        onChange={(e) => setCategoryFilter(e.target.value)}
-                      >
-                        <option value="">Todas categorias</option>
-                        {categoryNames.map((category) => (
-                          <option key={category} value={category}>
-                            {category}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        className={`${fieldClass} w-36`}
-                        value={kindFilter}
-                        onChange={(e) => setKindFilter(e.target.value)}
-                      >
-                        <option value="">Todos tipos</option>
-                        {productKindOptions.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        className={`${fieldClass} w-36`}
-                        value={stockFilter}
-                        onChange={(e) => setStockFilter(e.target.value)}
-                      >
-                        <option value="all">Todo estoque</option>
-                        <option value="low">Estoque baixo</option>
-                        <option value="out">Sem estoque</option>
-                        <option value="inactive">Inativos</option>
-                      </select>
+                  <CardTitle>Produtos cadastrados</CardTitle>
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <div className="relative min-w-56 flex-1">
+                      <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        className="w-full pl-8"
+                        placeholder="Buscar nome, código, marca..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
                     </div>
+                    <Select
+                      aria-label="Categoria"
+                      className="w-44"
+                      value={categoryFilter}
+                      onValueChange={setCategoryFilter}
+                      options={[
+                        { value: "", label: "Todas as categorias" },
+                        ...categoryNames.map((category) => ({ value: category, label: category })),
+                      ]}
+                    />
+                    <Select
+                      aria-label="Tipo"
+                      className="w-40"
+                      value={kindFilter}
+                      onValueChange={setKindFilter}
+                      options={[
+                        { value: "", label: "Todos os tipos" },
+                        ...productKindOptions.map((option) => ({ value: option.value, label: option.label })),
+                      ]}
+                    />
+                    <Select
+                      aria-label="Estoque"
+                      className="w-40"
+                      value={stockFilter}
+                      onValueChange={setStockFilter}
+                      options={[
+                        { value: "all", label: "Todo o estoque" },
+                        { value: "low", label: "Estoque baixo" },
+                        { value: "out", label: "Sem estoque" },
+                        { value: "inactive", label: "Inativos" },
+                      ]}
+                    />
+                    {search || categoryFilter || kindFilter || stockFilter !== "all" ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setSearch("")
+                          setCategoryFilter("")
+                          setKindFilter("")
+                          setStockFilter("all")
+                        }}
+                      >
+                        Limpar filtros
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className="pt-1 text-xs text-muted-foreground">
+                    Exibindo {filteredProducts.length} de {allProducts.length} produto(s).
                   </div>
                 </CardHeader>
                 <CardContent>
