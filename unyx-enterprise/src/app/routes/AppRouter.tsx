@@ -38,6 +38,9 @@ const PurchasesPage = lazy(() =>
 const CommercialPage = lazy(() =>
   import("@/features/commercial/CommercialPage").then((m) => ({ default: m.CommercialPage }))
 )
+const ProfilePage = lazy(() =>
+  import("@/features/profile/ProfilePage").then((m) => ({ default: m.ProfilePage }))
+)
 const BillingPage = lazy(() =>
   import("@/features/billing/BillingPage").then((m) => ({ default: m.BillingPage }))
 )
@@ -279,6 +282,7 @@ export function AppRouter() {
             </Route>
 
             {/* As proprias telas checam o acesso (dono/admin e equipe Unyx). */}
+            <Route path="profile" element={<ProfilePage />} />
             <Route path="billing" element={<BillingPage />} />
             <Route path="platform" element={<PlatformAdminPage />} />
             </Route>

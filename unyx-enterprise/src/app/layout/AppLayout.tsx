@@ -174,7 +174,9 @@ export function AppLayout() {
       items: group.items.filter((item) => !item.placement && isNavItemVisible(item, profile, isPlatformAdmin)),
     }))
     .filter((group) => group.items.length > 0)
-  const accountItems = allItems.filter((item) => item.placement === "account")
+  const accountItems = allItems
+    .filter((item) => item.placement === "account")
+    .sort((a, b) => Number(b.to === "/app/profile") - Number(a.to === "/app/profile"))
   const currentItem =
     [...allItems].sort((a, b) => b.to.length - a.to.length).find((item) => isItemActive(item.to)) ?? null
   const favoriteItems = favorites

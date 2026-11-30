@@ -10,6 +10,7 @@ import {
   useFinalizePostAllocation,
   useReleaseEmployeeBreak,
 } from "@/hooks/useUnyxData"
+import { useBreakRuleCheck } from "@/hooks/useBreakRules"
 import type { OperationalBreakType, PostAllocation } from "@/types/domain"
 import { isoFromDayAndTime, localDateKey } from "../utils"
 
@@ -71,6 +72,7 @@ export function AllocationTimeActions({
   const adjustStart = useAdjustPostAllocationStart()
   const finalize = useFinalizePostAllocation()
   const releaseBreak = useReleaseEmployeeBreak()
+  const checkBreakRules = useBreakRuleCheck(allocation.branch_id)
   const pending = adjustStart.isPending || finalize.isPending || releaseBreak.isPending
 
   const today = localDateKey(new Date(nowMs))
@@ -124,6 +126,9 @@ export function AllocationTimeActions({
       } else if (mode === "break") {
         const iso = parseTime(allocation.started_at)
         if (!iso) return
+        // Regras da operação (pico, cobertura, sangria) valem para liberar agora; registro retroativo não.
+        const rule = isNow(iso) ? await checkBreakRules(allocation, breakType) : { note: "" }
+        if (!rule) return
         await releaseBreak.mutateAsync({
           allocation_id: allocation.id,
           employee_id: allocation.employee_id,
@@ -132,7 +137,7 @@ export function AllocationTimeActions({
           break_type: breakType,
           started_at: isNow(iso) ? null : iso,
           notes: isNow(iso)
-            ? `${BREAK_TYPE_LABEL[breakType]} liberado pelo controle PDV`
+            ? `${BREAK_TYPE_LABEL[breakType]} liberado pelo controle PDV.${rule.note}`
             : `${BREAK_TYPE_LABEL[breakType]} com saída às ${time}, registrada depois pelo controle PDV`,
         })
         setMode(null)

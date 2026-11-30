@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
+  AlertTriangle,
   Ban,
   CheckCircle2,
   Clock3,
@@ -42,6 +43,8 @@ import {
 import { scheduleStatusLabel, statusMeta } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { AllocationTimeActions } from "@/features/operational/components/AllocationTimeActions"
+import { useBreakRuleCheck } from "@/hooks/useBreakRules"
+import { isResponsibleRole } from "@/features/ops/breakRules"
 import { EmployeeDayTimeline } from "@/features/operational/components/EmployeeDayTimeline"
 import {
   formatDuration,
@@ -695,6 +698,7 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
   const registerEmployeeBreakDelay = useRegisterEmployeeBreakDelay()
   const recordBreakAlreadyDone = useRecordBreakAlreadyDone()
   const recordOperationalEvent = useRecordOperationalEvent()
+  const checkBreakRules = useBreakRuleCheck(selectedBranchId)
 
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null)
   const [selectedPostId, setSelectedPostId] = useState<string>("")
@@ -791,6 +795,18 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
   )
 
   const lateToleranceMinutes = settingsQuery.data?.late_tolerance_minutes ?? 5
+
+  // Regra "Exigir responsável presente": alguém com cargo de gerente, supervisor,
+  // responsável técnico etc. precisa estar em turno enquanto houver equipe trabalhando.
+  const presentStatuses = (statusesQuery.data ?? []).filter(
+    (status) =>
+      (!selectedBranchId || status.branch_id === selectedBranchId) &&
+      !["folga", "finalizado", "aguardando_evento"].includes(status.current_status)
+  )
+  const missingResponsible =
+    Boolean(settingsQuery.data?.require_responsible_presence) &&
+    presentStatuses.length > 0 &&
+    !presentStatuses.some((status) => isResponsibleRole(status.employees?.role))
 
   const scheduleViews = useMemo(() => {
     const map = new Map<string, ScheduleView>()
@@ -1192,13 +1208,15 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
     allocation: PostAllocation,
     breakType: OperationalBreakType
   ) {
+    const rule = await checkBreakRules(allocation, breakType)
+    if (!rule) return
     await releaseEmployeeBreak.mutateAsync({
       allocation_id: allocation.id,
       employee_id: allocation.employee_id,
       post_id: allocation.post_id,
       schedule_id: allocation.schedule_id,
       break_type: breakType,
-      notes: `${breakTypeLabel[breakType]} liberado pelo controle PDV`,
+      notes: `${breakTypeLabel[breakType]} liberado pelo controle PDV.${rule.note}`,
     })
   }
 
@@ -1339,6 +1357,15 @@ Use apenas se ninguém atrasou nem faltou.`
 
   return (
     <div className="space-y-6">
+      {missingResponsible ? (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Nenhum responsável em turno (gerente, supervisor, encarregado ou responsável técnico). A regra
+            "Exigir responsável presente" está ligada em Configurações.
+          </span>
+        </div>
+      ) : null}
       {tab === "overview" ? (
         <SectionPanel
           id="escala-real"

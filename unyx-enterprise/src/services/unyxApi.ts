@@ -952,6 +952,7 @@ export interface OperationalSettingsInput {
   coffee_window_start: string | null
   coffee_window_end: string | null
   coffee_order: "inverse" | "same" | "none"
+  peak_windows?: string | null
 }
 
 export async function getOperationalSettings(

@@ -128,6 +128,8 @@ export interface OperationalSettings {
   coffee_window_start: string | null
   coffee_window_end: string | null
   coffee_order: "inverse" | "same" | "none" | null
+  /** Janelas de pico "HH:MM-HH:MM, ..." (supabase/operational_settings_peak.sql). */
+  peak_windows?: string | null
   created_at: string
   updated_at: string
 }

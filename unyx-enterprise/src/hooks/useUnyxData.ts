@@ -1958,6 +1958,7 @@ export function useSaveOperationalSettings() {
       coffee_window_start: string | null
       coffee_window_end: string | null
       coffee_order: "inverse" | "same" | "none"
+      peak_windows?: string | null
     }) => saveOperationalSettings(profile, input),
     onSuccess: async (settings: OperationalSettings) => {
       await queryClient.invalidateQueries({ queryKey: ["operational-settings"] })

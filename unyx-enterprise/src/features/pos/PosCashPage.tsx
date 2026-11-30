@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { useSearchParams } from "react-router-dom"
 import {
+  AlertTriangle,
   ArrowDownCircle,
   ArrowUpCircle,
   Banknote,
@@ -28,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import {
+  useOperationalSettings,
   useBranches,
   useCashSessions,
   useCloseCashSession,
@@ -43,6 +45,7 @@ import {
   getSelectedCashSessionId,
   setSelectedCashSessionId as persistSelectedCashSessionId,
 } from "@/lib/posSession"
+import { needsCashCount } from "@/features/ops/breakRules"
 import { useAppStore } from "@/store/useAppStore"
 import type { CashSession, PosCashMovementType } from "@/types/domain"
 
@@ -74,6 +77,7 @@ export function PosCashPage() {
   const focus = searchParams.get("focus")
   const lastAppliedFocusRef = useRef<string | null>(null)
   const selectedBranchId = useAppStore((state) => state.selectedBranchId)
+  const cashSettings = useOperationalSettings(selectedBranchId)
   const branches = useBranches()
   const employees = useEmployees(null)
   const posts = useOperationalPosts()
@@ -334,6 +338,16 @@ export function PosCashPage() {
 
             {session ? (
               <>
+                {needsCashCount(session.expected_amount, cashSettings.data?.cash_count_alert_amount) ? (
+                  <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                    <span>
+                      Saldo esperado de {formatCurrency(session.expected_amount)} passou do limite de{" "}
+                      {formatCurrency(cashSettings.data?.cash_count_alert_amount ?? 0)} definido em Configurações. Faça uma
+                      sangria.
+                    </span>
+                  </div>
+                ) : null}
                 <BentoGrid>
                   <MetricCard
                     title="Valor inicial"

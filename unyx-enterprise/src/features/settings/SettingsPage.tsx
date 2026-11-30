@@ -1,46 +1,17 @@
 import { Link } from "react-router-dom"
-import { useMemo, useState } from "react"
-import type { FormEvent } from "react"
-import {
-  AlertTriangle,
-  Building,
-  CheckCircle2,
-  ChevronDown,
-  CreditCard,
-  Gauge,
-  KeyRound,
-  Lock,
-  RotateCcw,
-  Settings2,
-  Shield,
-  User,
-} from "lucide-react"
+import { useState } from "react"
+import type { FormEvent, ReactNode } from "react"
+import { Building, CheckCircle2, Circle, Coffee, CreditCard, Lock, RotateCcw, Settings2, ShieldAlert, Undo2 } from "lucide-react"
 
 import { useAuth } from "@/app/providers/auth-context"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { StateBlock } from "@/components/shared/StateBlock"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
-import {
-  useAllEmployees,
-  useBranches,
-  useOperationalSettings,
-  useOrganization,
-  useOrganizationModules,
-  useSaveOperationalSettings,
-  useSubscription,
-  useUpdateCurrentUserPassword,
-  useUpdateCurrentUserProfile,
-  useUpdateOrganization,
-} from "@/hooks/useUnyxData"
+import { centsToBRL, moduleLabel, subscriptionStatusLabel } from "@/features/billing/billingLabels"
+import { parsePeakWindows } from "@/features/ops/breakRules"
 import {
   getOperationalMode,
   getOperationalModeDefaults,
@@ -48,1000 +19,487 @@ import {
   operationalModeNames,
   type OperationalMode,
 } from "@/features/ops/modes/operationalModes"
+import { useEntitlements, usePlanCatalog } from "@/hooks/useBilling"
+import { useResetBranchOperationalSettings } from "@/hooks/useSettings"
 import {
-  getProductModulePlanAccess,
-  productModuleGroups,
-  type ProductModuleKey,
-} from "@/lib/coreModules"
-import { planConfig } from "@/lib/plans"
-import type {
-  Branch,
-  BusinessSegment,
-  EmployeeWithRelations,
-  OperationalSettings,
-  Organization,
-  OrganizationModule,
-  Subscription,
-  SubscriptionPlan,
-  UserProfile,
-  UserRole,
-} from "@/types/domain"
+  useAllEmployees,
+  useBranches,
+  useOperationalSettings,
+  useOrganization,
+  useSaveOperationalSettings,
+  useUpdateOrganization,
+} from "@/hooks/useUnyxData"
+import { documentError, formatDocument, onlyDigits } from "@/lib/document"
+import { formatDateBR } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import type { Branch, BusinessSegment, OperationalSettings, Organization, UserProfile } from "@/types/domain"
 
-type OperationalSettingsFormValues = {
-  mode: OperationalMode
-} & ReturnType<typeof getOperationalModeDefaults>
+import { Field, FormError, SectionCard, ViewTabs } from "../erp/ui"
 
-const adminRoles: UserRole[] = ["owner", "admin"]
-
-const roleLabel: Record<UserRole, string> = {
-  owner: "Proprietário",
-  admin: "Administrador",
-  branch_manager: "Gerente de filial",
-  supervisor: "Supervisor",
-  operator: "Operador",
-  employee: "Colaborador",
-}
+type Tab = "company" | "operation" | "plan"
 
 const segmentLabel: Record<BusinessSegment, string> = {
   retail_store: "Loja de varejo",
   supermarket: "Supermercado",
   restaurant: "Restaurante",
-  pharmacy: "Farmacia",
+  pharmacy: "Farmácia",
   other: "Outro",
 }
 
-const planLabel: Record<SubscriptionPlan, string> = {
-  starter: planConfig.starter.label,
-  growth: planConfig.growth.label,
-  enterprise: planConfig.enterprise.label,
-}
+type RuleKey =
+  | "require_cashier_cash_count"
+  | "require_coverage_before_break"
+  | "block_break_on_peak_hours"
+  | "require_responsible_presence"
 
-const operationalRuleOptions = [
+// Cada regra diz o que faz de verdade no app (Controle de PDV / Mapa de postos / Caixa).
+const RULES: Array<{ key: RuleKey; label: string; effect: string }> = [
   {
     key: "require_cashier_cash_count",
-    label: "Exigir sangria antes do intervalo",
-    description:
-      "Ative apenas para empresas que precisam confirmar sangria antes de liberar o intervalo de operadores de caixa.",
+    label: "Exigir sangria antes do intervalo do caixa",
+    effect: "Ao liberar intervalo ou café de quem está num caixa, pede a confirmação da sangria e registra o evento.",
   },
   {
     key: "require_coverage_before_break",
     label: "Exigir cobertura antes do intervalo",
-    description:
-      "Mantem o alerta de cobertura para evitar posto descoberto durante o intervalo.",
+    effect: "Avisa quando não há ninguém livre em turno para cobrir o posto durante o intervalo.",
   },
   {
     key: "block_break_on_peak_hours",
     label: "Proteger intervalo em horário de pico",
-    description:
-      "Ajuda a evitar liberação de intervalo nos horários mais sensíveis da operação.",
+    effect: "Avisa ao liberar intervalo dentro do horário de pico definido abaixo.",
   },
   {
     key: "require_responsible_presence",
     label: "Exigir responsável presente",
-    description:
-      "Usado em operações que dependem de supervisor, responsável tecnico ou gerente no turno.",
+    effect: "Mostra alerta no Controle de PDV se ninguém com cargo de gerente, supervisor, encarregado ou responsável técnico estiver em turno.",
   },
-] as const satisfies ReadonlyArray<{
-  key: keyof Pick<
-    OperationalSettingsFormValues,
-    | "require_cashier_cash_count"
-    | "require_coverage_before_break"
-    | "block_break_on_peak_hours"
-    | "require_responsible_presence"
-  >
-  label: string
-  description: string
-}>
+]
 
-function canManageSettings(profile: UserProfile | null) {
-  return Boolean(profile && adminRoles.includes(profile.role))
-}
+type OpsForm = ReturnType<typeof getOperationalModeDefaults> & { mode: OperationalMode; peak_windows: string }
 
-function usagePercent(current: number, limit: number) {
-  if (!limit || limit <= 0) return 0
-  return Math.min(100, Math.round((current / limit) * 100))
-}
-
-function buildOperationalSettingsForm(
-  organization: Organization | null | undefined,
-  settings: OperationalSettings | null | undefined
-): OperationalSettingsFormValues {
+function buildOpsForm(organization: Organization | null | undefined, settings: OperationalSettings | null | undefined): OpsForm {
   const mode = getOperationalMode(settings?.mode ?? organization?.segment)
-  const defaults = getOperationalModeDefaults(mode)
-
+  const d = getOperationalModeDefaults(mode)
   return {
     mode,
-    late_tolerance_minutes:
-      settings?.late_tolerance_minutes ?? defaults.late_tolerance_minutes,
-    break_tolerance_minutes:
-      settings?.break_tolerance_minutes ?? defaults.break_tolerance_minutes,
-    require_cashier_cash_count:
-      settings?.require_cashier_cash_count ?? defaults.require_cashier_cash_count,
-    require_coverage_before_break:
-      settings?.require_coverage_before_break ??
-      defaults.require_coverage_before_break,
-    block_break_on_peak_hours:
-      settings?.block_break_on_peak_hours ?? defaults.block_break_on_peak_hours,
-    require_responsible_presence:
-      settings?.require_responsible_presence ??
-      defaults.require_responsible_presence,
-    queue_attention_threshold:
-      settings?.queue_attention_threshold ?? defaults.queue_attention_threshold,
-    queue_critical_threshold:
-      settings?.queue_critical_threshold ?? defaults.queue_critical_threshold,
-    cash_count_alert_amount:
-      settings?.cash_count_alert_amount ?? defaults.cash_count_alert_amount,
-    coffee_break_enabled:
-      settings?.coffee_break_enabled ?? defaults.coffee_break_enabled,
-    coffee_break_duration_minutes:
-      settings?.coffee_break_duration_minutes ?? defaults.coffee_break_duration_minutes,
-    coffee_window_start:
-      settings?.coffee_window_start ?? defaults.coffee_window_start,
-    coffee_window_end:
-      settings?.coffee_window_end ?? defaults.coffee_window_end,
-    coffee_order:
-      (settings?.coffee_order ?? defaults.coffee_order) as "inverse" | "same" | "none",
+    late_tolerance_minutes: settings?.late_tolerance_minutes ?? d.late_tolerance_minutes,
+    break_tolerance_minutes: settings?.break_tolerance_minutes ?? d.break_tolerance_minutes,
+    require_cashier_cash_count: settings?.require_cashier_cash_count ?? d.require_cashier_cash_count,
+    require_coverage_before_break: settings?.require_coverage_before_break ?? d.require_coverage_before_break,
+    block_break_on_peak_hours: settings?.block_break_on_peak_hours ?? d.block_break_on_peak_hours,
+    require_responsible_presence: settings?.require_responsible_presence ?? d.require_responsible_presence,
+    queue_attention_threshold: settings?.queue_attention_threshold ?? d.queue_attention_threshold,
+    queue_critical_threshold: settings?.queue_critical_threshold ?? d.queue_critical_threshold,
+    cash_count_alert_amount: settings?.cash_count_alert_amount ?? d.cash_count_alert_amount,
+    coffee_break_enabled: settings?.coffee_break_enabled ?? d.coffee_break_enabled,
+    coffee_break_duration_minutes: settings?.coffee_break_duration_minutes ?? d.coffee_break_duration_minutes,
+    coffee_window_start: settings?.coffee_window_start ?? d.coffee_window_start,
+    coffee_window_end: settings?.coffee_window_end ?? d.coffee_window_end,
+    coffee_order: (settings?.coffee_order ?? d.coffee_order) as OpsForm["coffee_order"],
+    peak_windows: settings?.peak_windows ?? "",
   }
 }
 
-function PermissionNotice({ text }: { text: string }) {
+function canManage(profile: UserProfile | null) {
+  return Boolean(profile && (profile.role === "owner" || profile.role === "admin"))
+}
+
+function ReadOnlyNotice() {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-      <span>{text}</span>
+    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+      <Lock className="mt-0.5 size-4 shrink-0" />
+      Somente proprietário ou administrador altera estas configurações.
     </div>
   )
 }
 
-function OrganizationForm({
-  disabled,
-  organization,
-}: {
-  disabled: boolean
-  organization: Organization
-}) {
-  const updateOrganization = useUpdateOrganization()
-  const [error, setError] = useState<string | null>(null)
-  const [form, setForm] = useState({
-    name: organization.name,
-    trade_name: organization.trade_name ?? "",
-    document: organization.document ?? "",
-    segment: organization.segment,
-  })
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-
-    if (disabled) return
-    if (!form.name.trim()) {
-      setError("Informe a razao social da organização.")
-      return
-    }
-
-    await updateOrganization.mutateAsync({
-      name: form.name.trim(),
-      trade_name: form.trade_name.trim() || null,
-      document: form.document.trim() || null,
-      segment: form.segment,
-    })
+/** Número que aceita apagar o campo sem virar 0 na hora. */
+function NumberInput({ value, onChange, min, max, step, disabled }: { value: number; onChange: (n: number) => void; min?: number; max?: number; step?: number; disabled?: boolean }) {
+  const [text, setText] = useState(String(value))
+  const [synced, setSynced] = useState(value)
+  if (value !== synced) {
+    setSynced(value)
+    setText(String(value))
   }
-
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
-      {disabled ? (
-        <PermissionNotice text="Somente proprietários e administradores podem editar dados da organização." />
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Razao social</span>
-          <Input
-            disabled={disabled}
-            value={form.name}
-            onChange={(e) => setForm((current) => ({ ...current, name: e.target.value }))}
-          />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Nome fantasia</span>
-          <Input
-            disabled={disabled}
-            value={form.trade_name}
-            onChange={(e) =>
-              setForm((current) => ({ ...current, trade_name: e.target.value }))
-            }
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Documento</span>
-          <Input
-            disabled={disabled}
-            value={form.document}
-            onChange={(e) =>
-              setForm((current) => ({ ...current, document: e.target.value }))
-            }
-          />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Segmento</span>
-          <Select
-            disabled={disabled}
-            value={form.segment}
-            onValueChange={(value) =>
-              setForm((current) => ({ ...current, segment: value as BusinessSegment }))
-            }
-            options={Object.entries(segmentLabel).map(([value, label]) => ({ value, label }))}
-          />
-        </label>
-      </div>
-
-      {error || updateOrganization.error ? (
-        <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-          {error ?? updateOrganization.error?.message}
-        </div>
-      ) : null}
-
-      <Button type="submit" disabled={disabled || updateOrganization.isPending}>
-        {updateOrganization.isPending ? "Salvando..." : "Salvar organização"}
-      </Button>
-    </form>
-  )
-}
-
-function OperationalSettingsEditor({
-  branches,
-  disabled,
-  initialForm,
-  isLoading,
-  selectedBranchId,
-  selectedSettings,
-  setSelectedBranchId,
-}: {
-  branches: Branch[]
-  disabled: boolean
-  initialForm: OperationalSettingsFormValues
-  isLoading: boolean
-  selectedBranchId: string | null
-  selectedSettings: OperationalSettings | null | undefined
-  setSelectedBranchId: (branchId: string | null) => void
-}) {
-  const saveSettings = useSaveOperationalSettings()
-  const [form, setForm] = useState(initialForm)
-  const inheritedFromOrganization =
-    Boolean(selectedBranchId) && selectedSettings?.branch_id !== selectedBranchId
-
-  function handleModeChange(mode: OperationalMode) {
-    setForm({
-      mode,
-      ...getOperationalModeDefaults(mode),
-    })
-  }
-
-  function handleResetDefaults() {
-    setForm({
-      mode: form.mode,
-      ...getOperationalModeDefaults(form.mode),
-    })
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (disabled) return
-
-    await saveSettings.mutateAsync({
-      branch_id: selectedBranchId,
-      ...form,
-    })
-  }
-
-  return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
-      {disabled ? (
-        <PermissionNotice text="Somente proprietários e administradores podem alterar modos e regras operacionais." />
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">
-          {selectedBranchId ? "Configuração de filial" : "Padrão da organização"}
-        </Badge>
-        {inheritedFromOrganization ? (
-          <Badge variant="secondary">Herdando padrão da organização</Badge>
-        ) : null}
-      </div>
-
-      <label className="space-y-1 text-sm">
-        <span className="font-medium">Escopo da configuração</span>
-        <Select
-          aria-label="Escopo da configuração"
-          value={selectedBranchId ?? ""}
-          onValueChange={(value) => setSelectedBranchId(value || null)}
-          options={[
-            { value: "", label: "Padrão da organização" },
-            ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
-          ]}
-        />
-        <p className="text-xs text-muted-foreground">
-          Escolher uma filial aqui não altera a filial selecionada no restante do app.
-        </p>
-      </label>
-
-      <label className="space-y-1 text-sm">
-        <span className="font-medium">Modo operacional</span>
-        <Select
-          disabled={disabled}
-          value={form.mode}
-          onValueChange={(value) => handleModeChange(value as OperationalMode)}
-          options={Object.entries(operationalModeNames).map(([value, label]) => ({ value, label }))}
-        />
-        <p className="text-xs text-muted-foreground">
-          {operationalModeDescriptions[form.mode]}
-        </p>
-      </label>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Tolerância de atraso (min)</span>
-          <Input
-            disabled={disabled}
-            type="number"
-            min={0}
-            max={120}
-            value={form.late_tolerance_minutes}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                late_tolerance_minutes: Number(event.target.value),
-              }))
-            }
-          />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Tolerância de intervalo (min)</span>
-          <Input
-            disabled={disabled}
-            type="number"
-            min={0}
-            max={120}
-            value={form.break_tolerance_minutes}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                break_tolerance_minutes: Number(event.target.value),
-              }))
-            }
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        {operationalRuleOptions.map((option) => (
-          <label
-            key={option.key}
-            className="flex items-start gap-2 rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3 text-sm"
-          >
-            <input
-              disabled={disabled}
-              type="checkbox"
-              className="mt-1"
-              checked={Boolean(form[option.key])}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  [option.key]: event.target.checked,
-                }))
-              }
-            />
-            <span>
-              <span className="font-medium">{option.label}</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                {option.description}
-              </span>
-            </span>
-          </label>
-        ))}
-      </div>
-
-      <div className="space-y-3 border-t pt-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-          Fluxo fiscal
-        </p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Fila em atenção</span>
-            <Input
-              disabled={disabled}
-              type="number"
-              min={1}
-              max={99}
-              value={form.queue_attention_threshold}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  queue_attention_threshold: Number(event.target.value),
-                }))
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              Pessoas na fila para gerar alerta amarelo.
-            </p>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Fila critica</span>
-            <Input
-              disabled={disabled}
-              type="number"
-              min={1}
-              max={999}
-              value={form.queue_critical_threshold}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  queue_critical_threshold: Number(event.target.value),
-                }))
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              Pessoas na fila para gerar alerta vermelho.
-            </p>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Alerta de sangria</span>
-            <Input
-              disabled={disabled}
-              type="number"
-              min={0}
-              step={10}
-              value={form.cash_count_alert_amount}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  cash_count_alert_amount: Number(event.target.value),
-                }))
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              Valor estimado em caixa para destacar sangria.
-            </p>
-          </label>
-        </div>
-      </div>
-
-      {isLoading ? (
-        <StateBlock type="loading" title="Carregando modo operacional" />
-      ) : null}
-
-      {saveSettings.error ? (
-        <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-          {saveSettings.error.message}
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={disabled || saveSettings.isPending}>
-          {saveSettings.isPending ? "Salvando..." : "Salvar regras"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          onClick={handleResetDefaults}
-        >
-          <RotateCcw className="size-4" />
-          Restaurar padrão
-        </Button>
-      </div>
-    </form>
-  )
-}
-
-function OperationalSettingsForm({
-  branches,
-  disabled,
-  organization,
-}: {
-  branches: Branch[]
-  disabled: boolean
-  organization: Organization | null | undefined
-}) {
-  const [settingsBranchId, setSettingsBranchId] = useState<string | null>(null)
-  const settings = useOperationalSettings(settingsBranchId)
-  const initialForm = buildOperationalSettingsForm(organization, settings.data)
-  const editorKey = [
-    settingsBranchId ?? "organization",
-    settings.data?.updated_at ?? initialForm.mode,
-  ].join(":")
-
-  return (
-    <OperationalSettingsEditor
-      key={editorKey}
-      branches={branches}
+    <Input
+      type="number"
+      inputMode="decimal"
+      min={min}
+      max={max}
+      step={step}
       disabled={disabled}
-      initialForm={initialForm}
-      isLoading={settings.isLoading}
-      selectedBranchId={settingsBranchId}
-      selectedSettings={settings.data}
-      setSelectedBranchId={setSettingsBranchId}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        const n = Number(e.target.value)
+        if (e.target.value.trim() !== "" && Number.isFinite(n)) {
+          setSynced(n)
+          onChange(n)
+        }
+      }}
+      onBlur={() => {
+        if (text.trim() === "" || !Number.isFinite(Number(text))) setText(String(value))
+      }}
     />
   )
 }
 
-function CurrentUserForm({
-  branches,
-  profile,
-}: {
-  branches: Branch[]
-  profile: UserProfile
-}) {
-  const updateProfile = useUpdateCurrentUserProfile()
-  const updatePassword = useUpdateCurrentUserPassword()
-  const [profileError, setProfileError] = useState<string | null>(null)
-  const [passwordError, setPasswordError] = useState<string | null>(null)
-  const [profileForm, setProfileForm] = useState({
-    name: profile.name,
-    email: profile.email,
-    branch_id: profile.branch_id ?? "",
+// ================================================================ empresa
+
+function CompanyTab({ organization, disabled }: { organization: Organization; disabled: boolean }) {
+  const update = useUpdateOrganization()
+  const [form, setForm] = useState({
+    name: organization.name,
+    trade_name: organization.trade_name ?? "",
+    document: formatDocument(organization.document),
+    segment: organization.segment,
   })
-  const [passwordForm, setPasswordForm] = useState({
-    password: "",
-    confirmation: "",
-  })
+  const [error, setError] = useState<string | null>(null)
+  const docChanged = onlyDigits(form.document) !== onlyDigits(organization.document)
 
-  async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setProfileError(null)
-
-    if (!profileForm.name.trim()) {
-      setProfileError("Informe seu nome.")
-      return
+    setError(null)
+    if (!form.name.trim()) return setError("Informe a razão social.")
+    const docError = documentError(form.document)
+    if (docError) return setError(docError)
+    try {
+      await update.mutateAsync({
+        name: form.name.trim(),
+        trade_name: form.trade_name.trim() || null,
+        document: onlyDigits(form.document) || null,
+        segment: form.segment,
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível salvar.")
     }
-
-    if (!profileForm.email.trim() || !profileForm.email.includes("@")) {
-      setProfileError("Informe um email valido.")
-      return
-    }
-
-    await updateProfile.mutateAsync({
-      name: profileForm.name.trim(),
-      email: profileForm.email.trim(),
-      branch_id: profileForm.branch_id || null,
-    })
-  }
-
-  async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setPasswordError(null)
-
-    if (passwordForm.password.length < 6) {
-      setPasswordError("A senha precisa ter pelo menos 6 caracteres.")
-      return
-    }
-
-    if (passwordForm.password !== passwordForm.confirmation) {
-      setPasswordError("As senhas não conferem.")
-      return
-    }
-
-    await updatePassword.mutateAsync(passwordForm.password)
-    setPasswordForm({ password: "", confirmation: "" })
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3">
-          <div className="text-xs text-muted-foreground">Papel</div>
-          <div className="mt-1 font-medium">{roleLabel[profile.role]}</div>
-        </div>
-        <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3">
-          <div className="text-xs text-muted-foreground">Status</div>
-          <div className="mt-1 font-medium">{profile.active ? "Ativo" : "Inativo"}</div>
-        </div>
-        <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3">
-          <div className="text-xs text-muted-foreground">Filial padrão</div>
-          <div className="mt-1 font-medium">
-            {branches.find((branch) => branch.id === profile.branch_id)?.name ??
-              "Sem filial"}
-          </div>
-        </div>
-      </div>
-
-      <form className="space-y-4" onSubmit={handleProfileSubmit}>
+    <SectionCard title="Dados da empresa">
+      <form className="space-y-4" onSubmit={(e) => void submit(e)}>
+        {disabled ? <ReadOnlyNotice /> : null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Nome</span>
+          <Field label="Razão social *">
+            <Input disabled={disabled} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+          </Field>
+          <Field label="Nome fantasia">
+            <Input disabled={disabled} value={form.trade_name} onChange={(e) => setForm((f) => ({ ...f, trade_name: e.target.value }))} />
+          </Field>
+          <Field label="CNPJ ou CPF">
             <Input
-              value={profileForm.name}
-              onChange={(event) =>
-                setProfileForm((current) => ({
-                  ...current,
-                  name: event.target.value,
-                }))
-              }
+              disabled={disabled}
+              inputMode="numeric"
+              placeholder="00.000.000/0000-00"
+              value={form.document}
+              onChange={(e) => setForm((f) => ({ ...f, document: e.target.value }))}
+              onBlur={() => setForm((f) => ({ ...f, document: formatDocument(f.document) }))}
             />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Email</span>
-            <Input
-              type="email"
-              value={profileForm.email}
-              onChange={(event) =>
-                setProfileForm((current) => ({
-                  ...current,
-                  email: event.target.value,
-                }))
-              }
+          </Field>
+          <Field label="Segmento">
+            <Select
+              disabled={disabled}
+              value={form.segment}
+              onValueChange={(value) => setForm((f) => ({ ...f, segment: value as BusinessSegment }))}
+              options={Object.entries(segmentLabel).map(([value, label]) => ({ value, label }))}
             />
-            <p className="text-xs text-muted-foreground">
-              A troca de email pode exigir confirmação pelo Supabase Auth.
-            </p>
-          </label>
+          </Field>
         </div>
-
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Filial padrão</span>
-          <Select
-            value={profileForm.branch_id}
-            onValueChange={(value) =>
-              setProfileForm((current) => ({ ...current, branch_id: value }))
-            }
-            options={[
-              { value: "", label: "Sem filial padrão" },
-              ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
-            ]}
-          />
-        </label>
-
-        {profileError || updateProfile.error ? (
-          <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-            {profileError ?? updateProfile.error?.message}
-          </div>
-        ) : null}
-
-        <Button type="submit" disabled={updateProfile.isPending}>
-          <User className="size-4" />
-          {updateProfile.isPending ? "Salvando..." : "Salvar meu perfil"}
-        </Button>
-      </form>
-
-      <form className="space-y-4 rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-4" onSubmit={handlePasswordSubmit}>
-        <div>
-          <div className="flex items-center gap-2 font-medium">
-            <Lock className="size-4" />
-            Segurança de acesso
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Atualize sua senha de login. A sessão atual continua ativa.
+        {docChanged && onlyDigits(form.document) ? (
+          <p className="text-xs text-muted-foreground">
+            O teste grátis vale uma vez por CNPJ/CPF: se este documento já foi usado em outra empresa, o teste desta conta é
+            encerrado ao salvar.
           </p>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Nova senha</span>
-            <Input
-              type="password"
-              value={passwordForm.password}
-              onChange={(event) =>
-                setPasswordForm((current) => ({
-                  ...current,
-                  password: event.target.value,
-                }))
-              }
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Confirmar senha</span>
-            <Input
-              type="password"
-              value={passwordForm.confirmation}
-              onChange={(event) =>
-                setPasswordForm((current) => ({
-                  ...current,
-                  confirmation: event.target.value,
-                }))
-              }
-            />
-          </label>
-        </div>
-
-        {passwordError || updatePassword.error ? (
-          <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-            {passwordError ?? updatePassword.error?.message}
-          </div>
         ) : null}
-
-        <Button type="submit" variant="outline" disabled={updatePassword.isPending}>
-          <KeyRound className="size-4" />
-          {updatePassword.isPending ? "Atualizando..." : "Atualizar senha"}
+        <FormError message={error} />
+        <Button type="submit" disabled={disabled || update.isPending}>
+          {update.isPending ? "Salvando..." : "Salvar dados da empresa"}
         </Button>
       </form>
-    </div>
+    </SectionCard>
   )
 }
 
-function UsageItem({
-  current,
-  label,
-  limit,
-}: {
-  current: number
-  label: string
-  limit: number | null
-}) {
-  const percent = limit ? usagePercent(current, limit) : 0
-  const overLimit = limit !== null && current > limit
+// ================================================================ operação
 
-  return (
-    <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-medium">{label}</span>
-        {limit === null ? (
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-300">Ilimitado</span>
-        ) : (
-          <span className={overLimit ? "font-medium text-red-600 dark:text-red-300" : "text-muted-foreground"}>
-            {current} / {limit}
-          </span>
-        )}
-      </div>
-      {limit !== null ? (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-          <div
-            className={`h-full rounded-full transition-all ${
-              overLimit || percent >= 100
-                ? "bg-red-500"
-                : percent >= 80
-                  ? "bg-amber-500"
-                  : "bg-emerald-500"
-            }`}
-            style={{ width: `${Math.min(percent, 100)}%` }}
-          />
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-const planBadgeClass: Record<SubscriptionPlan, string> = {
-  starter: "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
-  growth: "border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  enterprise: "border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300",
-}
-
-const subscriptionStatusLabel: Record<string, string> = {
-  trial: "Período de teste",
-  active: "Ativo",
-  past_due: "Pagamento pendente",
-  cancelled: "Cancelado",
-}
-
-const subscriptionStatusClass: Record<string, string> = {
-  trial: "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  active: "border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  past_due: "border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300",
-  cancelled: "border-zinc-200 bg-zinc-100 text-zinc-500 dark:bg-slate-800/60 dark:border-slate-700",
-}
-
-// As chaves ("Basico", "Indisponivel") seguem sem acento por serem comparadas em outros arquivos.
-const planAccessLabel: Record<string, string> = {
-  Basico: "Básico",
-  Indisponivel: "Indisponível",
-}
-
-const planAccessClass: Record<string, string> = {
-  Completo: "border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  Basico: "border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  Opcional: "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  Indisponivel: "border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300",
-}
-
-function effectiveBranchLimit(
-  plan: SubscriptionPlan,
-  subscription: Subscription | null | undefined
-) {
-  const configured = planConfig[plan].maxBranches
-  if (configured === null) return null
-  return subscription?.plan === plan ? subscription.max_branches : configured
-}
-
-function effectiveEmployeeLimit(
-  plan: SubscriptionPlan,
-  subscription: Subscription | null | undefined
-) {
-  const configured = planConfig[plan].maxEmployees
-  if (configured === null) return null
-  return subscription?.plan === plan ? subscription.max_employees : configured
-}
-
-function PlanModulesPanel({
+function OperationEditor({
   branches,
-  canViewBilling,
-  employees,
-  modules,
-  organization,
-  subscription,
+  branchId,
+  setBranchId,
+  disabled,
+  initial,
+  hasOwnBranchSettings,
 }: {
   branches: Branch[]
-  canViewBilling: boolean
-  employees: EmployeeWithRelations[]
-  modules: OrganizationModule[]
-  organization: Organization | null | undefined
-  subscription: Subscription | null | undefined
+  branchId: string | null
+  setBranchId: (id: string | null) => void
+  disabled: boolean
+  initial: OpsForm
+  hasOwnBranchSettings: boolean
 }) {
-  const currentPlan = organization?.plan ?? subscription?.plan ?? "starter"
-  const status = subscription?.status ?? organization?.status ?? ""
-  const branchLimit = effectiveBranchLimit(currentPlan, subscription)
-  const employeeLimit = effectiveEmployeeLimit(currentPlan, subscription)
-  const moduleByKey = useMemo(() => {
-    const map = new Map<string, OrganizationModule>()
-    modules.forEach((module) => {
-      if (module.modules?.key) map.set(module.modules.key, module)
-    })
-    return map
-  }, [modules])
+  const save = useSaveOperationalSettings()
+  const resetBranch = useResetBranchOperationalSettings()
+  const [form, setForm] = useState(initial)
+  const [error, setError] = useState<string | null>(null)
+  const set = <K extends keyof OpsForm>(key: K, value: OpsForm[K]) => setForm((f) => ({ ...f, [key]: value }))
+  const peakInvalid = parsePeakWindows(form.peak_windows) === null
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    if (peakInvalid) return setError("Horário de pico inválido. Use o formato 11:30-14:00, 18:00-20:00.")
+    if (form.block_break_on_peak_hours && !form.peak_windows.trim()) {
+      return setError("Defina o horário de pico ou desligue a regra de proteção do pico.")
+    }
+    if (form.coffee_break_enabled && form.coffee_window_start && form.coffee_window_end && form.coffee_window_end <= form.coffee_window_start) {
+      return setError("A janela do café precisa terminar depois de começar.")
+    }
+    try {
+      await save.mutateAsync({ branch_id: branchId, ...form, peak_windows: form.peak_windows.trim() || null })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível salvar.")
+    }
+  }
+
+  function restoreDefaults() {
+    if (!window.confirm(`Voltar todas as regras ao padrão do modo ${operationalModeNames[form.mode]}? (Só vale depois de salvar.)`)) return
+    setForm({ mode: form.mode, ...getOperationalModeDefaults(form.mode), peak_windows: form.peak_windows })
+  }
 
   return (
-    <div className="space-y-4">
-      {!canViewBilling ? (
-        <PermissionNotice text="Detalhes de plano e assinatura ficam visíveis para proprietários e administradores." />
-      ) : null}
+    <form className="space-y-6" onSubmit={(e) => void submit(e)}>
+      {disabled ? <ReadOnlyNotice /> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3">
-          <div className="text-xs text-muted-foreground">Plano</div>
-          <div className="mt-1">
-            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${planBadgeClass[currentPlan]}`}>
-              {planLabel[currentPlan]}
-            </span>
-          </div>
-        </div>
-        <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3">
-          <div className="text-xs text-muted-foreground">Status</div>
-          <div className="mt-1">
-            {status ? (
-              <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${subscriptionStatusClass[status] ?? "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}>
-                {subscriptionStatusLabel[status] ?? status}
-              </span>
-            ) : (
-              <span className="text-sm text-muted-foreground">—</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <UsageItem
-          label="Filiais ativas"
-          current={branches.filter((branch) => branch.active).length}
-          limit={branchLimit}
-        />
-        <UsageItem
-          label="Colaboradores ativos"
-          current={employees.filter((employee) => employee.active).length}
-          limit={employeeLimit}
-        />
-      </div>
-
-      <div className="space-y-4">
-        {productModuleGroups.map((group) => (
-          <div key={group.label} className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              {group.label}
-            </div>
-            <div className="grid gap-2">
-              {group.modules.map((module) => {
-                const organizationModule = moduleByKey.get(module.key)
-                const enabled = Boolean(organizationModule?.enabled)
-                const planAccess = getProductModulePlanAccess(
-                  module.key as ProductModuleKey,
-                  currentPlan
-                ) ?? "Indisponivel"
-                const blocked = planAccess === "Indisponivel"
-
-                return (
-                  <div
-                    key={module.key}
-                    className={`rounded-lg border p-3 ${blocked ? "bg-slate-50 dark:bg-slate-800/60 opacity-60" : "bg-white dark:bg-[color:var(--bg-surface)]"}`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className={`text-sm font-medium ${blocked ? "text-muted-foreground" : ""}`}>
-                          {module.name}
-                        </div>
-                        <div className="text-xs text-muted-foreground">{module.tagline}</div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                          blocked
-                            ? "border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300"
-                            : enabled
-                              ? "border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                              : "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                        }`}>
-                          {blocked ? "Indisponível" : enabled ? "Ativo" : "Pendente"}
-                        </span>
-                        <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${planAccessClass[planAccess] ?? "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}>
-                          {planAccessLabel[planAccess] ?? planAccess}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-
-function PlanCard({
-  branches,
-  canViewBilling,
-  employees,
-  modules,
-  organization,
-  subscription,
-}: {
-  branches: Branch[]
-  canViewBilling: boolean
-  employees: EmployeeWithRelations[]
-  modules: OrganizationModule[]
-  organization: Organization | null | undefined
-  subscription: Subscription | null | undefined
-}) {
-  const [open, setOpen] = useState(true)
-  const currentPlan: SubscriptionPlan = organization?.plan ?? subscription?.plan ?? "starter"
-
-  return (
-    <Card className="border bg-white dark:bg-[color:var(--bg-surface)] shadow-sm">
-      <CardHeader
-        className="cursor-pointer select-none"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <CardTitle className="flex items-center gap-2">
-          <CreditCard className="size-5" />
-          <span className="flex-1">Plano e módulos</span>
-          <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${planBadgeClass[currentPlan]}`}>
-            {planLabel[currentPlan]}
-          </span>
-          <ChevronDown
-            className={`size-4 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          />
-        </CardTitle>
-      </CardHeader>
-
-      {open ? (
-        <CardContent className="space-y-5">
-          <div className="flex flex-col gap-3 rounded-lg border bg-slate-50 px-3 py-3 dark:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              A troca de plano é feita em Plano e cobrança, com pagamento por PIX. O plano é liberado após a
-              conferência do comprovante.
-            </p>
-            <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
-              <Link to="/app/billing">
-                <CreditCard className="size-4" />
-                Ver planos e pagar
-              </Link>
+      <SectionCard
+        title="Onde aplicar"
+        actions={
+          branchId && hasOwnBranchSettings && !disabled ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={resetBranch.isPending}
+              onClick={() => {
+                if (window.confirm("Apagar as regras próprias desta filial e voltar a usar o padrão da organização?")) {
+                  resetBranch.mutate(branchId)
+                }
+              }}
+            >
+              <Undo2 className="size-3.5" />
+              Usar padrão da organização
             </Button>
-          </div>
-
-          <div className="border-t pt-4">
-            <PlanModulesPanel
-              branches={branches}
-              canViewBilling={canViewBilling}
-              employees={employees}
-              modules={modules}
-              organization={organization}
-              subscription={subscription}
+          ) : null
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Escopo">
+            <Select
+              aria-label="Escopo"
+              value={branchId ?? ""}
+              onValueChange={(value) => setBranchId(value || null)}
+              options={[{ value: "", label: "Padrão da organização" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
             />
+          </Field>
+          <Field label="Modo operacional">
+            <Select
+              disabled={disabled}
+              value={form.mode}
+              onValueChange={(value) => {
+                const mode = value as OperationalMode
+                setForm({ mode, ...getOperationalModeDefaults(mode), peak_windows: form.peak_windows })
+              }}
+              options={Object.entries(operationalModeNames).map(([value, label]) => ({ value, label }))}
+            />
+          </Field>
+        </div>
+        <p className="pt-2 text-xs text-muted-foreground">
+          {branchId
+            ? hasOwnBranchSettings
+              ? "Esta filial tem regras próprias."
+              : "Esta filial usa o padrão da organização. Salvar aqui cria regras próprias para ela."
+            : "Vale para todas as filiais que não têm regras próprias."}{" "}
+          {operationalModeDescriptions[form.mode]}
+        </p>
+      </SectionCard>
+
+      <SectionCard title="Tolerâncias">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Tolerância de atraso na entrada (min)">
+            <NumberInput disabled={disabled} min={0} max={120} value={form.late_tolerance_minutes} onChange={(n) => set("late_tolerance_minutes", n)} />
+          </Field>
+          <Field label="Tolerância de atraso no retorno do intervalo (min)">
+            <NumberInput disabled={disabled} min={0} max={120} value={form.break_tolerance_minutes} onChange={(n) => set("break_tolerance_minutes", n)} />
+          </Field>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Regras do intervalo e do turno">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {RULES.map((rule) => (
+            <label key={rule.key} className={cn("flex items-start gap-2 rounded-lg border p-3 text-sm", form[rule.key] && "border-primary/50")}>
+              <input disabled={disabled} type="checkbox" className="mt-1" checked={Boolean(form[rule.key])} onChange={(e) => set(rule.key, e.target.checked)} />
+              <span>
+                <span className="font-medium">{rule.label}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{rule.effect}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="grid gap-3 pt-4 sm:grid-cols-2">
+          <Field label="Horário de pico">
+            <Input
+              disabled={disabled}
+              placeholder="11:30-14:00, 18:00-20:00"
+              value={form.peak_windows}
+              onChange={(e) => set("peak_windows", e.target.value)}
+              aria-invalid={peakInvalid}
+            />
+          </Field>
+          <Field label="Alerta de sangria no caixa (R$)">
+            <NumberInput disabled={disabled} min={0} step={50} value={form.cash_count_alert_amount} onChange={(n) => set("cash_count_alert_amount", n)} />
+          </Field>
+        </div>
+        <p className="pt-1 text-xs text-muted-foreground">
+          Pico: uma ou mais janelas separadas por vírgula. Sangria: o Caixa avisa quando o saldo esperado passa desse valor (0 desliga).
+        </p>
+      </SectionCard>
+
+      <SectionCard title="Café">
+        <label className="flex items-center gap-2 text-sm">
+          <input disabled={disabled} type="checkbox" checked={form.coffee_break_enabled} onChange={(e) => set("coffee_break_enabled", e.target.checked)} />
+          <Coffee className="size-4" />
+          Controlar o café no Controle de PDV
+        </label>
+        {form.coffee_break_enabled ? (
+          <div className="grid gap-3 pt-3 sm:grid-cols-3">
+            <Field label="Duração (min)">
+              <NumberInput disabled={disabled} min={1} max={60} value={form.coffee_break_duration_minutes} onChange={(n) => set("coffee_break_duration_minutes", n)} />
+            </Field>
+            <Field label="Janela: início">
+              <Input disabled={disabled} type="time" value={form.coffee_window_start ?? ""} onChange={(e) => set("coffee_window_start", e.target.value)} />
+            </Field>
+            <Field label="Janela: fim">
+              <Input disabled={disabled} type="time" value={form.coffee_window_end ?? ""} onChange={(e) => set("coffee_window_end", e.target.value)} />
+            </Field>
           </div>
-        </CardContent>
-      ) : null}
-    </Card>
+        ) : null}
+      </SectionCard>
+
+      <FormError message={error} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={disabled || save.isPending}>
+          {save.isPending ? "Salvando..." : "Salvar regras"}
+        </Button>
+        <Button type="button" variant="outline" disabled={disabled} onClick={restoreDefaults}>
+          <RotateCcw className="size-4" />
+          Restaurar padrão do modo
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function OperationTab({ branches, organization, disabled }: { branches: Branch[]; organization: Organization | null | undefined; disabled: boolean }) {
+  const [branchId, setBranchId] = useState<string | null>(null)
+  const settings = useOperationalSettings(branchId)
+  const hasOwnBranchSettings = Boolean(branchId && settings.data?.branch_id === branchId)
+
+  if (settings.isLoading) return <StateBlock type="loading" title="Carregando regras" />
+  const initial = buildOpsForm(organization, settings.data)
+  return (
+    <OperationEditor
+      key={`${branchId ?? "org"}:${settings.data?.updated_at ?? initial.mode}`}
+      branches={branches}
+      branchId={branchId}
+      setBranchId={setBranchId}
+      disabled={disabled}
+      initial={initial}
+      hasOwnBranchSettings={hasOwnBranchSettings}
+    />
+  )
+}
+
+// ================================================================ plano
+
+function PlanTab() {
+  const entitlements = useEntitlements()
+  const catalog = usePlanCatalog()
+  const ent = entitlements.data
+
+  if (entitlements.isLoading) return <StateBlock type="loading" title="Carregando plano" />
+  if (!ent?.plan) return <StateBlock title="Nenhuma assinatura encontrada" />
+
+  const plan = catalog.data?.find((p) => p.plan === ent.plan)
+  const usage = (used: number, limit: number | null) => (limit == null ? `${used} (sem limite)` : `${used} de ${limit}`)
+
+  return (
+    <div className="space-y-6">
+      <SectionCard
+        title="Resumo do plano"
+        actions={
+          <Button asChild size="sm">
+            <Link to="/app/billing">
+              <CreditCard className="size-4" />
+              Plano e cobrança
+            </Link>
+          </Button>
+        }
+      >
+        <div className="grid gap-3 text-sm sm:grid-cols-4">
+          <div>
+            <div className="text-xs text-muted-foreground">Plano</div>
+            <div className="font-semibold">
+              {plan?.label ?? ent.plan} {ent.trial_active ? <Badge variant="outline">Teste com tudo liberado</Badge> : null}
+            </div>
+            {plan?.price_cents ? <div className="text-xs text-muted-foreground">{centsToBRL(plan.price_cents)}/mês</div> : null}
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Situação</div>
+            <div className="font-semibold">{ent.status ? subscriptionStatusLabel[ent.status] : "-"}</div>
+            <div className="text-xs text-muted-foreground">{ent.due_at ? `Vence em ${formatDateBR(ent.due_at)}` : ""}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Filiais</div>
+            <div className="font-semibold">{usage(ent.usage.branches, ent.limits.branches)}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Colaboradores ativos</div>
+            <div className="font-semibold">{usage(ent.usage.employees, ent.limits.employees)}</div>
+          </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Módulos" footer={ent.enforced ? "Módulos fora do plano aparecem com cadeado no menu." : "A cobrança está desligada: todos os módulos estão liberados."}>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {ent.modules.map((m) => (
+            <div key={m.key} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+              <span>{moduleLabel[m.key] ?? m.key}</span>
+              {m.enabled ? (
+                <Badge variant="outline">{m.granted ? "Liberado pelo suporte" : "Incluído"}</Badge>
+              ) : (
+                <Badge variant="secondary">
+                  <Lock className="size-3" />
+                  Fora do plano
+                </Badge>
+              )}
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+    </div>
+  )
+}
+
+// ================================================================ página
+
+function Step({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-2 text-sm">
+      {done ? <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-300" /> : <Circle className="size-4 text-muted-foreground" />}
+      <span className={done ? "text-muted-foreground line-through" : ""}>{children}</span>
+    </li>
   )
 }
 
@@ -1050,205 +508,66 @@ export function SettingsPage() {
   const organization = useOrganization()
   const branches = useBranches()
   const employees = useAllEmployees()
-  const organizationModules = useOrganizationModules()
-  const subscription = useSubscription()
-  const isAdmin = canManageSettings(profile)
-  const [opsOpen, setOpsOpen] = useState(true)
-  const [userOpen, setUserOpen] = useState(false)
-  const activeBranchCount = (branches.data ?? []).filter((branch) => branch.active).length
-  const activeEmployeeCount = (employees.data ?? []).filter(
-    (employee) => employee.active
-  ).length
-  const enabledModuleCount = (organizationModules.data ?? []).filter(
-    (module) => module.enabled
-  ).length
-  const configChecks = [
-    Boolean(organization.data),
-    activeBranchCount > 0,
-    activeEmployeeCount > 0,
-    enabledModuleCount > 0,
+  const orgSettings = useOperationalSettings(null)
+  const [tab, setTab] = useState<Tab>("company")
+  const disabled = !canManage(profile)
+
+  const steps = [
+    { done: Boolean(organization.data?.document), label: <>Informe o CNPJ/CPF na aba Empresa</> },
+    { done: (branches.data ?? []).some((b) => b.active), label: <><Link className="underline" to="/app/branches">Cadastre a primeira filial</Link></> },
+    { done: (employees.data ?? []).some((e) => e.active), label: <><Link className="underline" to="/app/employees">Cadastre os colaboradores</Link></> },
+    { done: Boolean(orgSettings.data?.id), label: <>Revise e salve as regras na aba Operação</> },
   ]
-  const completedChecks = configChecks.filter(Boolean).length
+  const pending = steps.filter((s) => !s.done).length
 
   return (
     <>
-      <PageHeader
-        large
-        title="Configurações"
-        description="Dados da organização, perfil, plano, módulos, regras operacionais e auditoria."
-      />
+      <PageHeader large title="Configurações" description="Dados da empresa, regras da operação e resumo do plano." />
+      <div className="space-y-6 p-6">
+        {pending > 0 && !organization.isLoading && !branches.isLoading && !employees.isLoading ? (
+          <SectionCard title={`Primeiros passos (${steps.length - pending} de ${steps.length})`}>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {steps.map((s, i) => (
+                <Step key={i} done={s.done}>
+                  {s.label}
+                </Step>
+              ))}
+            </ul>
+          </SectionCard>
+        ) : null}
 
-      <div className="space-y-4 p-6">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <div className="rounded-lg border bg-white dark:bg-[color:var(--bg-surface)] px-3 py-2">
-            <div className="text-xs text-muted-foreground">Prontidão</div>
-            <div className="flex items-end gap-2">
-              <span className="text-xl font-semibold">{completedChecks}/4</span>
-              <span className="pb-1 text-xs text-muted-foreground">itens</span>
-            </div>
-          </div>
-          <div className="rounded-lg border bg-white dark:bg-[color:var(--bg-surface)] px-3 py-2">
-            <div className="text-xs text-muted-foreground">Filiais ativas</div>
-            <div className="text-xl font-semibold">{activeBranchCount}</div>
-          </div>
-          <div className="rounded-lg border bg-white dark:bg-[color:var(--bg-surface)] px-3 py-2">
-            <div className="text-xs text-muted-foreground">Colaboradores ativos</div>
-            <div className="text-xl font-semibold">{activeEmployeeCount}</div>
-          </div>
-          <div
-            className={`rounded-lg border px-3 py-2 ${
-              enabledModuleCount === 0 ? "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10" : "bg-white dark:bg-[color:var(--bg-surface)]"
-            }`}
-          >
-            <div className="text-xs text-muted-foreground">Módulos ativos</div>
-            <div className="text-xl font-semibold">{enabledModuleCount}</div>
-          </div>
-        </div>
+        <ViewTabs
+          tabs={[
+            { key: "company", label: "Empresa", icon: Building },
+            { key: "operation", label: "Operação", icon: Settings2 },
+            { key: "plan", label: "Plano", icon: CreditCard },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
 
-        {completedChecks < configChecks.length ? (
-          <div className="flex items-center gap-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            <AlertTriangle className="size-4 shrink-0" />
-            Existem configurações básicas pendentes para deixar a operação completa.
-          </div>
+        {tab === "company" ? (
+          organization.isLoading ? (
+            <StateBlock type="loading" title="Carregando empresa" />
+          ) : organization.isError ? (
+            <StateBlock type="error" title="Erro ao carregar a empresa" description={organization.error.message} />
+          ) : organization.data ? (
+            <CompanyTab key={organization.data.updated_at} organization={organization.data} disabled={disabled} />
+          ) : (
+            <StateBlock title="Empresa não encontrada" />
+          )
+        ) : tab === "operation" ? (
+          <OperationTab branches={branches.data ?? []} organization={organization.data} disabled={disabled} />
         ) : (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
-            <CheckCircle2 className="size-4 shrink-0" />
-            Configuração essencial pronta para uso operacional.
-          </div>
+          <PlanTab />
         )}
 
-        <div className="grid gap-4 xl:grid-cols-[1fr_0.85fr]">
-          <div className="space-y-4">
-            <Card className="border bg-white dark:bg-[color:var(--bg-surface)] shadow-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building className="size-5" />
-                  Organização
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {organization.isLoading ? (
-                  <StateBlock type="loading" title="Carregando organização" />
-                ) : organization.isError ? (
-                  <StateBlock
-                    type="error"
-                    title="Erro ao carregar organização"
-                    description={organization.error.message}
-                  />
-                ) : organization.data ? (
-                  <OrganizationForm
-                    key={`${organization.data.id}-${organization.data.updated_at}`}
-                    disabled={!isAdmin}
-                    organization={organization.data}
-                  />
-                ) : (
-                  <StateBlock title="Organização não encontrada" />
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="border bg-white dark:bg-[color:var(--bg-surface)] shadow-sm">
-              <CardHeader
-                className="cursor-pointer select-none"
-                onClick={() => setOpsOpen((v) => !v)}
-              >
-                <CardTitle className="flex items-center gap-2">
-                  <Settings2 className="size-5" />
-                  <span className="flex-1">Regras operacionais</span>
-                  <ChevronDown
-                    className={`size-4 text-muted-foreground transition-transform duration-200 ${opsOpen ? "rotate-180" : ""}`}
-                  />
-                </CardTitle>
-              </CardHeader>
-              {opsOpen ? (
-                <CardContent className="space-y-5">
-                  <OperationalSettingsForm
-                    branches={branches.data ?? []}
-                    disabled={!isAdmin}
-                    organization={organization.data}
-                  />
-                  <div className="space-y-3 border-t pt-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      <Gauge className="size-3.5" />
-                      Saúde da configuração
-                    </div>
-                    {[
-                      { label: "Organização cadastrada", done: Boolean(organization.data) },
-                      { label: "Filial ativa", done: Boolean((branches.data ?? []).some((b) => b.active)) },
-                      { label: "Colaboradores ativos", done: Boolean((employees.data ?? []).some((e) => e.active)) },
-                      { label: "Módulos vinculados", done: Boolean((organizationModules.data ?? []).length) },
-                    ].map((item) => (
-                      <div
-                        key={item.label}
-                        className="flex items-center justify-between gap-3 rounded-lg border bg-slate-50 dark:bg-slate-800/60 p-3 text-sm"
-                      >
-                        <span>{item.label}</span>
-                        {item.done ? (
-                          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-300" />
-                        ) : (
-                          <AlertTriangle className="size-4 text-amber-600 dark:text-amber-300" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              ) : null}
-            </Card>
-
-            <Card className="border bg-white dark:bg-[color:var(--bg-surface)] shadow-sm">
-              <CardHeader
-                className="cursor-pointer select-none"
-                onClick={() => setUserOpen((v) => !v)}
-              >
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="size-5" />
-                  <span className="flex-1">Usuário atual</span>
-                  <ChevronDown
-                    className={`size-4 text-muted-foreground transition-transform duration-200 ${userOpen ? "rotate-180" : ""}`}
-                  />
-                </CardTitle>
-              </CardHeader>
-              {userOpen ? (
-                <CardContent>
-                  {profile ? (
-                    <CurrentUserForm branches={branches.data ?? []} profile={profile} />
-                  ) : (
-                    <StateBlock title="Perfil não encontrado" />
-                  )}
-                </CardContent>
-              ) : null}
-            </Card>
-          </div>
-
-          <div className="space-y-4">
-            {branches.isLoading || employees.isLoading || organizationModules.isLoading ? (
-              <Card className="border bg-white dark:bg-[color:var(--bg-surface)] shadow-sm">
-                <CardContent className="pt-6">
-                  <StateBlock type="loading" title="Carregando plano e módulos" />
-                </CardContent>
-              </Card>
-            ) : organizationModules.isError ? (
-              <Card className="border bg-white dark:bg-[color:var(--bg-surface)] shadow-sm">
-                <CardContent className="pt-6">
-                  <StateBlock
-                    type="error"
-                    title="Erro ao carregar módulos da organização"
-                    description={organizationModules.error.message}
-                  />
-                </CardContent>
-              </Card>
-            ) : (
-              <PlanCard
-                branches={branches.data ?? []}
-                canViewBilling={isAdmin}
-                employees={employees.data ?? []}
-                modules={organizationModules.data ?? []}
-                organization={organization.data}
-                subscription={subscription.isError ? undefined : subscription.data}
-              />
-            )}
-          </div>
-        </div>
+        {disabled ? null : (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldAlert className="size-3.5" />
+            Seus dados pessoais e senha ficam em Meu perfil, no menu do seu nome.
+          </p>
+        )}
       </div>
     </>
   )
