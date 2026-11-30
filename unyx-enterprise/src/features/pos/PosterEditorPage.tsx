@@ -9,8 +9,11 @@ import {
   Brush,
   Bold,
   ChevronDown,
+  Building2,
   Cloud,
   CloudOff,
+  MoreHorizontal,
+  Share2,
   ChevronUp,
   ListOrdered,
   Pencil,
@@ -59,7 +62,12 @@ import type {
 } from "react"
 import { toast } from "sonner"
 
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+
 import { useConfirmDialog } from "@/components/shared/ConfirmDialog"
+import { useBranches } from "@/hooks/useUnyxData"
+import { branchDisplayLabel } from "@/lib/branchLabels"
+import { useAppStore } from "@/store/useAppStore"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { Select } from "@/components/ui/select"
 import { useAuth } from "@/app/providers/auth-context"
@@ -102,11 +110,29 @@ import { colorLabel, colorName } from "@/features/pos/colorNames"
 import { posterFromProduct, postersFromRows, sheetTemplateCsv } from "@/features/pos/posterSheet"
 import type { SheetPoster } from "@/features/pos/posterSheet"
 import { PosterProductPicker } from "@/features/pos/PosterProductPicker"
-import type { Product } from "@/types/domain"
+import {
+  createSharedTemplate,
+  deleteSharedTemplate,
+  isSharedTemplateId,
+  listSharedTemplates,
+  sharedTemplateId,
+  sharedTemplatePermissions,
+  sharedTemplatesBranchId,
+  updateSharedTemplateLayout,
+  type SharedTemplateLayout,
+} from "@/features/pos/posterShared"
+import type { Product, UserProfile } from "@/types/domain"
 import { parseSpreadsheet } from "@/lib/spreadsheet"
 import { centsDisplay, centsRuns, linkedCentsStyle, reducedCentsSize } from "@/features/pos/posterPrice"
 import { measureTextWidth } from "@/features/pos/textMetrics"
 import { analyzeTemplateImage, type AutoLayoutPreset } from "@/features/pos/posterAutoLayout"
+import {
+  AssetStorageUnavailableError,
+  createAssetCache,
+  downscaledSize,
+  MAX_TEMPLATE_FILE_BYTES,
+  supabaseAssetStore,
+} from "@/features/pos/posterAssets"
 
 const FIELD_KEYS = [
   "produto",
@@ -838,6 +864,22 @@ function uploadTemplateId(fileName: string) {
   return `upload:${fileName.trim().toLocaleLowerCase()}`
 }
 
+// Imagens enormes (foto de celular, arte em 8K) pesam no salvamento sem melhorar a impressão.
+async function downscaleRaster(dataUrl: string, size: { width: number; height: number }, mime: string) {
+  const target = downscaledSize(size.width, size.height)
+  if (!target.scaled) return { dataUrl, ...size }
+  const image = await imageFromUrl(dataUrl)
+  const canvas = document.createElement("canvas")
+  canvas.width = target.width
+  canvas.height = target.height
+  const context = canvas.getContext("2d")
+  if (!context) return { dataUrl, ...size }
+  context.imageSmoothingQuality = "high"
+  context.drawImage(image, 0, 0, target.width, target.height)
+  const type = mime === "image/png" ? "image/png" : "image/jpeg"
+  return { dataUrl: canvas.toDataURL(type, 0.92), width: target.width, height: target.height }
+}
+
 async function templateFromFile(file: File): Promise<PosterTemplate> {
   const normalizedName = file.name.trim().toLocaleLowerCase()
   const isSvg = normalizedName.endsWith(".svg")
@@ -845,11 +887,15 @@ async function templateFromFile(file: File): Promise<PosterTemplate> {
   if (!isSvg && !isRaster) {
     throw new Error(`Formato de ${file.name} não suportado. Use PNG, JPG, WebP ou SVG.`)
   }
+  if (file.size > MAX_TEMPLATE_FILE_BYTES) {
+    throw new Error(`${file.name} tem mais de 25 MB. Salve a arte em JPG ou PNG menor e importe de novo.`)
+  }
 
-  const dataUrl = await readFileDataUrl(file)
-  const size = isSvg
-    ? readSvgSize(await file.text())
-    : await readImageSize(dataUrl, file.name)
+  const original = await readFileDataUrl(file)
+  const read = isSvg
+    ? { dataUrl: original, ...readSvgSize(await file.text()) }
+    : await downscaleRaster(original, await readImageSize(original, file.name), file.type)
+  const { dataUrl, ...size } = read
 
   return {
     id: uploadTemplateId(file.name),
@@ -1051,6 +1097,72 @@ async function rasterizeSvg(svgMarkup: string, width: number, height: number) {
   }
 }
 
+// Ações do cartão de template ("…"). Só aparece quando há alguma ação permitida.
+function TemplateCardMenu({
+  templateName,
+  canDelete,
+  canShare,
+  canManageShared,
+  onDelete,
+  onShare,
+  onSaveShared,
+  onRemoveShared,
+}: {
+  templateName: string
+  canDelete: boolean
+  canShare: boolean
+  canManageShared: boolean
+  onDelete: () => void
+  onShare: () => void
+  onSaveShared: () => void
+  onRemoveShared: () => void
+}) {
+  if (!canDelete && !canShare && !canManageShared) return null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title={`Ações do template ${templateName}`}
+          aria-label={`Ações do template ${templateName}`}
+          className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-md border border-slate-700 bg-slate-950/90 text-slate-100 shadow hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <MoreHorizontal className="size-3.5" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="w-56 [&_[role=menuitem]]:gap-2.5 [&_[role=menuitem]_svg]:size-4 [&_[role=menuitem]_svg]:shrink-0"
+      >
+        {canShare ? (
+          <DropdownMenuItem onSelect={onShare}>
+            <Share2 />
+            Compartilhar com a filial
+          </DropdownMenuItem>
+        ) : null}
+        {canManageShared ? (
+          <>
+            <DropdownMenuItem onSelect={onSaveShared}>
+              <Save />
+              Salvar layout atual na filial
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onRemoveShared} className="text-destructive">
+              <Trash2 />
+              Excluir da filial
+            </DropdownMenuItem>
+          </>
+        ) : null}
+        {canDelete ? (
+          <DropdownMenuItem onSelect={onDelete} className="text-destructive">
+            <Trash2 />
+            Excluir template
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 // Situação do salvamento, sempre à vista na barra do cartaz.
 function SyncBadge({
   status,
@@ -1102,22 +1214,91 @@ export function PosterEditorPage() {
   const { session, profile } = useAuth()
   const storageScope = session?.user.id ?? "anonymous"
 
-  return <PosterEditorWorkspace key={storageScope} storageScope={storageScope} organizationId={profile?.organization_id ?? null} />
+  return (
+    <PosterEditorWorkspace
+      key={storageScope}
+      storageScope={storageScope}
+      organizationId={profile?.organization_id ?? null}
+      profile={profile ?? null}
+    />
+  )
 }
 
-function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope: string; organizationId: string | null }) {
+function PosterEditorWorkspace({
+  storageScope,
+  organizationId,
+  profile,
+}: {
+  storageScope: string
+  organizationId: string | null
+  profile: UserProfile | null
+}) {
   const draftStorageKey = `${POSTER_DRAFT_STORAGE_KEY}:${storageScope}`
   const versionsStorageKey = `${POSTER_VERSIONS_STORAGE_KEY}:${storageScope}`
   const syncStorageKey = `${POSTER_SYNC_STORAGE_KEY}:${storageScope}`
   const [draftSeed] = useState(() =>
     readStoredValue<PosterSnapshot & { queue?: PosterQueueItem[] }>(draftStorageKey)
   )
-  const [templates, setTemplates] = useState<PosterTemplate[]>(() => draftSeed?.uploadedTemplates ?? [])
+  // Biblioteca pública + templates importados por este usuário (os da filial vêm à parte).
+  const [ownTemplates, setTemplates] = useState<PosterTemplate[]>(() => draftSeed?.uploadedTemplates ?? [])
   const [uploadedTemplates, setUploadedTemplates] = useState<PosterTemplate[]>(() => draftSeed?.uploadedTemplates ?? [])
   const [templatesLoading, setTemplatesLoading] = useState(true)
   const [cloudStatus, setCloudStatus] = useState<"loading" | "ready" | "error" | "local">(storageScope === "anonymous" || !organizationId ? "local" : "loading")
   const [cloudMessage, setCloudMessage] = useState<string | null>(null)
   const [cloudSaving, setCloudSaving] = useState(false)
+  const assetCacheRef = useRef<ReturnType<typeof createAssetCache> | null>(null)
+  const assetCache = async () => {
+    assetCacheRef.current ??= createAssetCache(await supabaseAssetStore())
+    return assetCacheRef.current
+  }
+
+  // ---- Templates da filial: uma filial por vez, como nas demais telas operacionais ----
+  const queryClient = useQueryClient()
+  const sharedPermissions = sharedTemplatePermissions(profile)
+  const branches = useBranches()
+  const selectedBranchId = useAppStore((state) => state.selectedBranchId)
+  const [pickedBranchId, setPickedBranchId] = useState<string | null>(null)
+  const sharedBranchId = sharedTemplatesBranchId({
+    isAdmin: sharedPermissions.isAdmin,
+    ownBranchId: sharedPermissions.ownBranchId,
+    selectedBranchId,
+    pickedBranchId,
+    firstBranchId: branches.data?.[0]?.id ?? null,
+  })
+  const canManageShared = sharedPermissions.canManage(sharedBranchId)
+  const sharedQueryKey = ["poster-shared-templates", organizationId, sharedBranchId] as const
+  const sharedQuery = useQuery({
+    queryKey: sharedQueryKey,
+    enabled: Boolean(organizationId && sharedBranchId && storageScope !== "anonymous"),
+    queryFn: async () => {
+      const rows = await listSharedTemplates(organizationId!, sharedBranchId!)
+      if (!rows) return null
+      const cache = await assetCache()
+      const loaded = await Promise.allSettled(
+        rows.map(async (row) => ({
+          row,
+          template: {
+            id: sharedTemplateId(row.id),
+            name: row.name,
+            width: row.width,
+            height: row.height,
+            dataUrl: await cache.get(row.image_path),
+          } satisfies PosterTemplate,
+          layout: await cache.hydrate(row.layout),
+        }))
+      )
+      return loaded.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []))
+    },
+  })
+  // null = tabela ainda não criada no banco: a parte da filial não aparece.
+  const sharedAvailable = sharedQuery.data !== null && sharedQuery.isSuccess && Boolean(sharedBranchId)
+  const sharedEntries = useMemo(() => sharedQuery.data ?? [], [sharedQuery.data])
+  const sharedEntryFor = (templateId: string) =>
+    sharedEntries.find((entry) => entry.template.id === templateId) ?? null
+  const templates = useMemo(
+    () => [...ownTemplates, ...sharedEntries.map((entry) => entry.template)],
+    [ownTemplates, sharedEntries]
+  )
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(draftSeed?.activeTemplateId ?? null)
   // A lista de templates só ocupa espaço enquanto é usada: recolhe ao escolher um template.
   const [templatesPanelOpen, setTemplatesPanelOpen] = useState(!draftSeed?.activeTemplateId)
@@ -1353,7 +1534,28 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     setHistoryState({ undo: historyRef.current.length, redo: futureRef.current.length })
   }
 
+  // Template da filial aberto pela primeira vez: começa com o layout salvo pela filial.
+  const seedSharedLayout = (templateId: string, force = false) => {
+    const entry = sharedEntryFor(templateId)
+    if (!entry || (!force && stylesByTemplate[templateId])) return
+    const layout = entry.layout
+    setStylesByTemplate((current) => ({
+      ...current,
+      [templateId]: normalizeStylesByTemplate({ [templateId]: layout.styles as PosterStyles })[templateId],
+    }))
+    const elements = Array.isArray(layout.customElements) ? (layout.customElements as PosterCustomElement[]) : []
+    setCustomElementsByTemplate((current) => ({ ...current, [templateId]: structuredClone(elements) }))
+    setLayerOrderByTemplate((current) => ({
+      ...current,
+      [templateId]: normalizeLayerOrders({ [templateId]: layout.layerOrder ?? [] }, { [templateId]: elements })[templateId],
+    }))
+    if (typeof layout.priceCentsReduced === "boolean") {
+      setDocumentSettings((current) => ({ ...current, priceCentsReduced: Boolean(layout.priceCentsReduced) }))
+    }
+  }
+
   const selectTemplate = (templateId: string) => {
+    seedSharedLayout(templateId)
     setActiveTemplateId(templateId)
     setZoomPercent(0)
     setSelectedIds(["produto"])
@@ -1384,7 +1586,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     }
     const remainingTemplates = templates.filter((item) => item.id !== template.id)
     setUploadedTemplates((current) => current.filter((item) => item.id !== template.id))
-    setTemplates(remainingTemplates)
+    setTemplates((current) => current.filter((item) => item.id !== template.id))
     setStylesByTemplate((current) => {
       const next = { ...current }
       delete next[template.id]
@@ -1411,6 +1613,93 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
       }
     }
     toast.success("Template importado excluído.")
+  }
+
+  const templateLayout = (templateId: string): SharedTemplateLayout => ({
+    styles: stylesByTemplate[templateId] ?? cloneStyles(templateId),
+    customElements: customElementsByTemplate[templateId] ?? [],
+    layerOrder: layerOrderByTemplate[templateId] ?? [...FIELD_KEYS],
+    priceCentsReduced: documentSettings.priceCentsReduced,
+  })
+
+  const refreshShared = () => queryClient.invalidateQueries({ queryKey: sharedQueryKey })
+
+  const shareTemplate = async (template: PosterTemplate) => {
+    if (!organizationId || !sharedBranchId || !profile) return
+    const branchName = branches.data?.find((branch) => branch.id === sharedBranchId)?.name ?? "filial"
+    if (sharedEntries.some((entry) => entry.row.name.toLocaleLowerCase("pt-BR") === template.name.toLocaleLowerCase("pt-BR"))) {
+      toast.error(`Já existe "${template.name}" na ${branchName}. Abra o da filial e use "Salvar layout na filial".`)
+      return
+    }
+    const confirmed = await confirm({
+      title: `Compartilhar "${template.name}" com a ${branchName}?`,
+      description: "Todos da filial passam a ver este template com o layout atual (posições, estilos e elementos).",
+      confirmLabel: "Compartilhar",
+    })
+    if (!confirmed) return
+    try {
+      const cache = await assetCache()
+      const folder = `${organizationId}/branches/${sharedBranchId}`
+      const imagePath = await cache.put(template.dataUrl, folder)
+      const layout = await cache.dehydrate(templateLayout(template.id), folder)
+      await createSharedTemplate({
+        organization_id: organizationId,
+        branch_id: sharedBranchId,
+        name: template.name.slice(0, 80),
+        image_path: imagePath,
+        width: Math.round(template.width),
+        height: Math.round(template.height),
+        layout,
+        created_by: profile.id,
+      })
+      await refreshShared()
+      toast.success(`"${template.name}" agora aparece para a ${branchName}.`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível compartilhar o template.")
+    }
+  }
+
+  const saveSharedLayout = async (templateId: string) => {
+    const entry = sharedEntryFor(templateId)
+    if (!entry || !organizationId) return
+    const confirmed = await confirm({
+      title: `Salvar o layout de "${entry.row.name}" na filial?`,
+      description: "O layout atual passa a ser o padrão deste template para todos da filial.",
+      confirmLabel: "Salvar na filial",
+    })
+    if (!confirmed) return
+    try {
+      const cache = await assetCache()
+      const layout = await cache.dehydrate(templateLayout(templateId), `${organizationId}/branches/${entry.row.branch_id}`)
+      await updateSharedTemplateLayout(entry.row.id, layout)
+      await refreshShared()
+      toast.success("Layout salvo na filial.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o layout.")
+    }
+  }
+
+  const removeSharedTemplate = async (templateId: string) => {
+    const entry = sharedEntryFor(templateId)
+    if (!entry) return
+    const confirmed = await confirm({
+      title: `Excluir "${entry.row.name}" da filial?`,
+      description: "O template deixa de aparecer para todos da filial. Cartazes da fila com ele ficam de fora do PDF.",
+      confirmLabel: "Excluir da filial",
+      destructive: true,
+    })
+    if (!confirmed) return
+    try {
+      await deleteSharedTemplate(entry.row)
+      if (activeTemplateId === templateId) {
+        const next = templates.find((item) => item.id !== templateId)
+        if (next) selectTemplate(next.id)
+      }
+      await refreshShared()
+      toast.success("Template excluído da filial.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível excluir o template.")
+    }
   }
 
   const zoomIn = () => {
@@ -1799,6 +2088,14 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
 
   const resetStyles = () => {
     if (!activeTemplate) return
+    if (isSharedTemplateId(activeTemplate.id)) {
+      // Template da filial: volta ao layout salvo pela filial.
+      checkpoint()
+      seedSharedLayout(activeTemplate.id, true)
+      setZoomPercent(0)
+      toast.success("Layout da filial restaurado.")
+      return
+    }
     checkpoint()
     setStylesByTemplate((current) => ({
       ...current,
@@ -2046,9 +2343,18 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
   // Cada cartaz (linha da planilha ou produto do cadastro) vira um item da fila no template dado,
   // partindo do estilo atual dele (o que você vê ao escolhê-lo) e dos elementos extras.
   const queueItemsFromPosters = (posters: SheetPoster[], templateId: string): PosterQueueItem[] => {
-    const baseTemplateStyles = stylesByTemplate[templateId] ?? cloneStyles(templateId)
-    const templateElements = customElementsByTemplate[templateId] ?? []
-    const templateLayers = layerOrderByTemplate[templateId] ?? [...FIELD_KEYS]
+    // Template da filial ainda não aberto: parte do layout salvo pela filial.
+    const sharedLayout = stylesByTemplate[templateId] ? null : sharedEntryFor(templateId)?.layout
+    const sharedElements = Array.isArray(sharedLayout?.customElements)
+      ? (sharedLayout.customElements as PosterCustomElement[])
+      : null
+    const baseTemplateStyles =
+      stylesByTemplate[templateId] ??
+      (sharedLayout?.styles
+        ? normalizeStylesByTemplate({ [templateId]: sharedLayout.styles as PosterStyles })[templateId]
+        : cloneStyles(templateId))
+    const templateElements = customElementsByTemplate[templateId] ?? sharedElements ?? []
+    const templateLayers = layerOrderByTemplate[templateId] ?? sharedLayout?.layerOrder ?? [...FIELD_KEYS]
     const reduced = documentSettings.priceCentsReduced
     return posters.map((poster) => {
       const posterFields: PosterFields = { ...DEFAULT_FIELDS, ...poster }
@@ -3092,7 +3398,9 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
         if (error) throw error
         if (cancelled) return
         const row = data as unknown as { workspace?: PosterWorkspaceSnapshot; updated_at?: string } | null
-        const workspace = row?.workspace
+        // Imagens guardadas no Storage voltam a ser embutidas (o SVG do cartaz precisa delas).
+        const workspace = row?.workspace ? await (await assetCache()).hydrate(row.workspace) : undefined
+        if (cancelled) return
         // Alterações feitas aqui que não chegaram à nuvem (sem conexão, aba fechada antes de
         // sincronizar) não são apagadas por uma cópia mais antiga da nuvem: seguem para ela.
         const marker = readStoredValue<PosterSyncMarker>(syncStorageKey)
@@ -3127,6 +3435,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
   }, [cloudStatus, organizationId, storageScope, syncStorageKey, templatesLoading])
 
   const cloudWriteQueue = useRef(Promise.resolve())
+  const assetsAvailableRef = useRef(true)
   const latestWorkspaceRef = useRef(currentWorkspaceSnapshot)
   useEffect(() => {
     latestWorkspaceRef.current = currentWorkspaceSnapshot
@@ -3138,10 +3447,20 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
       setCloudSaving(true)
       cloudWriteQueue.current = cloudWriteQueue.current.then(async () => {
         const { supabase } = await import("@/lib/supabase")
+        let payload: PosterWorkspaceSnapshot = workspace
+        if (assetsAvailableRef.current) {
+          try {
+            payload = await (await assetCache()).dehydrate(workspace, `${organizationId}/users/${storageScope}`)
+          } catch (error) {
+            // Sem o bucket (SQL ainda não aplicado), segue como antes: imagens embutidas.
+            if (!(error instanceof AssetStorageUnavailableError)) throw error
+            assetsAvailableRef.current = false
+          }
+        }
         const { error } = await supabase.from("poster_editor_workspaces" as never).upsert({
           auth_user_id: storageScope,
           organization_id: organizationId,
-          workspace,
+          workspace: payload,
           updated_at: new Date().toISOString(),
         } as never, { onConflict: "auth_user_id" })
         if (error) throw error
@@ -3291,6 +3610,22 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                 {templates.length}
               </span>
             </div>
+            {sharedPermissions.isAdmin && !selectedBranchId && (branches.data?.length ?? 0) > 1 && sharedQuery.data !== null ? (
+              <div className="flex items-center gap-1.5 border-b border-slate-800 px-2 py-1.5">
+                <Building2 className="size-3.5 shrink-0 text-slate-400" />
+                <Select
+                  tone="dark"
+                  aria-label="Filial dos templates compartilhados"
+                  className="h-8 flex-1 text-xs"
+                  value={sharedBranchId ?? ""}
+                  onValueChange={(value) => setPickedBranchId(value || null)}
+                  options={(branches.data ?? []).map((branch) => ({
+                    value: branch.id,
+                    label: branchDisplayLabel(branch, branches.data ?? []),
+                  }))}
+                />
+              </div>
+            ) : null}
 
             <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2">
               {templatesLoading ? (
@@ -3340,17 +3675,25 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                       {template.name}
                     </span>
                   </button>
-                  {uploadedTemplates.some((item) => item.id === template.id) ? (
-                    <button
-                      type="button"
-                      title={`Excluir template ${template.name}`}
-                      aria-label={`Excluir template ${template.name}`}
-                      onClick={() => void deleteUploadedTemplate(template)}
-                      className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-md border border-red-400/40 bg-slate-950/90 text-red-300 shadow hover:bg-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                  {isSharedTemplateId(template.id) ? (
+                    <span
+                      title="Compartilhado com a filial"
+                      className="pointer-events-none absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-100 shadow"
                     >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                      <Building2 className="size-3" />
+                      Filial
+                    </span>
                   ) : null}
+                  <TemplateCardMenu
+                    templateName={template.name}
+                    canDelete={uploadedTemplates.some((item) => item.id === template.id)}
+                    canShare={sharedAvailable && canManageShared && !isSharedTemplateId(template.id)}
+                    canManageShared={isSharedTemplateId(template.id) && canManageShared}
+                    onDelete={() => void deleteUploadedTemplate(template)}
+                    onShare={() => void shareTemplate(template)}
+                    onSaveShared={() => void saveSharedLayout(template.id)}
+                    onRemoveShared={() => void removeSharedTemplate(template.id)}
+                  />
                 </div>
               ))}
             </div>

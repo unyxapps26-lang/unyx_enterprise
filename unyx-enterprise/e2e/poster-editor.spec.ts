@@ -142,6 +142,68 @@ test("fills the poster and the queue from the product catalog", async ({ page })
   await expect(page.getByPlaceholder("Ex: 99")).toHaveValue("50")
 })
 
+test("shows the branch templates and lets the owner share and remove them", async ({ page }) => {
+  const branchId = "44444444-4444-4444-8444-444444444444"
+  const sharedRow = {
+    id: "55555555-5555-4555-8555-555555555555",
+    organization_id: organizationId,
+    branch_id: branchId,
+    name: "Cartaz da filial",
+    image_path: `${organizationId}/branches/${branchId}/abc.svg`,
+    width: 800,
+    height: 1100,
+    layout: {},
+    created_by: null,
+    created_at: "2026-11-30T00:00:00Z",
+    updated_at: "2026-11-30T00:00:00Z",
+  }
+  const writes: string[] = []
+  await page.route("https://test.supabase.co/rest/v1/branches**", (route) =>
+    route.fulfill({ json: [{ id: branchId, organization_id: organizationId, name: "Loja Centro", active: true }] })
+  )
+  await page.route("https://test.supabase.co/rest/v1/poster_shared_templates**", async (route) => {
+    const method = route.request().method()
+    if (method === "GET" || method === "HEAD") {
+      await route.fulfill({ json: [sharedRow], headers: { "content-range": "0-0/1" } })
+      return
+    }
+    writes.push(method)
+    await route.fulfill({ status: method === "POST" ? 201 : 204, json: method === "POST" ? { ...sharedRow, id: "66666666-6666-4666-8666-666666666666" } : [] })
+  })
+  await page.route("https://test.supabase.co/storage/v1/object/**", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100"><rect width="800" height="1100" fill="#fde047"/></svg>',
+      })
+      return
+    }
+    writes.push(`storage:${route.request().method()}`)
+    await route.fulfill({ json: { Key: "ok" } })
+  })
+  await page.reload()
+
+  await expect(page.locator("aside button", { hasText: "Cartaz da filial" })).toBeVisible({ timeout: 20_000 })
+  await page.locator("aside button", { hasText: "Cartaz da filial" }).click()
+  await expect(page.getByText("Cartaz da filial").first()).toBeVisible()
+
+  // Compartilhar um template da biblioteca com a filial.
+  await page.getByRole("button", { name: "Mostrar templates" }).click()
+  await page.getByRole("button", { name: "Ações do template Aproveite Agora" }).first().click()
+  await page.getByRole("menuitem", { name: "Compartilhar com a filial" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Compartilhar" }).click()
+  await expect(page.getByText(/agora aparece para a Loja Centro/)).toBeVisible()
+  expect(writes).toContain("storage:POST")
+  expect(writes).toContain("POST")
+
+  // Excluir o da filial.
+  await page.getByRole("button", { name: "Ações do template Cartaz da filial" }).click()
+  await page.getByRole("menuitem", { name: "Excluir da filial" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Excluir da filial" }).click()
+  await expect(page.getByText("Template excluído da filial.")).toBeVisible()
+  expect(writes).toContain("DELETE")
+})
+
 test("navigates the queue with previous and next arrows keeping edits", async ({ page }) => {
   // Os templates da biblioteca carregam em segundo plano: a importação precisa de um template.
   await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })
