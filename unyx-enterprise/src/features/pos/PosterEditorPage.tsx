@@ -9,6 +9,8 @@ import {
   Brush,
   Bold,
   ChevronDown,
+  Cloud,
+  CloudOff,
   ChevronUp,
   ListOrdered,
   Pencil,
@@ -57,6 +59,7 @@ import type {
 } from "react"
 import { toast } from "sonner"
 
+import { useConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { Select } from "@/components/ui/select"
 import { useAuth } from "@/app/providers/auth-context"
@@ -1045,6 +1048,53 @@ async function rasterizeSvg(svgMarkup: string, width: number, height: number) {
   }
 }
 
+// Situação do salvamento, sempre à vista na barra do cartaz.
+function SyncBadge({
+  status,
+  saving,
+  failed,
+  detail,
+  onRetry,
+}: {
+  status: "loading" | "ready" | "error" | "local"
+  saving: boolean
+  failed: boolean
+  detail: string | null
+  onRetry: () => void
+}) {
+  const base = "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[0.7rem] font-medium"
+  if (status === "error") {
+    return (
+      <button
+        type="button"
+        onClick={onRetry}
+        title={`A nuvem não respondeu${detail ? ` (${detail})` : ""}. As alterações ficam neste navegador. Clique para tentar de novo.`}
+        className={`${base} border-amber-500/60 text-slate-300 hover:bg-slate-800`}
+      >
+        <CloudOff className="size-3.5 text-amber-500" />
+        Sem nuvem · tentar
+      </button>
+    )
+  }
+  // Texto em slate (o painel segue o tema claro/escuro); a cor de estado fica no ícone e na borda.
+  const [label, title, tone, Icon] =
+    status === "loading"
+      ? ["Carregando", "Carregando seus cartazes da nuvem", "border-slate-700 text-slate-300", LoaderCircle]
+      : status === "local"
+        ? ["Neste navegador", "Sem conta da empresa: o rascunho fica só neste navegador", "border-slate-700 text-slate-300", Save]
+        : saving
+          ? ["Salvando", "Enviando as alterações para a nuvem", "border-slate-700 text-slate-300", LoaderCircle]
+          : failed
+            ? ["Falha ao salvar", `Não foi possível salvar na nuvem${detail ? ` (${detail})` : ""}. O rascunho segue neste navegador e é reenviado na próxima alteração.`, "border-amber-500/60 text-slate-300", CloudOff]
+            : ["Salvo", "Alterações salvas na nuvem", "border-emerald-500/60 text-slate-300", Cloud]
+  return (
+    <span role="status" title={title} className={`${base} ${tone}`}>
+      <Icon className={`size-3.5 ${Icon === LoaderCircle ? "animate-spin" : Icon === Cloud ? "text-emerald-500" : Icon === CloudOff ? "text-amber-500" : ""}`} />
+      {label}
+    </span>
+  )
+}
+
 export function PosterEditorPage() {
   const { session, profile } = useAuth()
   const storageScope = session?.user.id ?? "anonymous"
@@ -1064,6 +1114,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
   const [templatesLoading, setTemplatesLoading] = useState(true)
   const [cloudStatus, setCloudStatus] = useState<"loading" | "ready" | "error" | "local">(storageScope === "anonymous" || !organizationId ? "local" : "loading")
   const [cloudMessage, setCloudMessage] = useState<string | null>(null)
+  const [cloudSaving, setCloudSaving] = useState(false)
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(draftSeed?.activeTemplateId ?? null)
   // A lista de templates só ocupa espaço enquanto é usada: recolhe ao escolher um template.
   const [templatesPanelOpen, setTemplatesPanelOpen] = useState(!draftSeed?.activeTemplateId)
@@ -1262,6 +1313,8 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     },
   }
 
+  const { confirm, confirmDialog } = useConfirmDialog()
+
   const restoreSnapshot = (snapshot: PosterSnapshot) => {
     setFields({ ...snapshot.fields })
     setStylesByTemplate(normalizeStylesByTemplate(snapshot.stylesByTemplate))
@@ -1306,18 +1359,19 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     setTransforming(false)
   }
 
-  const deleteUploadedTemplate = (template: PosterTemplate) => {
+  const deleteUploadedTemplate = async (template: PosterTemplate) => {
     if (!uploadedTemplates.some((item) => item.id === template.id)) return
     const queued = queue.filter((item) => item.templateId === template.id).length
-    if (
-      !window.confirm(
+    const confirmed = await confirm({
+      title: `Excluir o template "${template.name}"?`,
+      description:
         queued > 0
-          ? `Excluir o template importado "${template.name}"? ${queued} ${queued === 1 ? "cartaz da fila usa" : "cartazes da fila usam"} este template e ${queued === 1 ? "sairá" : "sairão"} da fila.`
-          : `Excluir o template importado "${template.name}"?`
-      )
-    ) {
-      return
-    }
+          ? `${queued} ${queued === 1 ? "cartaz da fila usa" : "cartazes da fila usam"} este template e ${queued === 1 ? "sairá" : "sairão"} da fila.`
+          : "O template importado sai da lista. Os demais cartazes não mudam.",
+      confirmLabel: "Excluir template",
+      destructive: true,
+    })
+    if (!confirmed) return
 
     if (queued > 0) {
       setQueue((current) => current.filter((item) => item.templateId !== template.id))
@@ -2212,9 +2266,11 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     const isFull = savedVersions.length >= MAX_SAVED_VERSIONS
     if (
       isFull &&
-      !window.confirm(
-        `Você já tem ${MAX_SAVED_VERSIONS} versões salvas. Ao salvar, a mais antiga será descartada. Continuar?`
-      )
+      !(await confirm({
+        title: "Descartar a versão mais antiga?",
+        description: `Você já tem ${MAX_SAVED_VERSIONS} versões salvas. Ao salvar esta, a mais antiga será descartada.`,
+        confirmLabel: "Salvar mesmo assim",
+      }))
     ) {
       return
     }
@@ -2238,16 +2294,35 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     setRenamingVersionId(null)
   }
 
-  const deleteVersion = (version: SavedPosterVersion) => {
-    if (!window.confirm("Excluir esta versão salva?")) return
+  const deleteVersion = async (version: SavedPosterVersion) => {
+    const confirmed = await confirm({
+      title: "Excluir esta versão salva?",
+      description: version.name ? `"${version.name}" deixa de aparecer na lista de versões.` : undefined,
+      confirmLabel: "Excluir versão",
+      destructive: true,
+    })
+    if (!confirmed) return
     persistVersions(savedVersions.filter((item) => item.id !== version.id))
     toast.success("Versão excluída.")
   }
 
-  const restoreVersion = (version: SavedPosterVersion) => {
+  const restoreVersion = async (version: SavedPosterVersion) => {
     const templateId = version.snapshot.activeTemplateId
     if (templateId && !templates.some((item) => item.id === templateId)) {
       toast.error("O template desta versão não existe mais; não é possível restaurá-la.")
+      return
+    }
+    // Restaurar também troca o layout de todos os cartazes da fila: pergunta antes.
+    if (
+      queue.length > 0 &&
+      version.snapshot.activeTemplateId &&
+      version.snapshot.stylesByTemplate?.[version.snapshot.activeTemplateId] &&
+      !(await confirm({
+        title: "Restaurar a versão e aplicar na fila?",
+        description: `O layout desta versão (posições, estilos e elementos) também será aplicado aos ${queue.length} ${queue.length === 1 ? "cartaz" : "cartazes"} da fila. Textos e templates de cada cartaz não mudam. Dá para desfazer com Ctrl+Z.`,
+        confirmLabel: "Restaurar",
+      }))
+    ) {
       return
     }
     checkpoint()
@@ -3019,6 +3094,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     if (cloudStatus !== "ready" || !organizationId || storageScope === "anonymous") return
     const timer = window.setTimeout(() => {
       const workspace = currentWorkspaceSnapshot
+      setCloudSaving(true)
       cloudWriteQueue.current = cloudWriteQueue.current.then(async () => {
         const { supabase } = await import("@/lib/supabase")
         const { error } = await supabase.from("poster_editor_workspaces" as never).upsert({
@@ -3035,13 +3111,14 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
         setCloudMessage(null)
       }).catch((error: unknown) => {
         setCloudMessage(error instanceof Error ? error.message : "Falha de sincronização")
-      })
+      }).finally(() => setCloudSaving(false))
     }, 1500)
     return () => window.clearTimeout(timer)
   }, [cloudStatus, currentWorkspaceSnapshot, organizationId, storageScope, syncStorageKey])
 
   return (
     <>
+      {confirmDialog}
       <input
         id="poster-template-upload"
         className="sr-only"
@@ -3100,7 +3177,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                   savedVersions.map((version) => {
                     const templateName = templates.find((item) => item.id === version.snapshot.activeTemplateId)?.name
                     return (
-                      <DropdownMenuItem key={version.id} onSelect={() => restoreVersion(version)}>
+                      <DropdownMenuItem key={version.id} onSelect={() => void restoreVersion(version)}>
                         {version.thumbnail ? (
                           <img src={version.thumbnail} alt="" className="h-10 w-8 shrink-0 rounded-sm border bg-white object-contain" />
                         ) : null}
@@ -3227,7 +3304,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                       type="button"
                       title={`Excluir template ${template.name}`}
                       aria-label={`Excluir template ${template.name}`}
-                      onClick={() => deleteUploadedTemplate(template)}
+                      onClick={() => void deleteUploadedTemplate(template)}
                       className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-md border border-red-400/40 bg-slate-950/90 text-red-300 shadow hover:bg-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                     >
                       <Trash2 className="size-3.5" />
@@ -3296,9 +3373,21 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                 </button>
               ) : null}
               </div>
-              <span className="hidden max-w-40 shrink-0 truncate rounded-md bg-slate-800 px-2 py-1 text-xs text-slate-300 sm:inline">
+              <div className="flex shrink-0 items-center gap-2">
+              <SyncBadge
+                status={cloudStatus}
+                saving={cloudSaving}
+                failed={Boolean(cloudMessage)}
+                detail={cloudMessage}
+                onRetry={() => {
+                  setCloudMessage(null)
+                  setCloudStatus("loading")
+                }}
+              />
+              <span className="hidden max-w-40 truncate rounded-md bg-slate-800 px-2 py-1 text-xs text-slate-300 sm:inline">
                 {selectedCustomElement?.name ?? FIELD_META[selectedField].label}
               </span>
+              </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1">
@@ -4758,15 +4847,15 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                   {queue.length > 0 ? (
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         const total = queue.length
-                        if (
-                          !window.confirm(
-                            `Remover todos os ${total} ${total === 1 ? "cartaz" : "cartazes"} da fila? Esta ação não pode ser desfeita.`
-                          )
-                        ) {
-                          return
-                        }
+                        const confirmed = await confirm({
+                          title: "Limpar a fila inteira?",
+                          description: `Os ${total} ${total === 1 ? "cartaz sai" : "cartazes saem"} da fila. Esta ação não pode ser desfeita.`,
+                          confirmLabel: "Limpar fila",
+                          destructive: true,
+                        })
+                        if (!confirmed) return
                         setQueue([])
                         setEditingQueueId(null)
                         toast.success("Fila limpa.")
@@ -5520,7 +5609,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                           <div key={version.id} className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => restoreVersion(version)}
+                              onClick={() => void restoreVersion(version)}
                               className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-800 bg-slate-950 px-2 py-2 text-left text-xs text-slate-300 hover:border-slate-600"
                             >
                               {version.thumbnail ? (
@@ -5577,7 +5666,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                               type="button"
                               title="Excluir versão"
                               aria-label="Excluir versão salva"
-                              onClick={() => deleteVersion(version)}
+                              onClick={() => void deleteVersion(version)}
                               className="rounded-md border border-slate-800 bg-slate-950 p-2 text-slate-400 hover:border-red-500/60 hover:text-red-400"
                             >
                               <Trash2 className="size-3.5" />
