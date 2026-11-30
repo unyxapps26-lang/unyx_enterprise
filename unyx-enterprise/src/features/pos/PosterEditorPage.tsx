@@ -99,7 +99,10 @@ import type {
 } from "@/features/pos/posterEditorCore"
 import { StyleGroup, StyleSlider } from "@/features/pos/StyleSlider"
 import { colorLabel, colorName } from "@/features/pos/colorNames"
-import { postersFromRows, sheetTemplateCsv } from "@/features/pos/posterSheet"
+import { posterFromProduct, postersFromRows, sheetTemplateCsv } from "@/features/pos/posterSheet"
+import type { SheetPoster } from "@/features/pos/posterSheet"
+import { PosterProductPicker } from "@/features/pos/PosterProductPicker"
+import type { Product } from "@/types/domain"
 import { parseSpreadsheet } from "@/lib/spreadsheet"
 import { centsDisplay, centsRuns, linkedCentsStyle, reducedCentsSize } from "@/features/pos/posterPrice"
 import { measureTextWidth } from "@/features/pos/textMetrics"
@@ -2007,6 +2010,94 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     saveQuickColors([...quickColors, normalized])
   }
 
+  // Ajusta o layout aos textos de um cartaz: nome e descrição longos encolhem para caber em até
+  // 2 linhas e os centavos se reencaixam ao lado do valor. Campos travados ficam como estão.
+  const fitStylesToFields = (base: PosterStyles, posterFields: PosterFields, reduced: boolean) => {
+    const itemStyles = structuredClone(base)
+    if (!itemStyles.produto.locked) {
+      itemStyles.produto.fontSize = fitFontSize(posterFields.produto, itemStyles.produto, width, 2)
+    }
+    if (!itemStyles.descricao.locked) {
+      itemStyles.descricao.fontSize = fitFontSize(posterFields.descricao, itemStyles.descricao, width, 2)
+    }
+    if (!itemStyles.preco_centavos.locked) {
+      const placed = linkedCentsStyle(itemStyles.preco_reais, posterFields.preco_reais, width, height, reduced)
+      itemStyles.preco_centavos = {
+        ...itemStyles.preco_centavos,
+        x: placed.x,
+        y: placed.y,
+        textAlign: placed.textAlign,
+        maxWidth: placed.maxWidth,
+        ...(reduced
+          ? {
+              fontSize: placed.fontSize,
+              letterSpacing: placed.letterSpacing,
+              strokeWidth: placed.strokeWidth,
+              shadowBlur: placed.shadowBlur,
+              shadowX: placed.shadowX,
+              shadowY: placed.shadowY,
+            }
+          : {}),
+      }
+    }
+    return itemStyles
+  }
+
+  // Cada cartaz (linha da planilha ou produto do cadastro) vira um item da fila no template dado,
+  // partindo do estilo atual dele (o que você vê ao escolhê-lo) e dos elementos extras.
+  const queueItemsFromPosters = (posters: SheetPoster[], templateId: string): PosterQueueItem[] => {
+    const baseTemplateStyles = stylesByTemplate[templateId] ?? cloneStyles(templateId)
+    const templateElements = customElementsByTemplate[templateId] ?? []
+    const templateLayers = layerOrderByTemplate[templateId] ?? [...FIELD_KEYS]
+    const reduced = documentSettings.priceCentsReduced
+    return posters.map((poster) => {
+      const posterFields: PosterFields = { ...DEFAULT_FIELDS, ...poster }
+      return {
+        id: crypto.randomUUID(),
+        templateId,
+        fields: posterFields,
+        styles: fitStylesToFields(baseTemplateStyles, posterFields, reduced),
+        customElements: structuredClone(templateElements),
+        layerOrder: [...templateLayers],
+        priceCentsReduced: reduced,
+        createdAt: new Date().toISOString(),
+      }
+    })
+  }
+
+  const campaignTexts = () => ({ validade: fields.validade, observacao: fields.observacao })
+
+  // Produto do cadastro no cartaz aberto: troca nome, descrição, preço e unidade.
+  const applyProductToPoster = (product: Product) => {
+    if (!activeTemplate) return
+    checkpoint()
+    const nextFields: PosterFields = { ...fields, ...posterFromProduct(product, campaignTexts()) }
+    setFields(nextFields)
+    setStylesByTemplate((current) => ({
+      ...current,
+      [activeTemplate.id]: fitStylesToFields(
+        current[activeTemplate.id] ?? cloneStyles(activeTemplate.id),
+        nextFields,
+        documentSettings.priceCentsReduced
+      ),
+    }))
+    if (product.price <= 0) toast.info(`${product.name} está sem preço no cadastro: preencha o valor.`)
+  }
+
+  // Vários produtos do cadastro viram cartazes na fila, no template aberto.
+  const addProductsToQueue = (products: Product[]) => {
+    if (!activeTemplate || products.length === 0) return
+    const items = queueItemsFromPosters(
+      products.map((product) => posterFromProduct(product, campaignTexts())),
+      activeTemplate.id
+    )
+    setQueue((current) => [...current, ...items])
+    const withoutPrice = products.filter((product) => product.price <= 0).length
+    toast.success(`${items.length} ${items.length === 1 ? "cartaz adicionado" : "cartazes adicionados"} à fila.`, {
+      description: withoutPrice > 0 ? `${withoutPrice} sem preço no cadastro: confira antes de imprimir.` : undefined,
+    })
+  }
+
   // Importa uma planilha (.xlsx/.csv): cada linha vira um cartaz na fila, no template escolhido.
   const importSheetToQueue = async (file: File) => {
     const templateId = sheetTemplateId || activeTemplate?.id || templates[0]?.id
@@ -2023,57 +2114,7 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
         throw new Error("Nenhuma linha com a coluna Produto preenchida foi encontrada.")
       }
 
-      // Parte do estilo atual do template (o que você vê ao escolhê-lo) e dos elementos extras.
-      const baseTemplateStyles = stylesByTemplate[template.id] ?? cloneStyles(template.id)
-      const templateElements = customElementsByTemplate[template.id] ?? []
-      const templateLayers = layerOrderByTemplate[template.id] ?? [...FIELD_KEYS]
-      const reduced = documentSettings.priceCentsReduced
-
-      const items: PosterQueueItem[] = posters.map((poster) => {
-        const posterFields: PosterFields = {
-          ...DEFAULT_FIELDS,
-          produto: poster.produto,
-          descricao: poster.descricao,
-          preco_reais: poster.preco_reais,
-          preco_centavos: poster.preco_centavos,
-          unidade: poster.unidade,
-          validade: poster.validade,
-          observacao: poster.observacao,
-        }
-        const itemStyles = structuredClone(baseTemplateStyles)
-        // Nome e descrição longos encolhem para caber em até 2 linhas.
-        itemStyles.produto.fontSize = fitFontSize(posterFields.produto, itemStyles.produto, width, 2)
-        itemStyles.descricao.fontSize = fitFontSize(posterFields.descricao, itemStyles.descricao, width, 2)
-        // A largura do preço muda de cartaz para cartaz: reencaixa os centavos ao lado do valor.
-        const placed = linkedCentsStyle(itemStyles.preco_reais, posterFields.preco_reais, width, height, reduced)
-        itemStyles.preco_centavos = {
-          ...itemStyles.preco_centavos,
-          x: placed.x,
-          y: placed.y,
-          textAlign: placed.textAlign,
-          maxWidth: placed.maxWidth,
-          ...(reduced
-            ? {
-                fontSize: placed.fontSize,
-                letterSpacing: placed.letterSpacing,
-                strokeWidth: placed.strokeWidth,
-                shadowBlur: placed.shadowBlur,
-                shadowX: placed.shadowX,
-                shadowY: placed.shadowY,
-              }
-            : {}),
-        }
-        return {
-          id: crypto.randomUUID(),
-          templateId: template.id,
-          fields: posterFields,
-          styles: itemStyles,
-          customElements: structuredClone(templateElements),
-          layerOrder: [...templateLayers],
-          priceCentsReduced: reduced,
-          createdAt: new Date().toISOString(),
-        }
-      })
+      const items = queueItemsFromPosters(posters, template.id)
 
       setQueue((current) => [...current, ...items])
       const notes = [
@@ -4161,7 +4202,16 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
 
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2.5">
               {tab === "fields" ? (
-                FIELD_KEYS.map((key) => (
+                <>
+                <section className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2">
+                  <p className="mb-1.5 text-xs font-semibold text-slate-300">Produto do cadastro</p>
+                  {activeTemplate ? (
+                    <PosterProductPicker mode="single" onPick={([product]) => applyProductToPoster(product)} />
+                  ) : (
+                    <p className="text-xs text-slate-400">Escolha um template para preencher pelo cadastro.</p>
+                  )}
+                </section>
+                {FIELD_KEYS.map((key) => (
                   <section
                     key={key}
                     className={`rounded-lg border px-2.5 py-2 transition-colors ${
@@ -4226,7 +4276,8 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                       </label>
                     ) : null}
                   </section>
-                ))
+                ))}
+                </>
               ) : tab === "style" ? (
                 <>
                   <div className="sticky -top-2.5 z-10 -mx-2.5 -mt-2.5 flex flex-wrap gap-1.5 border-b border-slate-800 bg-slate-900 px-2.5 pb-2 pt-2.5">
@@ -4693,6 +4744,18 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                         Cancelar edição (voltar a adicionar novo)
                       </button>
                     ) : null}
+                  </section>
+
+                  <section className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3">
+                    <p className="text-xs font-semibold text-slate-100">Produtos do cadastro</p>
+                    <p className="text-[0.65rem] leading-4 text-slate-400">
+                      Marque os produtos: cada um vira um cartaz na fila, no template aberto, com preço do cadastro.
+                    </p>
+                    {activeTemplate ? (
+                      <PosterProductPicker mode="multi" onPick={addProductsToQueue} />
+                    ) : (
+                      <p className="text-xs text-slate-400">Escolha um template primeiro.</p>
+                    )}
                   </section>
 
                   <section className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3">

@@ -107,6 +107,41 @@ test("creates one queued poster per spreadsheet row", async ({ page }) => {
   await expect(page.getByPlaceholder("Ex: 99")).toHaveValue("49")
 })
 
+test("fills the poster and the queue from the product catalog", async ({ page }) => {
+  const product = (id: string, name: string, price: number, barcode: string) => ({
+    id, organization_id: organizationId, branch_id: null, category_id: null, name, description: null, barcode,
+    sku: null, category: null, brand: "Camil", product_kind: "standard", size_label: "5kg", dosage: null, unit: "un",
+    price, cost_price: null, stock_quantity: 0, min_stock_quantity: 0, track_inventory: false,
+    allow_fractional_quantity: false, perishable: false, prescription_required: false, controlled_substance: false,
+    preparation_time_minutes: null, active: true, created_at: "2026-11-30T00:00:00Z", updated_at: "2026-11-30T00:00:00Z",
+  })
+  await page.route("https://test.supabase.co/rest/v1/products**", (route) =>
+    route.fulfill({
+      json: [product("p1", "Arroz tipo 1", 24.9, "7890000000011"), product("p2", "Arroz integral", 9.5, "7890000000028")],
+    })
+  )
+  // O cadastro é buscado ao abrir a tela: recarrega para usar os produtos deste teste.
+  await page.reload()
+  await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })
+
+  await page.getByLabel("Buscar produto no cadastro").fill("arroz tipo")
+  await page.getByRole("button", { name: /Arroz tipo 1/ }).click()
+  await expect(page.getByPlaceholder("Nome do produto")).toHaveValue("ARROZ TIPO 1")
+  await expect(page.getByPlaceholder("Ex: PACOTE 5KG")).toHaveValue("CAMIL 5KG")
+  await expect(page.getByPlaceholder("Ex: 24", { exact: true })).toHaveValue("24")
+  await expect(page.getByPlaceholder("Ex: 99")).toHaveValue("90")
+
+  await page.getByRole("button", { name: /^Fila/ }).click()
+  await page.getByLabel("Buscar produto no cadastro").fill("arroz")
+  await page.getByRole("button", { name: /Arroz tipo 1/ }).click()
+  await page.getByRole("button", { name: /Arroz integral/ }).click()
+  await page.getByRole("button", { name: "Adicionar 2 à fila" }).click()
+  await expect(page.getByRole("button", { name: "Exportar PDF da fila (2 páginas)" })).toBeVisible()
+  await page.getByRole("button", { name: "Editar cartaz 2" }).click()
+  await expect(page.getByPlaceholder("Nome do produto")).toHaveValue("ARROZ INTEGRAL")
+  await expect(page.getByPlaceholder("Ex: 99")).toHaveValue("50")
+})
+
 test("navigates the queue with previous and next arrows keeping edits", async ({ page }) => {
   // Os templates da biblioteca carregam em segundo plano: a importação precisa de um template.
   await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })
@@ -128,8 +163,9 @@ test("navigates the queue with previous and next arrows keeping edits", async ({
   await expect(page.getByText("Cartaz 3 de 3 · MILHO")).toBeVisible()
 
   await page.getByRole("button", { name: /^Fila/ }).click()
-  page.once("dialog", (dialog) => void dialog.accept())
   await page.getByRole("button", { name: /Limpar fila inteira \(3\)/ }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Limpar fila" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Limpar fila inteira/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Próximo cartaz da fila" })).toHaveCount(0)
 })

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest"
 import { normalizeColumn } from "@/lib/spreadsheet"
 import type { SpreadsheetRow } from "@/lib/spreadsheet"
 
-import { postersFromRows, sheetTemplateCsv } from "../posterSheet"
+import {
+  matchesProductSearch,
+  posterFromProduct,
+  postersFromRows,
+  posterUnit,
+  sheetTemplateCsv,
+} from "../posterSheet"
 
 // Monta uma linha como o leitor de planilhas faz: chaves já normalizadas.
 function row(values: Record<string, unknown>): SpreadsheetRow {
@@ -49,5 +55,48 @@ describe("posterSheet", () => {
 
   it("provides a CSV template with the expected headers", () => {
     expect(sheetTemplateCsv()).toContain("Produto;Descrição;Preço;Unidade;Validade;Observação")
+  })
+})
+
+describe("poster from product catalog", () => {
+  const keep = { validade: "OFERTA VÁLIDA ATÉ 10/12", observacao: "ENQUANTO DURAREM OS ESTOQUES" }
+
+  it("fills name, brand and size, split price and unit, keeping campaign texts", () => {
+    expect(
+      posterFromProduct(
+        { name: "Arroz tipo 1", brand: "Camil", size_label: "5kg", description: null, price: 24.9, unit: "un" },
+        keep
+      )
+    ).toEqual({
+      produto: "ARROZ TIPO 1",
+      descricao: "CAMIL 5KG",
+      preco_reais: "24",
+      preco_centavos: "90",
+      unidade: "UNID",
+      ...keep,
+    })
+  })
+
+  it("falls back to the description and leaves the price empty when it is zero", () => {
+    const poster = posterFromProduct(
+      { name: "Pão francês", brand: null, size_label: null, description: "Assado na hora", price: 0, unit: "kg" },
+      keep
+    )
+    expect(poster.descricao).toBe("ASSADO NA HORA")
+    expect(poster.preco_reais).toBe("")
+    expect(poster.unidade).toBe("KG")
+  })
+
+  it("maps common units and keeps unknown ones in upper case", () => {
+    expect(posterUnit("UND")).toBe("UNID")
+    expect(posterUnit("bandeja")).toBe("BANDEJA")
+  })
+
+  it("searches by name without accents, barcode and sku", () => {
+    const product = { name: "Feijão Carioca", barcode: "7891234567890", sku: "FJ-01", brand: "Kicaldo" }
+    expect(matchesProductSearch(product, "feijao kica")).toBe(true)
+    expect(matchesProductSearch(product, "78912345")).toBe(true)
+    expect(matchesProductSearch(product, "fj-01")).toBe(true)
+    expect(matchesProductSearch(product, "arroz")).toBe(false)
   })
 })
