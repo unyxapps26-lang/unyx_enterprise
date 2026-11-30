@@ -213,3 +213,25 @@ export function createImagePdf(input: {
 
   return new Blob([concatBytes(chunks)], { type: "application/pdf" })
 }
+
+// Sincronização do espaço de trabalho: marca se o rascunho local tem alterações
+// que ainda não chegaram à nuvem.
+export type PosterSyncMarker = { pending: boolean; at: string }
+
+export function writeSyncMarker(key: string, marker: PosterSyncMarker) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(marker))
+  } catch {
+    // Sem a marca, vale a nuvem ao reabrir (comportamento anterior).
+  }
+}
+
+// A nuvem só substitui o rascunho local quando é mais nova que as alterações pendentes dele.
+export function cloudWorkspaceWins(
+  marker: PosterSyncMarker | null,
+  cloudUpdatedAt: string | null | undefined
+) {
+  if (!marker?.pending) return true
+  if (!cloudUpdatedAt) return false
+  return new Date(cloudUpdatedAt).getTime() > new Date(marker.at).getTime()
+}

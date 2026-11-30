@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  cloudWorkspaceWins,
   createImagePdf,
   DEFAULT_DOCUMENT_SETTINGS,
   documentGeometry,
@@ -60,5 +61,21 @@ describe("poster editor print geometry", () => {
     expect(pdf.type).toBe("application/pdf")
     expect(header).toBe("%PDF-1.4")
     expect(bytes.length).toBeGreaterThan(300)
+  })
+})
+
+describe("poster workspace cloud sync", () => {
+  it("uses the cloud copy when nothing local is pending", () => {
+    expect(cloudWorkspaceWins(null, "2026-11-30T10:00:00Z")).toBe(true)
+    expect(cloudWorkspaceWins({ pending: false, at: "2026-11-30T12:00:00Z" }, "2026-11-30T10:00:00Z")).toBe(true)
+  })
+
+  it("keeps pending local changes newer than the cloud copy", () => {
+    expect(cloudWorkspaceWins({ pending: true, at: "2026-11-30T12:00:00Z" }, "2026-11-30T10:00:00Z")).toBe(false)
+    expect(cloudWorkspaceWins({ pending: true, at: "2026-11-30T12:00:00Z" }, null)).toBe(false)
+  })
+
+  it("prefers a cloud copy saved after the pending local change", () => {
+    expect(cloudWorkspaceWins({ pending: true, at: "2026-11-30T10:00:00Z" }, "2026-11-30T12:00:00Z")).toBe(true)
   })
 })

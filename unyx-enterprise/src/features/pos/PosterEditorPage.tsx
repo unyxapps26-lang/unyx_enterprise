@@ -73,9 +73,11 @@ import {
   DEFAULT_DOCUMENT_SETTINGS,
   documentGeometry,
   logicalPxToPt,
+  cloudWorkspaceWins,
   PAPER_SIZES_MM,
   ptToLogicalPx,
   rasterDimensions,
+  writeSyncMarker,
 } from "@/features/pos/posterEditorCore"
 import {
   barcodeDataUrl,
@@ -90,6 +92,7 @@ import type {
 import type {
   PosterDocumentSettings,
   PosterGeometry,
+  PosterSyncMarker,
 } from "@/features/pos/posterEditorCore"
 import { StyleGroup, StyleSlider } from "@/features/pos/StyleSlider"
 import { colorLabel, colorName } from "@/features/pos/colorNames"
@@ -964,6 +967,8 @@ const VERSION_THUMBNAIL_WIDTH = 160
 const POSTER_DRAFT_STORAGE_KEY = "unyx-poster-editor-draft-v2"
 const POSTER_VERSIONS_STORAGE_KEY = "unyx-poster-editor-versions-v2"
 const POSTER_QUICK_COLORS_STORAGE_KEY = "unyx-poster-editor-quick-colors-v1"
+// Marca se o rascunho deste navegador tem alterações que ainda não chegaram à nuvem.
+const POSTER_SYNC_STORAGE_KEY = "unyx-poster-editor-sync-v1"
 const MAX_QUICK_COLORS = 24
 
 function readStoredValue<Value>(key: string): Value | null {
@@ -1050,6 +1055,7 @@ export function PosterEditorPage() {
 function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope: string; organizationId: string | null }) {
   const draftStorageKey = `${POSTER_DRAFT_STORAGE_KEY}:${storageScope}`
   const versionsStorageKey = `${POSTER_VERSIONS_STORAGE_KEY}:${storageScope}`
+  const syncStorageKey = `${POSTER_SYNC_STORAGE_KEY}:${storageScope}`
   const [draftSeed] = useState(() =>
     readStoredValue<PosterSnapshot & { queue?: PosterQueueItem[] }>(draftStorageKey)
   )
@@ -1302,8 +1308,23 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
 
   const deleteUploadedTemplate = (template: PosterTemplate) => {
     if (!uploadedTemplates.some((item) => item.id === template.id)) return
-    if (!window.confirm(`Excluir o template importado "${template.name}"?`)) return
+    const queued = queue.filter((item) => item.templateId === template.id).length
+    if (
+      !window.confirm(
+        queued > 0
+          ? `Excluir o template importado "${template.name}"? ${queued} ${queued === 1 ? "cartaz da fila usa" : "cartazes da fila usam"} este template e ${queued === 1 ? "sairá" : "sairão"} da fila.`
+          : `Excluir o template importado "${template.name}"?`
+      )
+    ) {
+      return
+    }
 
+    if (queued > 0) {
+      setQueue((current) => current.filter((item) => item.templateId !== template.id))
+      if (queue.some((item) => item.id === editingQueueId && item.templateId === template.id)) {
+        setEditingQueueId(null)
+      }
+    }
     const remainingTemplates = templates.filter((item) => item.id !== template.id)
     setUploadedTemplates((current) => current.filter((item) => item.id !== template.id))
     setTemplates(remainingTemplates)
@@ -1652,8 +1673,19 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
 
   const deleteSelected = () => {
     if (!activeTemplate || selectedIds.length === 0) return
+    // Elementos travados não são apagados por Delete/Backspace.
+    const lockedIds = new Set(selectedBounds.filter((bounds) => bounds.locked).map((bounds) => bounds.id))
+    const removableIds = selectedIds.filter((id) => !lockedIds.has(id))
+    if (lockedIds.size > 0) {
+      toast.info(
+        removableIds.length === 0
+          ? "Elemento travado: destrave (L) para excluir."
+          : "Elementos travados foram mantidos."
+      )
+    }
+    if (removableIds.length === 0) return
     checkpoint()
-    const customIds = new Set(selectedIds.filter((id) => !isPosterFieldKey(id)))
+    const customIds = new Set(removableIds.filter((id) => !isPosterFieldKey(id)))
     setCustomElementsByTemplate((current) => ({
       ...current,
       [activeTemplate.id]: (current[activeTemplate.id] ?? []).filter(
@@ -1669,12 +1701,12 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     setStylesByTemplate((current) => {
       const templateStyles = current[activeTemplate.id] ?? cloneStyles(activeTemplate.id)
       const next = structuredClone(templateStyles)
-      selectedIds.filter(isPosterFieldKey).forEach((field) => {
+      removableIds.filter(isPosterFieldKey).forEach((field) => {
         next[field].visible = false
       })
       return { ...current, [activeTemplate.id]: next }
     })
-    setSelectedIds([])
+    setSelectedIds(selectedIds.filter((id) => lockedIds.has(id)))
   }
 
   const copySelectedStyle = () => {
@@ -2119,7 +2151,13 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
       }
       if (pages === 0) throw new Error("Nenhum cartaz da fila tem template disponível.")
       downloadBlob(pdf.output("blob"), `cartazes_${pages}_paginas.pdf`)
-      toast.success(`PDF com ${pages} ${pages === 1 ? "cartaz" : "cartazes"} exportado.`)
+      const missing = queue.length - pages
+      toast.success(`PDF com ${pages} ${pages === 1 ? "cartaz" : "cartazes"} exportado.`, {
+        description:
+          missing > 0
+            ? `${missing} ${missing === 1 ? "cartaz ficou" : "cartazes ficaram"} de fora porque o template foi removido.`
+            : undefined,
+      })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Falha ao exportar PDF.")
     } finally {
@@ -2643,7 +2681,8 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     }
     if (!activeTemplate || !event.key.startsWith("Arrow") || selectedBounds.length === 0) return
     event.preventDefault()
-    checkpoint()
+    // Segurar a seta grava um único ponto de desfazer, não um por repetição da tecla.
+    if (!event.repeat) checkpoint()
     const distance = event.shiftKey ? 5 : 0.5
     const deltaX = event.key === "ArrowLeft" ? -distance : event.key === "ArrowRight" ? distance : 0
     const deltaY = event.key === "ArrowUp" ? -distance : event.key === "ArrowDown" ? distance : 0
@@ -2705,12 +2744,16 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     const interval = (end - start) / (sorted.length - 1)
     applyElementBounds(
       Object.fromEntries(
-        sorted.map((bounds, index) => [
-          bounds.id,
-          axis === "horizontal"
-            ? { x: start + interval * index }
-            : { y: start + interval * index },
-        ])
+        sorted.flatMap((bounds, index): Array<[string, Partial<ElementBounds>]> =>
+          bounds.locked
+            ? []
+            : [[
+                bounds.id,
+                axis === "horizontal"
+                  ? { x: start + interval * index }
+                  : { y: start + interval * index },
+              ]]
+        )
       )
     )
   }
@@ -2722,10 +2765,12 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
     const groupCenterY = (selectionGroupBounds.top + selectionGroupBounds.bottom) / 2
     applyElementBounds(
       Object.fromEntries(
-        selectedBounds.map((bounds) => [
-          bounds.id,
-          { x: bounds.x + 50 - groupCenterX, y: bounds.y + 50 - groupCenterY },
-        ])
+        selectedBounds
+          .filter((bounds) => !bounds.locked)
+          .map((bounds) => [
+            bounds.id,
+            { x: bounds.x + 50 - groupCenterX, y: bounds.y + 50 - groupCenterY },
+          ])
       )
     )
   }
@@ -2825,17 +2870,33 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const snapshot = currentWorkspaceSnapshot
+      // Versões e cores rápidas já têm chave própria; repeti-las aqui só enchia o armazenamento.
+      const { versions: _versions, quickColors: _quickColors, ...snapshot } = currentWorkspaceSnapshot
+      void _versions
+      void _quickColors
+      // Enquanto a nuvem carrega, as mudanças são do próprio carregamento; depois disso,
+      // tudo o que muda aqui fica pendente até a nuvem confirmar a gravação.
+      if (cloudStatus === "ready" || cloudStatus === "error") {
+        writeSyncMarker(syncStorageKey, { pending: true, at: new Date().toISOString() })
+      }
       try {
         window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot))
         setLastSavedAt(new Date().toISOString())
       } catch {
-        toast.error("Não foi possível salvar o rascunho local.")
+        // Um id fixo evita repetir o aviso a cada alteração quando o armazenamento está cheio.
+        toast.error(
+          cloudStatus === "ready"
+            ? "Armazenamento do navegador cheio: o rascunho segue salvo só na nuvem."
+            : "Armazenamento do navegador cheio: não foi possível salvar o rascunho local.",
+          { id: "poster-draft-storage" }
+        )
       }
     }, 700)
 
     return () => window.clearTimeout(timer)
   }, [
+    cloudStatus,
+    syncStorageKey,
     customElementsByTemplate,
     documentSettings,
     draftStorageKey,
@@ -2909,13 +2970,23 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
         const { supabase } = await import("@/lib/supabase")
         const { data, error } = await supabase
           .from("poster_editor_workspaces" as never)
-          .select("workspace" as never)
+          .select("workspace, updated_at" as never)
           .eq("auth_user_id" as never, storageScope)
           .maybeSingle()
         if (error) throw error
         if (cancelled) return
-        const workspace = (data as unknown as { workspace?: PosterWorkspaceSnapshot } | null)?.workspace
-        if (workspace) {
+        const row = data as unknown as { workspace?: PosterWorkspaceSnapshot; updated_at?: string } | null
+        const workspace = row?.workspace
+        // Alterações feitas aqui que não chegaram à nuvem (sem conexão, aba fechada antes de
+        // sincronizar) não são apagadas por uma cópia mais antiga da nuvem: seguem para ela.
+        const marker = readStoredValue<PosterSyncMarker>(syncStorageKey)
+        const keepLocal = Boolean(workspace) && !cloudWorkspaceWins(marker, row?.updated_at)
+        if (keepLocal) {
+          toast.info("Alterações deste navegador que não tinham chegado à nuvem foram mantidas.", {
+            id: "poster-keep-local",
+          })
+        }
+        if (workspace && !keepLocal) {
           const savedTemplates = Array.isArray(workspace.uploadedTemplates) ? workspace.uploadedTemplates : []
           setUploadedTemplates(savedTemplates)
           setTemplates((current) => [...current, ...savedTemplates.filter((item) => !current.some((existing) => existing.id === item.id))])
@@ -2937,9 +3008,13 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
       }
     })()
     return () => { cancelled = true }
-  }, [cloudStatus, organizationId, storageScope, templatesLoading])
+  }, [cloudStatus, organizationId, storageScope, syncStorageKey, templatesLoading])
 
   const cloudWriteQueue = useRef(Promise.resolve())
+  const latestWorkspaceRef = useRef(currentWorkspaceSnapshot)
+  useEffect(() => {
+    latestWorkspaceRef.current = currentWorkspaceSnapshot
+  }, [currentWorkspaceSnapshot])
   useEffect(() => {
     if (cloudStatus !== "ready" || !organizationId || storageScope === "anonymous") return
     const timer = window.setTimeout(() => {
@@ -2953,13 +3028,17 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
           updated_at: new Date().toISOString(),
         } as never, { onConflict: "auth_user_id" })
         if (error) throw error
+        // Só limpa a pendência se nada mudou depois desta gravação.
+        if (latestWorkspaceRef.current === workspace) {
+          writeSyncMarker(syncStorageKey, { pending: false, at: new Date().toISOString() })
+        }
         setCloudMessage(null)
       }).catch((error: unknown) => {
         setCloudMessage(error instanceof Error ? error.message : "Falha de sincronização")
       })
     }, 1500)
     return () => window.clearTimeout(timer)
-  }, [cloudStatus, currentWorkspaceSnapshot, organizationId, storageScope])
+  }, [cloudStatus, currentWorkspaceSnapshot, organizationId, storageScope, syncStorageKey])
 
   return (
     <>
@@ -5384,12 +5463,27 @@ function PosterEditorWorkspace({ storageScope, organizationId }: { storageScope:
                       <div>
                         <p className="text-xs font-semibold text-slate-100">{cloudStatus === "ready" ? "Sincronização na nuvem" : cloudStatus === "error" ? "Rascunho local" : "Rascunho"}</p>
                         <p className="text-[0.65rem] text-slate-500">
-                          {cloudMessage ? "Falha na nuvem; rascunho mantido neste dispositivo" : cloudStatus === "loading" ? "Carregando dados da nuvem" : cloudStatus === "ready" ? "Sincronização automática ativa" : lastSavedAt
+                          {cloudStatus === "error" ? "A nuvem não respondeu; as alterações ficam neste navegador e sobem quando ela voltar" : cloudMessage ? "Falha na nuvem; rascunho mantido neste dispositivo e reenviado na próxima alteração" : cloudStatus === "loading" ? "Carregando dados da nuvem" : cloudStatus === "ready" ? "Sincronização automática ativa" : lastSavedAt
                             ? `Salvo as ${new Date(lastSavedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
                             : "Preparando salvamento"}
                         </p>
                       </div>
-                      <Save className="size-4 text-emerald-400" />
+                      {cloudStatus === "error" ? (
+                        <button
+                          type="button"
+                          title={cloudMessage ?? undefined}
+                          onClick={() => {
+                            setCloudMessage(null)
+                            setCloudStatus("loading")
+                          }}
+                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-700 px-2 text-[0.65rem] font-medium text-slate-200 hover:bg-slate-800"
+                        >
+                          <RotateCcw className="size-3" />
+                          Tentar de novo
+                        </button>
+                      ) : (
+                        <Save className={`size-4 ${cloudMessage ? "text-amber-400" : "text-emerald-400"}`} />
+                      )}
                     </div>
                     <input
                       type="text"
