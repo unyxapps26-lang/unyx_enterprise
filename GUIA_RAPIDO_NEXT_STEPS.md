@@ -1,3 +1,8 @@
+> **Documento histórico (atualizado em 2026-11-30).** Os arquivos descritos aqui (OperationsPage,
+> EmployeeCard, OperationalAlerts, hooks `useOperational*`, diálogos etc.) foram removidos no commit
+> `ee2deb1` (2026-06-11, "Remove interval and operations screens"). A operação hoje fica no Mapa de
+> postos (`/app/allocation`). Use este texto só como referência do que existiu.
+
 # ✅ TUDO PRONTO - Guia Rápido
 
 ## 📋 Arquivos Criados (30+ arquivos)

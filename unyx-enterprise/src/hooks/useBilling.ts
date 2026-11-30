@@ -4,6 +4,9 @@ import { toast } from "sonner"
 import { useAuth } from "@/app/providers/auth-context"
 import {
   adminApprovePayment,
+  adminExtendTrial,
+  adminListModuleGrants,
+  adminSetModuleGrant,
   adminListOrganizations,
   adminListPaymentRequests,
   adminRejectPayment,
@@ -184,6 +187,47 @@ export function useAdminUpdatePaymentSettings() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["payment-settings"] })
       toast.success("Dados do PIX atualizados.")
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+/** Uso x limite do plano. `reached` só bloqueia com a cobrança ligada (igual ao gatilho do banco). */
+export function usePlanLimit(kind: "branches" | "employees") {
+  const ent = useEntitlements().data
+  const limit = ent?.limits?.[kind] ?? null
+  const used = ent?.usage?.[kind] ?? 0
+  return { used, limit, reached: Boolean(ent?.enforced && !ent.legacy && limit != null && used >= limit) }
+}
+
+export function useAdminModuleGrants(orgId: string | null) {
+  return useQuery({
+    queryKey: ["admin-module-grants", orgId],
+    queryFn: () => adminListModuleGrants(orgId!),
+    enabled: Boolean(orgId),
+  })
+}
+
+export function useAdminExtendTrial() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { orgId: string; days: number; note?: string }) => adminExtendTrial(input.orgId, input.days, input.note),
+    onSuccess: async (_, input) => {
+      await queryClient.invalidateQueries({ queryKey: ["admin-organizations"] })
+      toast.success(`Teste estendido em ${input.days} dia(s).`)
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+export function useAdminSetModuleGrant() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { orgId: string; moduleKey: string; granted: boolean }) =>
+      adminSetModuleGrant(input.orgId, input.moduleKey, input.granted),
+    onSuccess: async (_, input) => {
+      await queryClient.invalidateQueries({ queryKey: ["admin-module-grants", input.orgId] })
+      toast.success(input.granted ? "Módulo liberado para a empresa." : "Liberação removida.")
     },
     onError: (error) => toast.error(error.message),
   })

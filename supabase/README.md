@@ -1,0 +1,15 @@
+# Scripts do Supabase
+
+Os scripts são idempotentes (podem rodar mais de uma vez). Para recriar o banco do zero, rode no
+SQL Editor nesta ordem:
+
+1. `unyx_enterprise_supabase_schema.sql` (raiz do repositório) e os scripts base desta pasta
+   (`onboarding_first_access.sql`, `pos_setup.sql`, `staff_access.sql`, ...).
+2. `recovered_db_only_objects_2026-11.sql` — planos, cobrança PIX, admin da plataforma, financeiro,
+   estoque, compras, comercial e permissões. Deve rodar **depois** dos scripts base: ele trava
+   `update_organization_plan` e reescreve políticas que usam `has_module` / `has_permission`.
+3. `schedule_reconciliation.sql` — conferência conforme a escala.
+4. `break_already_done_rpc.sql` — "intervalo já feito" (versão de junho).
+5. `admin_tools_hardening.sql` — estender teste e liberar módulo pela tela do Admin.
+
+`billing_settings.enforce` liga o bloqueio por plano e por falta de pagamento. Começa **desligado**.

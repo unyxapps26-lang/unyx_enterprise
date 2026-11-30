@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   Sun,
   X,
+  Lock,
 } from "lucide-react"
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 
@@ -29,7 +30,9 @@ import { recordRecentModule } from "@/features/home/recentModules"
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage"
 import { useOperationalStatuses } from "@/hooks/useUnyxData"
 import { clearAccessMode, getAccessMode, type AccessMode } from "@/lib/accessMode"
-import { useIsPlatformAdmin } from "@/hooks/useBilling"
+import { BillingBanner, ModuleLockedPage } from "@/features/billing/PlanGate"
+import { useEntitlements, useIsPlatformAdmin } from "@/hooks/useBilling"
+import { isPathLocked } from "@/lib/entitlements"
 import { canAccessUser } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 
@@ -87,6 +90,8 @@ export function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const isPlatformAdmin = Boolean(useIsPlatformAdmin().data)
+  const entitlements = useEntitlements().data
+  const isLocked = (path: string) => isPathLocked(entitlements, path)
 
   const profileId = profile?.id
   useEffect(() => {
@@ -218,6 +223,9 @@ export function AppLayout() {
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-2 text-sm font-semibold text-[color:var(--text-primary)]">
                                 {item.label}
+                                {isLocked(item.to) ? (
+                                  <Lock className="size-3.5 text-[color:var(--text-muted)]" aria-label="Fora do plano" />
+                                ) : null}
                                 {item.to === "/app/alerts" && criticalCount > 0 ? (
                                   <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                                     {criticalCount > 99 ? "99+" : criticalCount}
@@ -379,6 +387,7 @@ export function AppLayout() {
                       >
                         <item.icon className="size-4 shrink-0" />
                         <span className="flex-1">{item.label}</span>
+                        {isLocked(item.to) ? <Lock className="size-3.5 shrink-0" aria-label="Fora do plano" /> : null}
                         {item.to === "/app/alerts" && criticalCount > 0 ? (
                           <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                             {criticalCount > 99 ? "99+" : criticalCount}
@@ -436,8 +445,9 @@ export function AppLayout() {
       ) : null}
 
       {/* ── Content ──────────────────────────────────────────── */}
+      <BillingBanner />
       <main className="app-content">
-        <Outlet />
+        {isLocked(location.pathname) ? <ModuleLockedPage pathname={location.pathname} /> : <Outlet />}
       </main>
     </div>
   )

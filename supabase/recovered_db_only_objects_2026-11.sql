@@ -554,6 +554,13 @@ alter table public.sales add column if not exists sale_channel text default 'ret
 alter table public.sale_items add column if not exists unit_cost numeric(12,4);
 alter table public.organization_modules add column if not exists granted boolean default false not null;
 
+-- restrições das colunas novas em tabelas existentes
+do $$ begin alter table public.sales add constraint sales_sale_channel_check CHECK ((sale_channel = ANY (ARRAY['retail'::text, 'wholesale'::text]))); exception when duplicate_object then null; end $$;
+do $$ begin alter table public.customers add constraint customers_credit_limit_check CHECK ((credit_limit >= (0)::numeric)); exception when duplicate_object then null; end $$;
+do $$ begin alter table public.customers add constraint customers_customer_class_check CHECK ((customer_class = ANY (ARRAY['A'::text, 'B'::text, 'C'::text]))); exception when duplicate_object then null; end $$;
+do $$ begin alter table public.customers add constraint customers_payment_terms_days_check CHECK (((payment_terms_days IS NULL) OR (payment_terms_days >= 0))); exception when duplicate_object then null; end $$;
+do $$ begin alter table public.customers add constraint customers_price_table_id_fkey FOREIGN KEY (price_table_id) REFERENCES public.price_tables(id) ON DELETE SET NULL; exception when duplicate_object then null; end $$;
+
 -- ---------------------------------------------------------------- indices
 CREATE INDEX IF NOT EXISTS idx_bank_lines_account ON public.bank_statement_lines USING btree (account_id, line_date);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_commission_rules ON public.commission_rules USING btree (organization_id, COALESCE(profile_id, '00000000-0000-0000-0000-000000000000'::uuid));
@@ -1684,6 +1691,22 @@ begin
   insert into public.stock_movements (organization_id, product_id, warehouse_id, kind, quantity, reason, created_by)
   values (v_org, p_product, p_from, 'transfer_out', -p_quantity, p_reason, public.current_profile_id()),
          (v_org, p_product, p_to, 'transfer_in', p_quantity, p_reason, public.current_profile_id());
+end;
+$function$;
+
+-- update_organization_plan travada (versão de produção): a troca de plano só acontece
+-- pela cobrança (pagamento aprovado pelo admin). A versão antiga em
+-- onboarding_first_access.sql / unyx_enterprise_supabase_schema.sql deixava o dono
+-- trocar de plano de graça; este arquivo deve rodar depois deles.
+CREATE OR REPLACE FUNCTION public.update_organization_plan(p_plan subscription_plan)
+ RETURNS organizations
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  raise exception 'A troca de plano e feita em Assinatura, com pagamento por Pix.'
+    using errcode = 'P0001';
 end;
 $function$;
 

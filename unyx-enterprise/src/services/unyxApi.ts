@@ -19,6 +19,7 @@ import { supabase } from "@/lib/supabase"
 import { getActionMeta } from "@/lib/status"
 import { planConfig } from "@/lib/plans"
 import type {
+  CustomerClass,
   AttendanceEvent,
   AttendanceEventType,
   AuditLog,
@@ -4417,7 +4418,32 @@ export interface CustomerInput {
   reference: string | null
   notes: string | null
   marketing_opt_in: boolean
+  credit_limit?: number
+  customer_class?: CustomerClass | null
+  payment_terms_days?: number | null
+  special_terms?: string | null
+  price_table_id?: string | null
+  billing_postal_code?: string | null
+  billing_address_line?: string | null
+  billing_address_number?: string | null
+  billing_neighborhood?: string | null
+  billing_city?: string | null
+  billing_state?: string | null
 }
+
+export const CUSTOMER_COMMERCIAL_FIELDS = [
+  "credit_limit",
+  "customer_class",
+  "payment_terms_days",
+  "special_terms",
+  "price_table_id",
+  "billing_postal_code",
+  "billing_address_line",
+  "billing_address_number",
+  "billing_neighborhood",
+  "billing_city",
+  "billing_state",
+] as const
 
 export interface ProductInput {
   branch_id: string | null
@@ -4436,6 +4462,7 @@ export interface ProductInput {
   cost_price: number | null
   stock_quantity: number
   min_stock_quantity: number
+  max_stock_quantity?: number | null
   track_inventory: boolean
   allow_fractional_quantity: boolean
   perishable: boolean
@@ -4480,6 +4507,7 @@ export interface ProductCatalogImportInput {
   cost_price: number | null
   stock_quantity: number
   min_stock_quantity: number
+  max_stock_quantity?: number | null
   track_inventory: boolean
   allow_fractional_quantity: boolean
   perishable: boolean
@@ -4648,7 +4676,33 @@ function normalizeCustomerInput(input: CustomerInput) {
     reference: input.reference?.trim() || null,
     notes: input.notes?.trim() || null,
     marketing_opt_in: Boolean(input.marketing_opt_in),
+    ...normalizeCustomerCommercial(input),
   }
+}
+
+// Campos comerciais só entram no payload quando informados (telas antigas não os enviam).
+function normalizeCustomerCommercial(input: Partial<CustomerInput>) {
+  const out: Partial<CustomerInput> = {}
+  if (input.credit_limit !== undefined) {
+    const limit = Number(input.credit_limit)
+    if (!Number.isFinite(limit) || limit < 0) throw new Error("Limite de crédito inválido.")
+    out.credit_limit = Math.round(limit * 100) / 100
+  }
+  if (input.payment_terms_days !== undefined) {
+    const days = input.payment_terms_days
+    if (days != null && (!Number.isInteger(days) || days < 0)) throw new Error("Prazo de pagamento inválido.")
+    out.payment_terms_days = days
+  }
+  if (input.customer_class !== undefined) out.customer_class = input.customer_class || null
+  if (input.special_terms !== undefined) out.special_terms = input.special_terms?.trim() || null
+  if (input.price_table_id !== undefined) out.price_table_id = input.price_table_id || null
+  if (input.billing_postal_code !== undefined) out.billing_postal_code = onlyDigits(input.billing_postal_code)
+  if (input.billing_address_line !== undefined) out.billing_address_line = input.billing_address_line?.trim() || null
+  if (input.billing_address_number !== undefined) out.billing_address_number = input.billing_address_number?.trim() || null
+  if (input.billing_neighborhood !== undefined) out.billing_neighborhood = input.billing_neighborhood?.trim() || null
+  if (input.billing_city !== undefined) out.billing_city = input.billing_city?.trim() || null
+  if (input.billing_state !== undefined) out.billing_state = normalizeState(input.billing_state)
+  return out
 }
 
 export async function listCustomers(
@@ -4759,6 +4813,9 @@ export async function updateCustomer(
       values.marketing_opt_in === undefined
         ? previous.marketing_opt_in
         : values.marketing_opt_in,
+    ...Object.fromEntries(
+      CUSTOMER_COMMERCIAL_FIELDS.filter((key) => values[key] !== undefined).map((key) => [key, values[key]])
+    ),
   })
 
   if (merged.branch_id) await validateBranchAndSector(profile, merged.branch_id)

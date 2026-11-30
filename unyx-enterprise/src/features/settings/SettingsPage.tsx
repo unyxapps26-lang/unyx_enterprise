@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { useMemo, useState } from "react"
 import type { FormEvent } from "react"
 import {
@@ -39,7 +40,6 @@ import {
   useUpdateCurrentUserPassword,
   useUpdateCurrentUserProfile,
   useUpdateOrganization,
-  useUpdateOrganizationPlan,
 } from "@/hooks/useUnyxData"
 import {
   getOperationalMode,
@@ -977,11 +977,6 @@ function PlanModulesPanel({
   )
 }
 
-const planSwitcherOptions: { plan: SubscriptionPlan; description: string }[] = [
-  { plan: "starter", description: planConfig.starter.description },
-  { plan: "growth", description: planConfig.growth.description },
-  { plan: "enterprise", description: planConfig.enterprise.description },
-]
 
 function PlanCard({
   branches,
@@ -999,7 +994,6 @@ function PlanCard({
   subscription: Subscription | null | undefined
 }) {
   const [open, setOpen] = useState(true)
-  const updatePlan = useUpdateOrganizationPlan()
   const currentPlan: SubscriptionPlan = organization?.plan ?? subscription?.plan ?? "starter"
 
   return (
@@ -1022,45 +1016,17 @@ function PlanCard({
 
       {open ? (
         <CardContent className="space-y-5">
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3 rounded-lg border bg-slate-50 px-3 py-3 dark:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Altere o plano para testar diferentes níveis de acesso e limites.
+              A troca de plano é feita em Plano e cobrança, com pagamento por PIX. O plano é liberado após a
+              conferência do comprovante.
             </p>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {planSwitcherOptions.map(({ plan, description }) => {
-                const active = currentPlan === plan
-                return (
-                  <button
-                    key={plan}
-                    disabled={updatePlan.isPending || active}
-                    onClick={(e) => { e.stopPropagation(); updatePlan.mutate(plan) }}
-                    className={`rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-slate-300 dark:hover:border-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
-                    }`}
-                  >
-                    <div className="text-sm font-semibold">{planLabel[plan]}</div>
-                    <div className={`mt-0.5 text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                      {description}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-            {updatePlan.isPending ? (
-              <p className="text-xs text-muted-foreground">Atualizando plano...</p>
-            ) : null}
-            {updatePlan.error ? (
-              <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                {updatePlan.error.message}
-              </div>
-            ) : null}
-            {updatePlan.isSuccess ? (
-              <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
-                Plano atualizado. Os módulos refletem a mudanca imediatamente.
-              </div>
-            ) : null}
+            <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
+              <Link to="/app/billing">
+                <CreditCard className="size-4" />
+                Ver planos e pagar
+              </Link>
+            </Button>
           </div>
 
           <div className="border-t pt-4">

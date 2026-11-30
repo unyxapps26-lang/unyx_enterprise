@@ -274,3 +274,25 @@ export async function adminUpdatePaymentSettings(input: PaymentSettings) {
   })
   raise(error)
 }
+
+// Requer supabase/admin_tools_hardening.sql aplicado.
+export async function adminExtendTrial(orgId: string, days: number, note?: string) {
+  const { error } = await supabase.rpc("admin_extend_trial", { p_org: orgId, p_days: days, p_note: note || null })
+  raise(error)
+}
+
+export async function adminListModuleGrants(orgId: string) {
+  const { data, error } = await supabase.rpc("admin_list_module_grants", { p_org: orgId })
+  raise(error)
+  return (data ?? []) as Array<{ module_key: string; granted: boolean }>
+}
+
+export async function adminSetModuleGrant(orgId: string, moduleKey: string, granted: boolean, note?: string) {
+  const { error } = await supabase.rpc("admin_set_module_grant", {
+    p_org: orgId,
+    p_module_key: moduleKey,
+    p_granted: granted,
+    p_note: note || null,
+  })
+  raise(error)
+}

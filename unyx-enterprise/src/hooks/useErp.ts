@@ -146,3 +146,14 @@ export const useSaveCommissionRule = () =>
   useErpMutation(api.saveCommissionRule, ["commission-rules"], "Comissão salva.")
 export const useDeleteCommissionRule = () =>
   useErpMutation(api.deleteCommissionRule, ["commission-rules"], "Comissão removida.")
+
+// ================================================================ produto: embalagens e custo
+
+export const useProductPackagings = (productId: string | null) =>
+  useOrgQuery(["product-packagings", productId], () => api.listProductPackagings(productId!), Boolean(productId))
+export const useProductCostHistory = (productId: string | null) =>
+  useOrgQuery(["product-cost-history", productId], () => api.listProductCostHistory(productId!), Boolean(productId))
+export const useCreateProductPackaging = () =>
+  useErpMutation(api.createProductPackaging, ["product-packagings"], "Embalagem adicionada.")
+export const useDeleteProductPackaging = () =>
+  useErpMutation(api.deleteProductPackaging, ["product-packagings"], "Embalagem removida.")

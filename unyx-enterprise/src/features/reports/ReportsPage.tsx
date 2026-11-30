@@ -37,6 +37,7 @@ import { buildCsv, downloadCsv } from "@/lib/exportCsv"
 import { formatDateBR } from "@/lib/format"
 import { eventLabel } from "@/lib/status"
 import { ScheduleComplianceAudit } from "@/features/reports/ScheduleComplianceAudit"
+import { computeRecurrence } from "@/features/reports/recurrence"
 
 function getRelativeISODate(daysOffset: number) {
   const date = new Date()
@@ -164,6 +165,29 @@ export function ReportsPage() {
       return inRange && inEmployee && inBranch && inSector
     })
   }, [branchFilter, employeeFilter, events.data, periodDays, sectorFilter, startDate])
+
+  const recurrence = useMemo(
+    () => computeRecurrence(filteredEvents, prevPeriodEvents),
+    [filteredEvents, prevPeriodEvents]
+  )
+  const recurrentCount = recurrence.filter((row) => row.recurrent).length
+
+  function exportRecurrence() {
+    const headers = [
+      { key: "name", label: "Colaborador" },
+      { key: "branch", label: "Filial" },
+      { key: "sector", label: "Setor" },
+      { key: "absences", label: "Faltas" },
+      { key: "delays", label: "Atrasos" },
+      { key: "occurrences", label: "Ocorrencias" },
+      { key: "total", label: "Total" },
+      { key: "days", label: "Dias com problema" },
+      { key: "previous", label: "Periodo anterior" },
+      { key: "recurrent", label: "Reincidente" },
+    ]
+    const rows = recurrence.map((row) => ({ ...row, recurrent: row.recurrent ? "Sim" : "Nao" }))
+    downloadCsv(buildCsv(rows, headers), `reincidencia_${startDate}_${endDate}.csv`)
+  }
 
   const stats = useMemo(() => {
     const total = filteredEvents.length
@@ -470,6 +494,87 @@ export function ReportsPage() {
                     </ResponsiveContainer>
                   </div>
                 )}
+              </CardContent>
+            </Card>
+
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>
+                    Reincidência por colaborador
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {recurrentCount} reincidente(s) · comparado aos {periodDays} dias anteriores
+                    </span>
+                  </CardTitle>
+                  <Button type="button" variant="outline" size="sm" disabled={recurrence.length === 0} onClick={exportRecurrence}>
+                    <Download className="size-3.5" />
+                    CSV
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {recurrence.length === 0 ? (
+                  <StateBlock title="Nenhuma falta, atraso ou ocorrência no período" />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b text-left text-muted-foreground">
+                          <th className="px-3 py-2 font-medium">Colaborador</th>
+                          <th className="px-3 py-2 font-medium">Faltas</th>
+                          <th className="px-3 py-2 font-medium">Atrasos</th>
+                          <th className="px-3 py-2 font-medium">Ocorrências</th>
+                          <th className="px-3 py-2 font-medium">Dias</th>
+                          <th className="px-3 py-2 font-medium">Período anterior</th>
+                          <th className="px-3 py-2 font-medium">Situação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recurrence.slice(0, 30).map((row) => (
+                          <tr key={row.employeeId} className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <td className="px-3 py-2">
+                              <div className="font-medium">{row.name}</div>
+                              <div className="text-xs text-muted-foreground">{row.branch} · {row.sector}</div>
+                            </td>
+                            <td className="px-3 py-2">{row.absences || "-"}</td>
+                            <td className="px-3 py-2">{row.delays || "-"}</td>
+                            <td className="px-3 py-2">{row.occurrences || "-"}</td>
+                            <td className="px-3 py-2">{row.days}</td>
+                            <td className="px-3 py-2">
+                              {row.previous}{" "}
+                              <span
+                                className={
+                                  row.trend === "up"
+                                    ? "text-red-700 dark:text-red-300"
+                                    : row.trend === "down"
+                                      ? "text-emerald-700 dark:text-emerald-300"
+                                      : "text-muted-foreground"
+                                }
+                              >
+                                {row.trend === "up" ? "▲ piorou" : row.trend === "down" ? "▼ melhorou" : row.trend === "same" ? "= igual" : "novo"}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2">
+                              {row.recurrent ? (
+                                <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                                  Reincidente
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">Pontual</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {recurrence.length > 30 ? (
+                      <p className="pt-2 text-xs text-muted-foreground">Mostrando 30 de {recurrence.length}. Exporte o CSV para ver todos.</p>
+                    ) : null}
+                  </div>
+                )}
+                <p className="pt-2 text-xs text-muted-foreground">
+                  Reincidente: problema em 2 dias ou mais no período, ou também no período anterior.
+                </p>
               </CardContent>
             </Card>
 

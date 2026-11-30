@@ -700,6 +700,7 @@ export interface Product {
   cost_price: number | null
   stock_quantity: number
   min_stock_quantity: number
+  max_stock_quantity?: number | null
   track_inventory: boolean
   allow_fractional_quantity: boolean
   perishable: boolean
@@ -899,12 +900,26 @@ export interface Customer {
   reference: string | null
   notes: string | null
   marketing_opt_in: boolean
+  // Dados comerciais (crediário, tabela de preço e cobrança).
+  credit_limit?: number
+  customer_class?: CustomerClass | null
+  payment_terms_days?: number | null
+  special_terms?: string | null
+  price_table_id?: string | null
+  billing_postal_code?: string | null
+  billing_address_line?: string | null
+  billing_address_number?: string | null
+  billing_neighborhood?: string | null
+  billing_city?: string | null
+  billing_state?: string | null
   created_by: string | null
   created_at: string
   updated_at: string
   branches?: Pick<Branch, "name"> | null
   user_profiles?: Pick<UserProfile, "name"> | null
 }
+
+export type CustomerClass = "A" | "B" | "C"
 
 export type DeliverySource = "manual" | "pos"
 export type DeliveryStatus =

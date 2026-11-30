@@ -154,3 +154,16 @@ Proximo bloco recomendado:
 2. Melhorar auditoria gerencial com filtros e detalhes mais legiveis dos motivos.
 3. Quebrar `unyxApi.ts` e `useUnyxData.ts` em services/hooks por dominio.
 4. Adicionar testes para hooks criticos e chamadas RPC.
+
+## Status em 2026-11-30
+
+- Recuperado do banco o trabalho de 04-05/11 que não tinha ido ao git:
+  `supabase/recovered_db_only_objects_2026-11.sql`.
+- Novas telas: Plano e cobrança, Admin da plataforma, Financeiro, Estoque, Compras e Comercial.
+- Clientes com dados comerciais (limite de crédito, prazo, classe, tabela de preço, cobrança).
+- PDV com canal varejo/atacado e venda a prazo (crediário) no contas a receber.
+- Produtos com estoque máximo, embalagens e histórico de custo.
+- Código novo separado por domínio (`services/billingApi.ts`, `services/erpApi.ts`,
+  `hooks/useBilling.ts`, `hooks/useErp.ts`).
+
+Pendente: relatórios com reincidência, filtros da auditoria e dividir `unyxApi.ts` / `useUnyxData.ts`.

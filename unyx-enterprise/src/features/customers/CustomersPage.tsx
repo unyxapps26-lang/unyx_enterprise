@@ -34,9 +34,10 @@ import {
   useDeleteCustomer,
   useUpdateCustomer,
 } from "@/hooks/useUnyxData"
+import { usePriceTables } from "@/hooks/useErp"
 import { formatCep, lookupCep } from "@/services/viaCep"
 import { useAppStore } from "@/store/useAppStore"
-import type { Customer, CustomerStatus } from "@/types/domain"
+import type { Customer, CustomerClass, CustomerStatus } from "@/types/domain"
 import type { CustomerInput } from "@/services/unyxApi"
 
 const textareaClass =
@@ -68,6 +69,38 @@ type CustomerForm = {
   reference: string
   notes: string
   marketing_opt_in: boolean
+  credit_limit: string
+  payment_terms_days: string
+  customer_class: CustomerClass | ""
+  price_table_id: string
+  special_terms: string
+  billing_same: boolean
+  billing_postal_code: string
+  billing_address_line: string
+  billing_address_number: string
+  billing_neighborhood: string
+  billing_city: string
+  billing_state: string
+}
+
+const classLabel: Record<CustomerClass, string> = {
+  A: "A - preferencial",
+  B: "B - regular",
+  C: "C - atenção",
+}
+
+function moneyText(value: number | null | undefined) {
+  return value ? String(value).replace(".", ",") : ""
+}
+
+function parseMoney(value: string) {
+  const text = value.trim()
+  if (!text) return 0
+  return Number(text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text)
+}
+
+function formatMoney(value: number) {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 }
 
 function emptyForm(branchId?: string | null): CustomerForm {
@@ -89,6 +122,18 @@ function emptyForm(branchId?: string | null): CustomerForm {
     reference: "",
     notes: "",
     marketing_opt_in: false,
+    credit_limit: "",
+    payment_terms_days: "",
+    customer_class: "",
+    price_table_id: "",
+    special_terms: "",
+    billing_same: true,
+    billing_postal_code: "",
+    billing_address_line: "",
+    billing_address_number: "",
+    billing_neighborhood: "",
+    billing_city: "",
+    billing_state: "",
   }
 }
 
@@ -111,6 +156,18 @@ function buildForm(customer: Customer): CustomerForm {
     reference: customer.reference ?? "",
     notes: customer.notes ?? "",
     marketing_opt_in: customer.marketing_opt_in,
+    credit_limit: moneyText(customer.credit_limit),
+    payment_terms_days: customer.payment_terms_days != null ? String(customer.payment_terms_days) : "",
+    customer_class: customer.customer_class ?? "",
+    price_table_id: customer.price_table_id ?? "",
+    special_terms: customer.special_terms ?? "",
+    billing_same: !(customer.billing_postal_code || customer.billing_address_line || customer.billing_city),
+    billing_postal_code: customer.billing_postal_code ?? "",
+    billing_address_line: customer.billing_address_line ?? "",
+    billing_address_number: customer.billing_address_number ?? "",
+    billing_neighborhood: customer.billing_neighborhood ?? "",
+    billing_city: customer.billing_city ?? "",
+    billing_state: customer.billing_state ?? "",
   }
 }
 
@@ -133,6 +190,17 @@ function formToInput(form: CustomerForm): CustomerInput {
     reference: form.reference.trim() || null,
     notes: form.notes.trim() || null,
     marketing_opt_in: form.marketing_opt_in,
+    credit_limit: parseMoney(form.credit_limit),
+    payment_terms_days: form.payment_terms_days.trim() ? Number(form.payment_terms_days) : null,
+    customer_class: form.customer_class || null,
+    price_table_id: form.price_table_id || null,
+    special_terms: form.special_terms.trim() || null,
+    billing_postal_code: form.billing_same ? null : form.billing_postal_code.trim() || null,
+    billing_address_line: form.billing_same ? null : form.billing_address_line.trim() || null,
+    billing_address_number: form.billing_same ? null : form.billing_address_number.trim() || null,
+    billing_neighborhood: form.billing_same ? null : form.billing_neighborhood.trim() || null,
+    billing_city: form.billing_same ? null : form.billing_city.trim() || null,
+    billing_state: form.billing_same ? null : form.billing_state.trim() || null,
   }
 }
 
@@ -157,6 +225,7 @@ export function CustomersPage() {
   const createCustomer = useCreateCustomer()
   const updateCustomer = useUpdateCustomer()
   const deleteCustomer = useDeleteCustomer()
+  const priceTables = usePriceTables()
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Customer | null>(null)
@@ -239,6 +308,16 @@ export function CustomersPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(null)
+
+    const limit = parseMoney(form.credit_limit)
+    if (!Number.isFinite(limit) || limit < 0) {
+      setFormError("Limite de crédito inválido.")
+      return
+    }
+    if (form.payment_terms_days.trim() && !/^\d+$/.test(form.payment_terms_days.trim())) {
+      setFormError("Prazo de pagamento deve ser um número de dias.")
+      return
+    }
 
     try {
       if (editing) {
@@ -399,6 +478,7 @@ export function CustomersPage() {
                           <th className="px-4 py-3 font-medium">Cliente</th>
                           <th className="px-4 py-3 font-medium">Contato</th>
                           <th className="px-4 py-3 font-medium">Endereço</th>
+                          <th className="px-4 py-3 font-medium">Crédito</th>
                           <th className="px-4 py-3 font-medium">Status</th>
                           <th className="px-4 py-3" />
                         </tr>
@@ -454,6 +534,19 @@ export function CustomersPage() {
                                 </div>
                               ) : (
                                 "Sem endereço"
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              {customer.credit_limit ? (
+                                <div>
+                                  <div className="font-medium">{formatMoney(customer.credit_limit)}</div>
+                                  <div className="text-muted-foreground">
+                                    {customer.payment_terms_days != null ? `${customer.payment_terms_days} dias` : "Prazo padrão"}
+                                    {customer.customer_class ? ` · Classe ${customer.customer_class}` : ""}
+                                  </div>
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground">Só à vista</span>
                               )}
                             </td>
                             <td className="px-4 py-3">
@@ -659,6 +752,101 @@ export function CustomersPage() {
               />
               Aceita comunicados e ofertas
             </label>
+
+            <fieldset className="space-y-3 rounded-lg border px-3 pb-3 pt-2">
+              <legend className="px-1 text-sm font-semibold">Dados comerciais</legend>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Limite de crédito (R$)</span>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="0 = só à vista"
+                    value={form.credit_limit}
+                    onChange={(event) => setField("credit_limit", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Prazo (dias)</span>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="30"
+                    value={form.payment_terms_days}
+                    onChange={(event) => setField("payment_terms_days", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Classe</span>
+                  <Select
+                    value={form.customer_class}
+                    onValueChange={(value) => setField("customer_class", value as CustomerClass | "")}
+                    options={[
+                      { value: "", label: "Sem classe" },
+                      ...(Object.keys(classLabel) as CustomerClass[]).map((key) => ({ value: key, label: classLabel[key] })),
+                    ]}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Tabela de preço</span>
+                  <Select
+                    value={form.price_table_id}
+                    onValueChange={(value) => setField("price_table_id", value)}
+                    options={[
+                      { value: "", label: "Preço do cadastro" },
+                      ...(priceTables.data ?? [])
+                        .filter((table) => table.active || table.id === form.price_table_id)
+                        .map((table) => ({ value: table.id, label: table.name })),
+                    ]}
+                  />
+                </label>
+              </div>
+              <label className="space-y-1 text-sm">
+                <span className="font-medium">Condições especiais</span>
+                <Input
+                  placeholder="Ex.: entrega grátis acima de R$ 500"
+                  value={form.special_terms}
+                  onChange={(event) => setField("special_terms", event.target.value)}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Venda a prazo exige limite de crédito. O prazo define o 1º vencimento das parcelas (padrão 30 dias).
+              </p>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.billing_same}
+                  onChange={(event) => setField("billing_same", event.target.checked)}
+                />
+                Endereço de cobrança igual ao endereço principal
+              </label>
+              {!form.billing_same ? (
+                <div className="grid gap-3 sm:grid-cols-6">
+                  <label className="space-y-1 text-sm sm:col-span-2">
+                    <span className="font-medium">CEP de cobrança</span>
+                    <Input value={form.billing_postal_code} onChange={(event) => setField("billing_postal_code", event.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-sm sm:col-span-3">
+                    <span className="font-medium">Endereço</span>
+                    <Input value={form.billing_address_line} onChange={(event) => setField("billing_address_line", event.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-sm">
+                    <span className="font-medium">Número</span>
+                    <Input value={form.billing_address_number} onChange={(event) => setField("billing_address_number", event.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-sm sm:col-span-2">
+                    <span className="font-medium">Bairro</span>
+                    <Input value={form.billing_neighborhood} onChange={(event) => setField("billing_neighborhood", event.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-sm sm:col-span-3">
+                    <span className="font-medium">Cidade</span>
+                    <Input value={form.billing_city} onChange={(event) => setField("billing_city", event.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-sm">
+                    <span className="font-medium">UF</span>
+                    <Input maxLength={2} value={form.billing_state} onChange={(event) => setField("billing_state", event.target.value)} />
+                  </label>
+                </div>
+              ) : null}
+            </fieldset>
 
             <label className="space-y-1 text-sm">
               <span className="font-medium">Observações</span>

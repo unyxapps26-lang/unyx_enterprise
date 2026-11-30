@@ -1,6 +1,13 @@
 # Plano: planos, módulos e cobrança, de ponta a ponta
 
-Status: **rascunho para decisão** (nada implementado). Data: 2026-11-03.
+Status: **implementado com cobrança manual por PIX** (2026-11-30). Rascunho original: 2026-11-03.
+
+Feito: catálogo `plans` e matriz `plan_modules`; `org_entitlements`, `has_module`, `org_is_writable`;
+gatilhos de limite em filiais e colaboradores; guarda de escrita por status (`billing_settings.enforce`,
+hoje **desligado**); cobrança por PIX com comprovante (`payment_requests`, bucket `payment-proofs`) e
+aprovação no Admin da plataforma; telas Plano e cobrança (`/app/billing`) e Admin (`/app/platform`);
+menu com cadeado e página "Disponível no plano X"; limites "x de y"; faixa de vencimento;
+`update_organization_plan` travada. Gateway automático (Fase 4) não foi feito: a cobrança é manual.
 
 Este plano parte do que já existe: tabelas de módulos e de assinatura, e a tela "Plano e módulos" em Configurações.
 

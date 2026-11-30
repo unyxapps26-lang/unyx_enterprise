@@ -42,6 +42,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useCompleteSale,
   useCreateCustomer,
@@ -64,6 +65,8 @@ import { ProductionOrdersPage } from "@/features/pos/ProductionOrdersPage"
 import { formatCurrency, formatDateTimeBR } from "@/lib/format"
 import { canAccessUser } from "@/lib/permissions"
 import { setSelectedCashSessionId as persistSelectedCashSessionId } from "@/lib/posSession"
+import { creditProblem } from "@/lib/credit"
+import { getCustomerCredit, posAttachCommercial } from "@/services/erpApi"
 import { formatCep, lookupCep } from "@/services/viaCep"
 import { useAppStore } from "@/store/useAppStore"
 import type {
@@ -455,6 +458,10 @@ export function PosSellPage({
   const [selectedCartItemKey, setSelectedCartItemKey] = useState("")
   const [customerName, setCustomerName] = useState("")
   const [selectedCustomerId, setSelectedCustomerId] = useState("")
+  const [saleChannel, setSaleChannel] = useState<"retail" | "wholesale">("retail")
+  const [creditEnabled, setCreditEnabled] = useState(false)
+  const [creditInstallments, setCreditInstallments] = useState("1")
+  const [creditInterval, setCreditInterval] = useState("30")
   const [cartDiscount_, setCartDiscount_] = useState("")
   const [managerAuthorization, setManagerAuthorization] = useState("")
   const [prescriptionConfirmed, setPrescriptionConfirmed] = useState(false)
@@ -651,7 +658,9 @@ export function PosSellPage({
   const finalTotal = Math.max(0, cartTotal(cart) - extraDiscount + deliveryFee)
   const totalPaid = paymentTotal(payments)
   const change = cashChange(payments, finalTotal)
-  const remaining = Math.max(0, finalTotal - totalPaid)
+  // Venda a prazo: o que os pagamentos não cobrem vira crediário do cliente.
+  const creditAmount = creditEnabled ? Math.max(0, Math.round((finalTotal - totalPaid) * 100) / 100) : 0
+  const remaining = Math.max(0, finalTotal - totalPaid - creditAmount)
   const discountRate = subtotal > 0 ? discountTotal / subtotal : 0
   const hasPriceOverride = cart.some(itemHasPriceChange)
   const requiresAuthorization = hasPriceOverride || discountRate > 0.1
@@ -784,6 +793,10 @@ export function PosSellPage({
     setDeliveryEnabled(false)
     setDeliveryForm(emptyDeliveryForm())
     setPayments([])
+    setSaleChannel("retail")
+    setCreditEnabled(false)
+    setCreditInstallments("1")
+    setCreditInterval("30")
     setSaleError(null)
     focusSearch()
   }
@@ -1384,9 +1397,27 @@ export function PosSellPage({
       return
     }
 
-    if (totalPaid < finalTotal - 0.005) {
+    if (totalPaid + creditAmount < finalTotal - 0.005) {
       setSaleError(`Pagamento insuficiente. Falta ${formatCurrency(remaining)}.`)
       return
+    }
+
+    const saleCustomerId = selectedCustomerId || deliveryForm.customer_id || null
+    if (creditAmount > 0) {
+      if (!saleCustomerId) {
+        setSaleError("Venda a prazo exige cliente cadastrado. Escolha o cliente.")
+        return
+      }
+      try {
+        const problem = creditProblem(await getCustomerCredit(saleCustomerId), creditAmount)
+        if (problem) {
+          setSaleError(problem)
+          return
+        }
+      } catch (error) {
+        setSaleError(error instanceof Error ? error.message : "Não foi possível consultar o crédito do cliente.")
+        return
+      }
     }
 
     if (deliveryEnabled && !deliveryForm.address_line.trim()) {
@@ -1452,6 +1483,24 @@ export function PosSellPage({
         items: saleItemsWithDelivery,
         payments: salePayments,
       })
+
+      let commercialWarning: string | null = null
+      if (creditAmount > 0 || saleChannel !== "retail") {
+        try {
+          await posAttachCommercial({
+            saleId,
+            channel: saleChannel,
+            credit: creditAmount,
+            installments: Math.max(1, Number(creditInstallments) || 1),
+            intervalDays: Math.max(1, Number(creditInterval) || 30),
+          })
+        } catch (error) {
+          commercialWarning = `Venda finalizada, mas o crediário não foi lançado: ${
+            error instanceof Error ? error.message : "erro desconhecido"
+          }. Lance a conta em Financeiro > A receber.`
+        }
+      }
+
       if (deliveryEnabled) {
         await createDelivery.mutateAsync({
           branch_id: branchId,
@@ -1518,7 +1567,9 @@ export function PosSellPage({
 
       setPayDialogOpen(false)
       resetCurrentSale()
-      if (postSaleWarning) setSaleError(postSaleWarning)
+      if (commercialWarning || postSaleWarning) {
+        setSaleError([commercialWarning, postSaleWarning].filter(Boolean).join(" "))
+      }
     } catch (error) {
       setSaleError(error instanceof Error ? error.message : "Nao foi possivel finalizar a venda.")
     }
@@ -2904,6 +2955,58 @@ export function PosSellPage({
               ))}
             </div>
 
+            <div className="grid gap-2 rounded-lg border p-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">Canal</span>
+                <Select
+                  aria-label="Canal da venda"
+                  className="w-36"
+                  value={saleChannel}
+                  onValueChange={(value) => setSaleChannel(value as "retail" | "wholesale")}
+                  options={[
+                    { value: "retail", label: "Varejo" },
+                    { value: "wholesale", label: "Atacado" },
+                  ]}
+                />
+                <label className="ml-auto flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={creditEnabled}
+                    onChange={(event) => setCreditEnabled(event.target.checked)}
+                  />
+                  Restante a prazo (crediário)
+                </label>
+              </div>
+              {creditEnabled ? (
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <label className="space-y-1">
+                    <span className="text-xs text-muted-foreground">Parcelas</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={24}
+                      value={creditInstallments}
+                      onChange={(event) => setCreditInstallments(event.target.value)}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs text-muted-foreground">Intervalo (dias)</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={creditInterval}
+                      onChange={(event) => setCreditInterval(event.target.value)}
+                    />
+                  </label>
+                  <div className="self-end text-xs text-muted-foreground">
+                    {selectedCustomerId || deliveryForm.customer_id
+                      ? "1º vencimento pelo prazo do cliente."
+                      : "Escolha um cliente cadastrado."}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
             <div className="rounded-lg border p-3 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>Total pago</span>
@@ -2915,6 +3018,12 @@ export function PosSellPage({
                 <div className="flex justify-between font-semibold text-emerald-700">
                   <span>Troco</span>
                   <span>{formatCurrency(change)}</span>
+                </div>
+              ) : null}
+              {creditAmount > 0 ? (
+                <div className="flex justify-between font-semibold text-amber-700 dark:text-amber-300">
+                  <span>A prazo ({Math.max(1, Number(creditInstallments) || 1)}x)</span>
+                  <span>{formatCurrency(creditAmount)}</span>
                 </div>
               ) : null}
               {remaining > 0.005 ? (
@@ -2938,7 +3047,7 @@ export function PosSellPage({
                   completeSale.isPending ||
                   createDelivery.isPending ||
                   createFiscalDocument.isPending ||
-                  totalPaid < finalTotal - 0.005
+                  totalPaid + creditAmount < finalTotal - 0.005
                 }
               >
                 <CreditCard className="size-4" />

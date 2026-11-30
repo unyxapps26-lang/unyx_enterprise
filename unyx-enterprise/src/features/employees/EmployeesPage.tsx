@@ -14,6 +14,8 @@ import {
 } from "lucide-react"
 
 import { StatusBadge } from "@/components/bento/StatusBadge"
+import { PlanLimitBadge } from "@/features/billing/PlanLimit"
+import { usePlanLimit } from "@/hooks/useBilling"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { StateBlock } from "@/components/shared/StateBlock"
 import { Badge } from "@/components/ui/badge"
@@ -964,6 +966,8 @@ export function EmployeesPage() {
     setOpen(false)
   }
 
+  const employeeLimit = usePlanLimit("employees")
+
   return (
     <>
       <PageHeader
@@ -977,9 +981,10 @@ export function EmployeesPage() {
               sectors={allSectors.data ?? []}
               selectedBranchId={selectedBranchId}
             />
+            <PlanLimitBadge kind="employees" />
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button disabled={employeeLimit.reached}>
                   <Plus className="size-4" />
                   Novo colaborador
                 </Button>

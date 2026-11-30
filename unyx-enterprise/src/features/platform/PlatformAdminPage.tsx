@@ -18,8 +18,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
+  useAdminExtendTrial,
+  useAdminModuleGrants,
   useAdminOrganizations,
+  useAdminSetModuleGrant,
   useAdminPaymentRequests,
   useAdminReviewPayment,
   useAdminSetPlanPrice,
@@ -32,6 +36,7 @@ import { formatDateBR, formatDateTimeBR } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   getProofSignedUrl,
+  type AdminOrganization,
   type AdminPaymentRequest,
   type PaymentRequestStatus,
   type PlanCatalogItem,
@@ -39,6 +44,7 @@ import {
 
 import {
   centsToBRL,
+  moduleLabel,
   paymentStatusLabel,
   paymentStatusVariant,
   subscriptionStatusLabel,
@@ -210,9 +216,67 @@ function PaymentsTab() {
   )
 }
 
+function ModuleGrantsDialog({ org, onClose }: { org: AdminOrganization | null; onClose: () => void }) {
+  const grants = useAdminModuleGrants(org?.id ?? null)
+  const setGrant = useAdminSetModuleGrant()
+
+  return (
+    <Dialog open={Boolean(org)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Liberar módulos · {org?.trade_name || org?.name}</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground">
+          Libera o módulo para esta empresa além do que o plano dá (cortesia, negociação, suporte). Fica registrado na auditoria.
+        </p>
+        {grants.isLoading ? (
+          <StateBlock type="loading" title="Carregando módulos" />
+        ) : grants.isError ? (
+          <StateBlock
+            type="error"
+            title="Não foi possível carregar"
+            description={`${grants.error.message}. Confira se supabase/admin_tools_hardening.sql foi aplicado.`}
+          />
+        ) : (
+          <div className="divide-y rounded-lg border">
+            {(grants.data ?? []).map((g) => (
+              <label key={g.module_key} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={g.granted}
+                  disabled={setGrant.isPending || !org}
+                  onChange={(event) =>
+                    org && setGrant.mutate({ orgId: org.id, moduleKey: g.module_key, granted: event.target.checked })
+                  }
+                />
+                <span className="flex-1">{moduleLabel[g.module_key] ?? g.module_key}</span>
+                {g.granted ? <Badge variant="outline">Liberado</Badge> : null}
+              </label>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function OrganizationsTab() {
   const organizations = useAdminOrganizations(true)
+  const extendTrial = useAdminExtendTrial()
   const [search, setSearch] = useState("")
+  const [grantsFor, setGrantsFor] = useState<AdminOrganization | null>(null)
+
+  function askExtend(org: AdminOrganization) {
+    const raw = window.prompt(`Estender o teste de ${org.trade_name || org.name} por quantos dias?`, "7")
+    if (raw === null) return
+    const days = Number(raw)
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      window.alert("Informe um número de 1 a 365.")
+      return
+    }
+    const note = window.prompt("Motivo (fica na auditoria):", "") ?? undefined
+    extendTrial.mutate({ orgId: org.id, days, note: note?.trim() || undefined })
+  }
 
   const list = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -263,6 +327,7 @@ function OrganizationsTab() {
                   <th className="px-4 py-3 font-medium">Plano</th>
                   <th className="px-4 py-3 font-medium">Vencimento</th>
                   <th className="px-4 py-3 font-medium">Usuários</th>
+                  <th className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -295,12 +360,23 @@ function OrganizationsTab() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">{org.users}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <Button type="button" size="sm" variant="outline" disabled={extendTrial.isPending} onClick={() => askExtend(org)}>
+                          Estender teste
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => setGrantsFor(org)}>
+                          Módulos
+                        </Button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
+        <ModuleGrantsDialog org={grantsFor} onClose={() => setGrantsFor(null)} />
       </CardContent>
     </Card>
   )

@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react"
 
+import { PlanLimitBadge } from "@/features/billing/PlanLimit"
+import { usePlanLimit } from "@/hooks/useBilling"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionPanel } from "@/components/shared/SectionPanel"
 import { StateBlock } from "@/components/shared/StateBlock"
@@ -452,6 +454,8 @@ export function BranchesPage() {
     ? (branches.data ?? []).find((b) => b.id === selectedBranchFilter)?.name
     : null
 
+  const branchLimit = usePlanLimit("branches")
+
   return (
     <>
       <PageHeader
@@ -459,10 +463,11 @@ export function BranchesPage() {
         title="Filiais e Setores"
         description="Base organizacional da operação multi-tenant."
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <PlanLimitBadge kind="branches" />
             <Dialog open={branchOpen} onOpenChange={handleBranchOpenChange}>
               <DialogTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" disabled={branchLimit.reached}>
                   <Building2 className="size-4" />
                   Nova filial
                 </Button>

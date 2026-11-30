@@ -1,6 +1,7 @@
 // Financeiro, estoque, compras e comercial.
 // Tabelas e funções SQL em supabase/recovered_db_only_objects_2026-11.sql.
 
+import type { CreditSnapshot } from "@/lib/credit"
 import { supabase } from "@/lib/supabase"
 
 function raise(error: { message: string } | null) {
@@ -95,11 +96,7 @@ export interface BankStatementLine {
   created_at: string
 }
 
-export interface CustomerCredit {
-  credit_limit: number
-  open_amount: number
-  overdue_amount: number
-}
+export type CustomerCredit = CreditSnapshot
 
 export async function listReceivables() {
   const { data, error } = await supabase
@@ -135,6 +132,23 @@ export const cancelReceivable = (id: string) => rpc<void>("cancel_receivable", {
 
 export const getCustomerCredit = (customerId: string) =>
   rpc<CustomerCredit | null>("customer_credit", { p_customer: customerId })
+
+/** Depois da venda no PDV: grava o canal e lança o valor a prazo no contas a receber. */
+export const posAttachCommercial = (input: {
+  saleId: string
+  channel: "retail" | "wholesale"
+  credit: number
+  installments: number
+  intervalDays: number
+}) =>
+  rpc<number>("pos_attach_commercial", {
+    p_sale: input.saleId,
+    p_channel: input.channel,
+    p_credit: input.credit,
+    p_installments: input.installments,
+    p_first_due: null,
+    p_interval_days: input.intervalDays,
+  })
 
 export async function listPayables() {
   const { data, error } = await supabase
@@ -797,3 +811,45 @@ export async function listMonthSales(month: string) {
   raise(error)
   return (data ?? []) as SellerSale[]
 }
+
+// ================================================================ produto: embalagens e custo
+
+export interface ProductPackaging {
+  id: string
+  product_id: string
+  name: string
+  units: number
+  barcode: string | null
+  price: number | null
+  active: boolean
+}
+
+export interface CostHistoryRow {
+  source: "cotacao" | "compra"
+  supplier_name: string | null
+  unit_cost: number
+  happened_on: string
+}
+
+export async function listProductPackagings(productId: string) {
+  const { data, error } = await supabase
+    .from("product_packagings")
+    .select("*")
+    .eq("product_id", productId)
+    .order("units")
+  raise(error)
+  return (data ?? []) as ProductPackaging[]
+}
+
+export const createProductPackaging = (input: {
+  product_id: string
+  name: string
+  units: number
+  barcode: string | null
+  price: number | null
+}) => insertRows("product_packagings", input)
+
+export const deleteProductPackaging = (id: string) => deleteRow("product_packagings", id)
+
+export const listProductCostHistory = (productId: string) =>
+  rpc<CostHistoryRow[] | null>("product_cost_history", { p_product: productId }).then((rows) => rows ?? [])

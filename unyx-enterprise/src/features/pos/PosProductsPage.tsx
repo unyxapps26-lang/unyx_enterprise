@@ -51,6 +51,7 @@ import {
   useUpdateProductCategory,
   useUpdateProductVariant,
 } from "@/hooks/useUnyxData"
+import { ProductExtrasPanel } from "@/features/pos/ProductExtrasPanel"
 import { formatCurrency } from "@/lib/format"
 import { cellToText, getCell, normalizeColumn, parseSpreadsheet } from "@/lib/spreadsheet"
 import { useAppStore } from "@/store/useAppStore"
@@ -137,6 +138,7 @@ type ProductForm = {
   cost_price: string
   stock_quantity: string
   min_stock_quantity: string
+  max_stock_quantity: string
   track_inventory: boolean
   allow_fractional_quantity: boolean
   perishable: boolean
@@ -183,6 +185,7 @@ function emptyProductForm(branchId?: string | null): ProductForm {
     cost_price: "",
     stock_quantity: "0",
     min_stock_quantity: "0",
+    max_stock_quantity: "",
     track_inventory: true,
     allow_fractional_quantity: false,
     perishable: false,
@@ -247,6 +250,7 @@ function productFormToInput(
     cost_price: optionalMoney(form.cost_price),
     stock_quantity: Math.max(0, Number(form.stock_quantity) || 0),
     min_stock_quantity: Math.max(0, Number(form.min_stock_quantity) || 0),
+    max_stock_quantity: form.max_stock_quantity.trim() ? Math.max(0, Number(form.max_stock_quantity) || 0) : null,
     track_inventory: form.track_inventory,
     allow_fractional_quantity: form.allow_fractional_quantity,
     perishable: form.perishable,
@@ -1054,6 +1058,7 @@ export function PosProductsPage() {
       cost_price: product.cost_price != null ? String(product.cost_price) : "",
       stock_quantity: String(product.stock_quantity ?? 0),
       min_stock_quantity: String(product.min_stock_quantity ?? 0),
+      max_stock_quantity: product.max_stock_quantity != null ? String(product.max_stock_quantity) : "",
       track_inventory: product.track_inventory ?? true,
       allow_fractional_quantity: product.allow_fractional_quantity ?? false,
       perishable: product.perishable ?? false,
@@ -1845,6 +1850,19 @@ export function PosProductsPage() {
                   }
                 />
               </label>
+              <label className="space-y-1 text-sm">
+                <span className="font-medium">Estoque máximo</span>
+                <Input
+                  type="number"
+                  min="0"
+                  placeholder="Sem limite"
+                  step={productForm.allow_fractional_quantity ? "0.001" : "1"}
+                  value={productForm.max_stock_quantity}
+                  onChange={(e) =>
+                    setProductField("max_stock_quantity", e.target.value)
+                  }
+                />
+              </label>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-3">
@@ -1929,6 +1947,7 @@ export function PosProductsPage() {
               </Button>
             </DialogFooter>
           </form>
+          {editingProduct ? <ProductExtrasPanel product={editingProduct} canSeeCosts /> : null}
         </DialogContent>
       </Dialog>
 

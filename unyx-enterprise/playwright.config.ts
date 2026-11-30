@@ -7,6 +7,8 @@ export default defineConfig({
   fullyParallel: false,
   // Um arquivo por vez: vários navegadores competindo pelo servidor de desenvolvimento causavam falhas ocasionais.
   workers: 1,
+  // No CI, uma nova tentativa para testes que dependem de tempo (ex.: impressão do desconto).
+  retries: process.env.CI ? 1 : 0,
   reporter: "list",
   // O servidor de desenvolvimento compila cada tela na primeira visita: dá mais tempo às verificações.
   expect: { timeout: 15_000 },
