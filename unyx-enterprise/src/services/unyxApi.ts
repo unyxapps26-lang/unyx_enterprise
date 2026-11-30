@@ -16,6 +16,7 @@ import {
   type CoinRates,
 } from "@/features/pos/coinExchange"
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { getActionMeta } from "@/lib/status"
 import { planConfig } from "@/lib/plans"
 import type {
@@ -4095,21 +4096,6 @@ export async function listReportEvents(
   }
 
   return fetchAllPages<AttendanceEvent>((from, to) => build().range(from, to))
-}
-
-// O servidor devolve no máximo 1000 linhas por consulta: busca página a página até acabar.
-const PAGE_SIZE = 1000
-async function fetchAllPages<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>
-) {
-  const rows: T[] = []
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1)
-    raise(error as Parameters<typeof raise>[0])
-    const chunk = (data ?? []) as T[]
-    rows.push(...chunk)
-    if (chunk.length < PAGE_SIZE) return rows
-  }
 }
 
 export async function listModules() {
