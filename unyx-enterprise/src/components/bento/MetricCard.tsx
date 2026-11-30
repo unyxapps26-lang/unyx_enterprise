@@ -1,13 +1,11 @@
 import type { ReactNode } from "react"
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
+/**
+ * Card de estatística compacto (PADROES_DE_TELA.md, item 3): sem altura mínima,
+ * ícone size-7, número text-base e a descrição no tooltip (title).
+ */
 export function MetricCard({
   title,
   value,
@@ -22,15 +20,22 @@ export function MetricCard({
   className?: string
 }) {
   return (
-    <Card className={cn("border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] shadow-sm", className)}>
-      <CardHeader className="flex-row items-center justify-between gap-2 px-4 pb-1 pt-3">
-        <CardTitle className="text-xs text-[color:var(--text-muted)]">{title}</CardTitle>
-        {icon ? <div className="text-[color:var(--text-muted)] [&_svg]:size-4">{icon}</div> : null}
-      </CardHeader>
-      <CardContent className="px-4 pb-3 pt-0">
-        <div className="text-2xl font-semibold tracking-tight text-[color:var(--text-primary)]">{value}</div>
-        {detail ? <p className="mt-1 text-xs text-[color:var(--text-muted)]">{detail}</p> : null}
-      </CardContent>
-    </Card>
+    <div
+      title={detail}
+      className={cn(
+        "flex items-center gap-2 rounded-lg border bg-white px-2.5 py-1.5 shadow-sm dark:bg-[color:var(--bg-surface)]",
+        className
+      )}
+    >
+      {icon ? (
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-muted-foreground dark:bg-slate-800 [&_svg]:size-3.5!">
+          {icon}
+        </span>
+      ) : null}
+      <div className="min-w-0">
+        <div className="truncate text-[10px] font-medium leading-tight text-muted-foreground">{title}</div>
+        <div className="truncate text-base font-semibold leading-tight text-[color:var(--text-primary)]">{value}</div>
+      </div>
+    </div>
   )
 }

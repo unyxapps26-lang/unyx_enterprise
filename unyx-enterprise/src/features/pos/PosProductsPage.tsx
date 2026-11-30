@@ -1291,7 +1291,7 @@ export function PosProductsPage() {
                 icon={<Tags className="size-5" />}
               />
               <MetricCard
-                title="Variacoes"
+                title="Variações"
                 value={allVariants.length}
                 detail="Tamanhos, sabores, doses e SKUs"
                 icon={<Ruler className="size-5" />}
