@@ -48,6 +48,8 @@ export interface NavItem {
   roles?: UserRole[]
   /** Visivel so para a equipe Unyx (platform_admins). */
   platformOnly?: boolean
+  /** Fica no menu do usuário (conta), não na barra; aparece na busca. */
+  placement?: "account"
 }
 
 export function isNavItemVisible(
@@ -65,7 +67,7 @@ export const navGroups: Array<{
   items: NavItem[]
 }> = [
   {
-    label: "Unyx Ops",
+    label: "Operação",
     items: [
       { to: "/app",            label: "Início",    icon: Home,            perm: null },
       { to: "/app/dashboard",  label: "Dashboard", icon: LayoutDashboard, perm: "dashboard" as PermissionKey },
@@ -78,19 +80,19 @@ export const navGroups: Array<{
     ],
   },
   {
-    label: "Unyx Control",
+    label: "Cadastros",
     items: [
       { to: "/app/branches",  label: "Filiais",       icon: Building2, perm: "branches" as PermissionKey },
       { to: "/app/employees", label: "Colaboradores", icon: Users,     perm: "employees" as PermissionKey },
       { to: "/app/customers", label: "Clientes",      icon: Contact,   perm: "customers" as PermissionKey },
       { to: "/app/users",     label: "Usuários",      icon: UserCog,   perm: "users" as PermissionKey },
       { to: "/app/staff",     label: "Fiscais",       icon: KeyRound,  perm: "users" as PermissionKey },
-      { to: "/app/settings",  label: "Configurações", icon: Settings,  perm: "settings" as PermissionKey },
-      { to: "/app/billing",   label: "Plano e cobrança", icon: CreditCard, perm: null, roles: ["owner", "admin"] },
+      { to: "/app/settings",  label: "Configurações", icon: Settings,  perm: "settings" as PermissionKey, placement: "account" },
+      { to: "/app/billing",   label: "Plano e cobrança", icon: CreditCard, perm: null, roles: ["owner", "admin"], placement: "account" },
     ],
   },
   {
-    label: "Unyx POS",
+    label: "Vendas",
     items: [
       { to: "/app/pos/sell",     label: "PDV — Venda", icon: ShoppingCart, perm: "pos_sell" as PermissionKey },
       { to: "/app/pos/cash",     label: "Caixa",       icon: Wallet,       perm: "pos_cash" as PermissionKey },
@@ -105,7 +107,7 @@ export const navGroups: Array<{
     ],
   },
   {
-    label: "Unyx ERP",
+    label: "Gestão",
     items: [
       { to: "/app/finance",    label: "Financeiro", icon: HandCoins,   perm: "pos_sales" as PermissionKey },
       { to: "/app/stock",      label: "Estoque",    icon: Boxes,       perm: "pos_products" as PermissionKey },
@@ -114,14 +116,14 @@ export const navGroups: Array<{
     ],
   },
   {
-    label: "Unyx Insight",
+    label: "Relatórios",
     items: [
       { to: "/app/reports", label: "Relatórios", icon: BarChart2,     perm: "reports" as PermissionKey },
       { to: "/app/audit",   label: "Auditoria",  icon: ClipboardList, perm: "audit" as PermissionKey },
     ],
   },
   {
-    label: "Expansão",
+    label: "Mais",
     items: [
       { to: "/app/comms",   label: "Comms",   icon: MessageSquareText, perm: "comms" as PermissionKey },
       { to: "/app/game",    label: "Game",    icon: Trophy,            perm: "game" as PermissionKey },
@@ -130,9 +132,9 @@ export const navGroups: Array<{
     ],
   },
   {
-    label: "Plataforma",
+    label: "Conta",
     items: [
-      { to: "/app/platform", label: "Admin da plataforma", icon: ShieldCheck, perm: null, platformOnly: true },
+      { to: "/app/platform", label: "Admin da plataforma", icon: ShieldCheck, perm: null, platformOnly: true, placement: "account" },
     ],
   },
 ]
@@ -179,7 +181,7 @@ export const navItemDescriptions: Record<string, string> = {
 
 
 export const roleLabel: Record<UserRole, string> = {
-  owner: "Proprietario",
+  owner: "Proprietário",
   admin: "Administrador",
   branch_manager: "Gerente de filial",
   supervisor: "Supervisor",

@@ -6,7 +6,9 @@ import {
   LogOut,
   Menu,
   Moon,
+  Search,
   ShoppingCart,
+  Star,
   Sun,
   X,
   Lock,
@@ -26,7 +28,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { isNavItemVisible, navGroups, navItemDescriptions, roleLabel } from "@/app/layout/navConfig"
-import { recordRecentModule } from "@/features/home/recentModules"
+import { CommandPalette, type PaletteItem } from "@/app/layout/CommandPalette"
+import { useNavFavorites } from "@/app/layout/navFavorites"
+import { readRecentModules, recordRecentModule } from "@/features/home/recentModules"
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage"
 import { useOperationalStatuses } from "@/hooks/useUnyxData"
 import { clearAccessMode, getAccessMode, type AccessMode } from "@/lib/accessMode"
@@ -37,27 +41,31 @@ import { canAccessUser } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 
 const navGroupFooter: Record<string, { label: string; badge?: string; description: string }> = {
-  "Unyx Ops": {
+  "Operação": {
     label: "Mapa ativo",
     badge: "Live",
-    description: "Controle a ocupacao dos postos em tempo real.",
+    description: "Controle a ocupação dos postos em tempo real.",
   },
-  "Unyx Control": {
+  Cadastros: {
     label: "Base administrativa",
     description: "Organize dados mestres para manter a operação consistente.",
   },
-  "Unyx POS": {
+  Vendas: {
     label: "Frente de venda",
     description: "PDV, caixa, produtos e entregas conectados ao operacional.",
   },
-  "Unyx Insight": {
-    label: "Inteligencia",
+  "Gestão": {
+    label: "Retaguarda",
+    description: "Financeiro, estoque, compras e comercial integrados ao PDV.",
+  },
+  "Relatórios": {
+    label: "Inteligência",
     description: "Transforme dados operacionais em análises e auditoria.",
   },
-  Expansao: {
-    label: "Recursos avancados",
+  Mais: {
+    label: "Recursos avançados",
     badge: "Novo",
-    description: "Ative módulos para comunicacao, treinamento, IA e engajamento.",
+    description: "Comunicação, treinamento, IA e engajamento da equipe.",
   },
 }
 
@@ -92,6 +100,20 @@ export function AppLayout() {
   const isPlatformAdmin = Boolean(useIsPlatformAdmin().data)
   const entitlements = useEntitlements().data
   const isLocked = (path: string) => isPathLocked(entitlements, path)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const { favorites, toggle: toggleFavorite, isFavorite } = useNavFavorites(profile?.id)
+
+  // Ctrl+K / Cmd+K abre a busca de telas.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   const profileId = profile?.id
   useEffect(() => {
@@ -129,13 +151,43 @@ export function AppLayout() {
   const visibleNavGroups =
     accessMode === "pos"
       ? navGroups
-          .filter((group) => group.label === "Unyx POS")
+          .filter((group) => group.label === "Vendas")
           .map((group) => ({
             ...group,
             items: group.items.filter((item) => item.to === "/app/pos/sell"),
           }))
       : navGroups
   const accessModeLabel = accessMode === "pos" ? "Modo PDV" : "Sistema completo"
+
+  const isItemActive = (to: string) =>
+    to === "/app" ? location.pathname === "/app" : location.pathname === to || location.pathname.startsWith(`${to}/`)
+
+  // Telas que o usuário vê; as de conta ficam fora da barra (menu do usuário e busca).
+  const allItems = visibleNavGroups.flatMap((group) =>
+    group.items
+      .filter((item) => isNavItemVisible(item, profile, isPlatformAdmin))
+      .map((item) => ({ ...item, group: group.label }))
+  )
+  const barGroups = visibleNavGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.placement && isNavItemVisible(item, profile, isPlatformAdmin)),
+    }))
+    .filter((group) => group.items.length > 0)
+  const accountItems = allItems.filter((item) => item.placement === "account")
+  const currentItem =
+    [...allItems].sort((a, b) => b.to.length - a.to.length).find((item) => isItemActive(item.to)) ?? null
+  const favoriteItems = favorites
+    .map((path) => allItems.find((item) => item.to === path))
+    .filter((item): item is (typeof allItems)[number] => Boolean(item))
+  const paletteItems: PaletteItem[] = allItems.map((item) => ({
+    to: item.to,
+    label: item.label,
+    group: item.group,
+    description: navItemDescriptions[item.to],
+    icon: item.icon,
+    locked: isLocked(item.to),
+  }))
 
   function handleChangeAccessMode() {
     clearAccessMode()
@@ -162,17 +214,9 @@ export function AppLayout() {
         <div className="flex h-12 items-center gap-2 px-3">
           {/* Desktop nav groups */}
           <nav className="hidden flex-1 items-center gap-0.5 lg:flex">
-            {visibleNavGroups.map((group) => {
-              const visibleItems = group.items.filter((item) =>
-                isNavItemVisible(item, profile, isPlatformAdmin)
-              )
-              if (visibleItems.length === 0) return null
-
-              const isGroupActive = visibleItems.some((item) =>
-                item.to === "/app"
-                  ? location.pathname === "/app"
-                  : location.pathname.startsWith(item.to)
-              )
+            {barGroups.map((group) => {
+              const visibleItems = group.items
+              const isGroupActive = Boolean(currentItem && visibleItems.some((item) => item.to === currentItem.to))
 
               return (
                 <DropdownMenu key={group.label}>
@@ -186,6 +230,9 @@ export function AppLayout() {
                       )}
                     >
                       {group.label}
+                      {isGroupActive && currentItem ? (
+                        <span className="max-w-40 truncate font-normal opacity-90">· {currentItem.label}</span>
+                      ) : null}
                       <ChevronDown className="size-3 opacity-60" />
                     </button>
                   </DropdownMenuTrigger>
@@ -196,10 +243,7 @@ export function AppLayout() {
                   >
                     <div className="grid gap-x-6 gap-y-1 p-6 sm:grid-cols-2">
                       {visibleItems.map((item) => {
-                        const isActive =
-                          item.to === "/app"
-                            ? location.pathname === "/app"
-                            : location.pathname.startsWith(item.to)
+                        const isActive = currentItem?.to === item.to
                         return (
                           <DropdownMenuItem
                             key={item.to}
@@ -261,8 +305,52 @@ export function AppLayout() {
             })}
           </nav>
 
+          {/* Atalhos fixos e busca */}
+          <div className="hidden items-center gap-1 lg:flex">
+            {favoriteItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                title={item.label}
+                className={({ isActive }) =>
+                  cn(
+                    "flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
+                    isActive
+                      ? "border-[color:var(--primary)] text-[color:var(--text-primary)]"
+                      : "border-[color:var(--border-soft)] text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-surface-soft)]"
+                  )
+                }
+              >
+                <item.icon className="size-3.5" />
+                <span className="hidden max-w-28 truncate xl:inline">{item.label}</span>
+              </NavLink>
+            ))}
+            {currentItem && currentItem.to !== "/app" ? (
+              <button
+                type="button"
+                onClick={() => toggleFavorite(currentItem.to)}
+                title={isFavorite(currentItem.to) ? "Desafixar esta tela" : "Fixar esta tela na barra"}
+                aria-label={isFavorite(currentItem.to) ? "Desafixar esta tela" : "Fixar esta tela na barra"}
+                className="inline-flex size-8 items-center justify-center rounded-full text-[color:var(--text-muted)] transition-colors hover:text-amber-500"
+              >
+                <Star className={cn("size-4", isFavorite(currentItem.to) && "fill-amber-400 text-amber-500")} />
+              </button>
+            ) : null}
+          </div>
+
           {/* Right: BranchSelector + user + hamburger */}
           <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Buscar tela (Ctrl+K)"
+              title="Buscar tela (Ctrl+K)"
+              className="flex h-8 items-center gap-2 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] px-2.5 text-xs text-[color:var(--text-muted)] transition-colors hover:text-[color:var(--text-primary)]"
+            >
+              <Search className="size-4" />
+              <span className="hidden xl:inline">Buscar</span>
+              <kbd className="hidden rounded border border-[color:var(--border-soft)] px-1 text-[10px] xl:inline">Ctrl K</kbd>
+            </button>
             <div className="hidden sm:block">
               <BranchSelector />
             </div>
@@ -299,6 +387,21 @@ export function AppLayout() {
                 align="end"
                 className="min-w-44 rounded-[20px] border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] p-1 shadow-[0_12px_30px_rgb(15_23_42/0.12)]"
               >
+                {accountItems.length > 0 ? (
+                  <>
+                    {accountItems.map((item) => (
+                      <DropdownMenuItem
+                        key={item.to}
+                        onClick={() => void navigate(item.to)}
+                        className="cursor-pointer gap-2 text-[color:var(--text-primary)] focus:bg-[color:var(--bg-surface-soft)] focus:text-[color:var(--text-primary)]"
+                      >
+                        <item.icon className="size-4" />
+                        {item.label}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator className="my-1 bg-[color:var(--border-soft)]" />
+                  </>
+                ) : null}
                 <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-[color:var(--text-muted)]">
                   {accessModeLabel}
                 </DropdownMenuLabel>
@@ -355,7 +458,18 @@ export function AppLayout() {
               </button>
             </div>
 
-            <div className="px-4 pb-3">
+            <div className="space-y-2 px-4 pb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false)
+                  setPaletteOpen(true)
+                }}
+                className="flex h-9 w-full items-center gap-2 rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] px-3 text-sm text-[color:var(--text-muted)]"
+              >
+                <Search className="size-4" />
+                Buscar tela
+              </button>
               <BranchSelector />
             </div>
 
@@ -367,7 +481,7 @@ export function AppLayout() {
                 if (visibleItems.length === 0) return null
                 return (
                   <div key={group.label} className="space-y-0.5">
-                    <div className="px-2 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-slate-500">
+                    <div className="px-2 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-[color:var(--text-muted)]">
                       {group.label}
                     </div>
                     {visibleItems.map((item) => (
@@ -380,8 +494,8 @@ export function AppLayout() {
                           cn(
                             "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                             isActive
-                              ? "bg-white/10 text-white"
-                              : "text-slate-400 hover:bg-white/5 hover:text-white"
+                              ? "bg-[color-mix(in_srgb,var(--primary)_12%,var(--bg-surface))] text-[color:var(--text-primary)]"
+                              : "text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-surface-soft)] hover:text-[color:var(--text-primary)]"
                           )
                         }
                       >
@@ -400,17 +514,17 @@ export function AppLayout() {
               })}
             </nav>
 
-            <div className="mt-2 border-t border-slate-800 px-4 py-3">
+            <div className="mt-2 border-t border-[color:var(--border-soft)] px-4 py-3">
               <div className="flex items-center gap-3">
                 <UserAvatar name={profile.name} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-white">{profile.name}</div>
-                  <div className="truncate text-xs text-slate-400">{roleLabel[profile.role]}</div>
+                  <div className="truncate text-sm font-medium text-[color:var(--text-primary)]">{profile.name}</div>
+                  <div className="truncate text-xs text-[color:var(--text-muted)]">{roleLabel[profile.role]}</div>
                 </div>
                 <button
                   onClick={() => void handleSignOut()}
                   aria-label="Sair"
-                  className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                  className="rounded-md p-1.5 text-[color:var(--text-muted)] transition-colors hover:bg-[color:var(--bg-surface-soft)] hover:text-[color:var(--text-primary)]"
                 >
                   <LogOut className="size-4" />
                 </button>
@@ -418,7 +532,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="mt-3 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="mt-3 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[color:var(--text-secondary)] transition-colors hover:bg-[color:var(--bg-surface-soft)] hover:text-[color:var(--text-primary)]"
               >
                 {resolvedTheme === "dark" ? (
                   <Sun className="size-4" />
@@ -430,7 +544,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={handleChangeAccessMode}
-                className="mt-3 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="mt-3 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[color:var(--text-secondary)] transition-colors hover:bg-[color:var(--bg-surface-soft)] hover:text-[color:var(--text-primary)]"
               >
                 {accessMode === "pos" ? (
                   <Building2 className="size-4" />
@@ -443,6 +557,16 @@ export function AppLayout() {
           </div>
         </div>
       ) : null}
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={paletteItems}
+        recent={readRecentModules(profile.id)}
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
+        onSelect={(path) => void navigate(path)}
+      />
 
       {/* ── Content ──────────────────────────────────────────── */}
       <BillingBanner />
