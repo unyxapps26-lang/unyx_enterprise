@@ -62,6 +62,9 @@ function phaseMessage(ent: Entitlements): string | null {
       : "Comprovante em conferência. Avisaremos quando o pagamento for aprovado."
   }
   const due = formatDateBR(ent.due_at)
+  if (ent.delete_at && !ent.trial_active) {
+    return `O teste grátis terminou em ${due}. Escolha um plano e pague até ${formatDateBR(ent.delete_at)}: depois dessa data a empresa e todos os dados são excluídos. O teste grátis vale uma vez por dono, e-mail e CNPJ/CPF.`
+  }
   switch (ent.phase) {
     case "upcoming":
       return ent.status === "trial"

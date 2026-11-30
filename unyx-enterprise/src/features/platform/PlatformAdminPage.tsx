@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
+  useAdminDeletedOrganizations,
   useAdminExtendTrial,
   useAdminModuleGrants,
   useAdminOrganizations,
@@ -292,6 +293,7 @@ function OrganizationsTab() {
   }, [organizations.data, search])
 
   return (
+    <>
     <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -326,6 +328,7 @@ function OrganizationsTab() {
                   <th className="px-4 py-3 font-medium">Responsável</th>
                   <th className="px-4 py-3 font-medium">Plano</th>
                   <th className="px-4 py-3 font-medium">Vencimento</th>
+                  <th className="px-4 py-3 font-medium">Exclusão</th>
                   <th className="px-4 py-3 font-medium">Usuários</th>
                   <th className="px-4 py-3" />
                 </tr>
@@ -359,6 +362,18 @@ function OrganizationsTab() {
                         <div>{org.days_to_due < 0 ? `Venceu há ${-org.days_to_due} dia(s)` : `Em ${org.days_to_due} dia(s)`}</div>
                       ) : null}
                     </td>
+                    <td className="px-4 py-3 text-xs">
+                      {org.status === "trial" && org.due_at
+                        ? (() => {
+                            const at = new Date(new Date(org.due_at).getTime() + 14 * 86400000)
+                            return (
+                              <span className={at.getTime() - Date.now() < 3 * 86400000 ? "text-red-700 dark:text-red-300" : "text-muted-foreground"}>
+                                {formatDateBR(at.toISOString())}
+                              </span>
+                            )
+                          })()
+                        : <span className="text-muted-foreground">—</span>}
+                    </td>
                     <td className="px-4 py-3">{org.users}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
@@ -377,6 +392,58 @@ function OrganizationsTab() {
           </div>
         )}
         <ModuleGrantsDialog org={grantsFor} onClose={() => setGrantsFor(null)} />
+        <p className="pt-3 text-xs text-muted-foreground">
+          Teste não convertido é excluído 14 dias após o fim do teste (rotina diária às 03:00). “Estender teste” adia a exclusão.
+        </p>
+      </CardContent>
+    </Card>
+    <DeletedOrganizationsCard />
+    </>
+  )
+}
+
+function DeletedOrganizationsCard() {
+  const deleted = useAdminDeletedOrganizations(true)
+  const list = deleted.data ?? []
+  return (
+    <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
+      <CardHeader>
+        <CardTitle>Empresas excluídas</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {deleted.isLoading ? (
+          <StateBlock type="loading" title="Carregando" />
+        ) : deleted.isError ? (
+          <StateBlock type="error" title="Erro ao carregar" description={deleted.error.message} />
+        ) : list.length === 0 ? (
+          <StateBlock title="Nenhuma empresa excluída" description="Testes não convertidos aparecem aqui depois da exclusão." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-muted-foreground">
+                  <th className="px-4 py-3 font-medium">Empresa</th>
+                  <th className="px-4 py-3 font-medium">Dono</th>
+                  <th className="px-4 py-3 font-medium">Fim do teste</th>
+                  <th className="px-4 py-3 font-medium">Excluída em</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((d) => (
+                  <tr key={d.id} className="border-b last:border-0">
+                    <td className="px-4 py-3">
+                      <div className="font-medium">{d.name ?? "-"}</div>
+                      <div className="text-xs text-muted-foreground">{d.document ?? "Sem documento"}</div>
+                    </td>
+                    <td className="px-4 py-3 text-xs">{d.owner_email ?? "-"}</td>
+                    <td className="px-4 py-3 text-xs">{formatDateBR(d.trial_ended_at)}</td>
+                    <td className="px-4 py-3 text-xs">{formatDateTimeBR(d.deleted_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

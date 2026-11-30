@@ -28,6 +28,9 @@ export interface Entitlements {
   due_at: string | null
   days_to_due: number | null
   trial_days_left: number | null
+  trial_active?: boolean
+  /** Teste nunca convertido: data em que a empresa será excluída. */
+  delete_at?: string | null
   phase: BillingPhase | null
   pending_payment: PaymentRequestStatus | null
   proof_grace_until: string | null
@@ -295,4 +298,22 @@ export async function adminSetModuleGrant(orgId: string, moduleKey: string, gran
     p_note: note || null,
   })
   raise(error)
+}
+
+export interface DeletedOrganization {
+  id: string
+  organization_id: string
+  name: string | null
+  document: string | null
+  owner_email: string | null
+  plan: string | null
+  trial_ended_at: string | null
+  reason: string
+  deleted_at: string
+}
+
+export async function adminListDeletedOrganizations() {
+  const { data, error } = await supabase.rpc("admin_list_deleted_organizations")
+  raise(error)
+  return (data ?? []) as DeletedOrganization[]
 }

@@ -6,6 +6,7 @@ import {
   adminApprovePayment,
   adminExtendTrial,
   adminListModuleGrants,
+  adminListDeletedOrganizations,
   adminSetModuleGrant,
   adminListOrganizations,
   adminListPaymentRequests,
@@ -230,5 +231,13 @@ export function useAdminSetModuleGrant() {
       toast.success(input.granted ? "Módulo liberado para a empresa." : "Liberação removida.")
     },
     onError: (error) => toast.error(error.message),
+  })
+}
+
+export function useAdminDeletedOrganizations(enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin-deleted-organizations"],
+    queryFn: adminListDeletedOrganizations,
+    enabled,
   })
 }

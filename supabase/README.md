@@ -12,6 +12,7 @@ SQL Editor nesta ordem:
 4. `break_already_done_rpc.sql` — "intervalo já feito" (versão de junho).
 5. `admin_tools_hardening.sql` — estender teste e liberar módulo pela tela do Admin.
 6. `billing_go_live.sql` — liga a cobrança: teste de 14 dias com tudo liberado e bloqueio depois.
+7. `trial_lifecycle.sql` — teste só uma vez (dono, e-mail, CNPJ/CPF) e exclusão diária (pg_cron) de quem não aderiu 14 dias após o teste.
 
 `billing_settings.enforce` liga o bloqueio por plano e por falta de pagamento. **Ligado em produção desde 2026-11-30.**
 Para desligar em emergência: `update public.billing_settings set enforce = false where id;`

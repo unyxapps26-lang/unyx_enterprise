@@ -65,6 +65,11 @@ export function BillingBanner() {
     message = `Último aviso: sem pagamento, a empresa fica somente leitura amanhã.`
   }
 
+  // Teste não convertido: avisa a data de exclusão da empresa.
+  if (ent.delete_at && !ent.trial_active && ent.pending_payment !== "proof_sent") {
+    message = `${ent.read_only ? "Empresa em modo somente leitura. " : ""}O teste grátis terminou: escolha um plano até ${formatDateBR(ent.delete_at)} ou a empresa e os dados serão excluídos.`
+  }
+
   // Equipe só vê o aviso quando algo já está bloqueado; o dono vê todos.
   if (!message || (!isAdmin && !ent.read_only)) return null
   const tone = ent.read_only ? phaseTone.blocked : phaseTone[ent.phase]
