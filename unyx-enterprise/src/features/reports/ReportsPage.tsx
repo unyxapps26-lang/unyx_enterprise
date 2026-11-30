@@ -24,6 +24,8 @@ const SalesReport = lazy(() => import("@/features/reports/tabs/SalesReport"))
 const CashReport = lazy(() => import("@/features/reports/tabs/CashReport"))
 const FiscalReport = lazy(() => import("@/features/reports/tabs/FiscalReport"))
 const StockReport = lazy(() => import("@/features/reports/tabs/StockReport"))
+const CustomersReport = lazy(() => import("@/features/reports/tabs/CustomersReport"))
+const FinanceReport = lazy(() => import("@/features/reports/tabs/FinanceReport"))
 
 type Tab =
   | "pessoas"
@@ -38,7 +40,7 @@ type Tab =
   | "operacao"
 
 // Abas publicadas; as demais entram conforme ficam prontas.
-const READY: Tab[] = ["pessoas", "vendas", "caixa", "fiscal", "estoque"]
+const READY: Tab[] = ["pessoas", "vendas", "caixa", "fiscal", "estoque", "clientes", "financeiro"]
 
 const allTabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
   { key: "pessoas", label: "Frequência", icon: Users },
@@ -153,6 +155,8 @@ export function ReportsPage() {
             {tab === "caixa" ? <CashReport period={period} /> : null}
             {tab === "fiscal" ? <FiscalReport period={period} /> : null}
             {tab === "estoque" ? <StockReport period={period} /> : null}
+            {tab === "clientes" ? <CustomersReport period={period} /> : null}
+            {tab === "financeiro" ? <FinanceReport period={period} /> : null}
           </Suspense>
         )}
       </div>

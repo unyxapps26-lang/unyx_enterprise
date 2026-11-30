@@ -30,6 +30,7 @@ export function ReportTable<Row>({
   footer,
   pageSize = 15,
   rowClassName,
+  toolbar,
 }: {
   title: string
   columns: ReportColumn<Row>[]
@@ -40,6 +41,8 @@ export function ReportTable<Row>({
   footer?: ReactNode
   pageSize?: number
   rowClassName?: (row: Row) => string | undefined
+  /** Controles extras no cabeçalho (ex.: um filtro só desta tabela). */
+  toolbar?: ReactNode
 }) {
   const [showAll, setShowAll] = useState(false)
   const visible = showAll ? rows : rows.slice(0, pageSize)
@@ -59,11 +62,16 @@ export function ReportTable<Row>({
       title={title}
       footer={footer}
       actions={
-        rows.length > 0 ? (
-          <Button type="button" variant="outline" size="sm" onClick={exportCsv}>
-            <Download className="size-3.5" />
-            CSV
-          </Button>
+        toolbar || rows.length > 0 ? (
+          <>
+            {toolbar}
+            {rows.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={exportCsv}>
+                <Download className="size-3.5" />
+                CSV
+              </Button>
+            ) : null}
+          </>
         ) : null
       }
     >
