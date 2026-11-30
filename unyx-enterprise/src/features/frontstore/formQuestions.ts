@@ -144,4 +144,3 @@ export const selfAssessmentTemplate: FormTemplate = {
   ],
 }
 
-export const formTemplates = [frontStoreTemplate, selfAssessmentTemplate]

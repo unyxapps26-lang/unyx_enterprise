@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  formTemplates,
   parseQuestion,
   serializeQuestion,
 } from "./formQuestions"
+import { formTemplates } from "./formTemplates"
 
 describe("formQuestions", () => {
   it("keeps legacy questions untouched", () => {

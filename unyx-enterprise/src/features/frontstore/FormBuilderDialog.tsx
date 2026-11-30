@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { ChevronDown, ClipboardList, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -21,13 +21,13 @@ import {
 } from "@/hooks/useUnyxData"
 import type { OperationalForm } from "@/types/domain"
 import {
-  formTemplates,
   parseQuestion,
   questionKindLabels,
   serializeQuestion,
   type FormTemplate,
   type QuestionKind,
 } from "./formQuestions"
+import { formTemplates } from "./formTemplates"
 import type { formPermissions } from "./formUtils"
 
 type QuestionDraft = {
@@ -251,18 +251,20 @@ export function FormBuilderDialog({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium">Perguntas</span>
               <div className="flex flex-wrap gap-2">
-                {formTemplates.map((template) => (
-                  <Button
-                    key={template.key}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => applyTemplate(template)}
-                  >
-                    <ClipboardList className="size-3.5" />
-                    Modelo: {template.name}
-                  </Button>
-                ))}
+                <Select
+                  aria-label="Usar um modelo pronto"
+                  className="w-60"
+                  value=""
+                  placeholder="Usar um modelo pronto..."
+                  onValueChange={(key) => {
+                    const template = formTemplates.find((item) => item.key === key)
+                    if (template) applyTemplate(template)
+                  }}
+                  options={formTemplates.map((template) => ({
+                    value: template.key,
+                    label: `${template.name} (${template.category})`,
+                  }))}
+                />
                 <Button
                   type="button"
                   variant="outline"
