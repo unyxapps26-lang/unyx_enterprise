@@ -53,6 +53,7 @@ import {
   useUpdateProductVariant,
 } from "@/hooks/useUnyxData"
 import { ProductExtrasPanel } from "@/features/pos/ProductExtrasPanel"
+import { ProductXmlImportDialog } from "@/features/pos/ProductXmlImportDialog"
 import { formatCurrency } from "@/lib/format"
 import { cellToText, getCell, normalizeColumn, parseSpreadsheet } from "@/lib/spreadsheet"
 import { useAppStore } from "@/store/useAppStore"
@@ -1230,6 +1231,7 @@ export function PosProductsPage() {
               branches={allBranches}
               selectedBranchId={selectedBranchId}
             />
+            <ProductXmlImportDialog products={allProducts} branchId={selectedBranchId ?? null} />
             <Button variant="outline" type="button" onClick={openCreateCategory}>
               <Tags className="size-4" />
               Nova categoria
