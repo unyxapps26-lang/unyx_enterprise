@@ -22,6 +22,8 @@ import { PeopleReport } from "@/features/reports/PeopleReport"
 
 const SalesReport = lazy(() => import("@/features/reports/tabs/SalesReport"))
 const CashReport = lazy(() => import("@/features/reports/tabs/CashReport"))
+const FiscalReport = lazy(() => import("@/features/reports/tabs/FiscalReport"))
+const StockReport = lazy(() => import("@/features/reports/tabs/StockReport"))
 
 type Tab =
   | "pessoas"
@@ -36,7 +38,7 @@ type Tab =
   | "operacao"
 
 // Abas publicadas; as demais entram conforme ficam prontas.
-const READY: Tab[] = ["pessoas", "vendas", "caixa"]
+const READY: Tab[] = ["pessoas", "vendas", "caixa", "fiscal", "estoque"]
 
 const allTabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
   { key: "pessoas", label: "Frequência", icon: Users },
@@ -149,6 +151,8 @@ export function ReportsPage() {
           <Suspense fallback={<StateBlock type="loading" title="Abrindo relatório" />}>
             {tab === "vendas" ? <SalesReport period={period} /> : null}
             {tab === "caixa" ? <CashReport period={period} /> : null}
+            {tab === "fiscal" ? <FiscalReport period={period} /> : null}
+            {tab === "estoque" ? <StockReport period={period} /> : null}
           </Suspense>
         )}
       </div>
