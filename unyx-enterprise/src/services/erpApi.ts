@@ -2,6 +2,7 @@
 // Tabelas e funções SQL em supabase/recovered_db_only_objects_2026-11.sql.
 
 import type { CreditSnapshot } from "@/lib/credit"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { supabase } from "@/lib/supabase"
 
 function raise(error: { message: string } | null) {
@@ -807,15 +808,17 @@ export async function listMonthSales(month: string) {
   const next = new Date(`${month.slice(0, 7)}-01T12:00:00`)
   next.setMonth(next.getMonth() + 1)
   const end = `${next.toISOString().slice(0, 7)}-01T00:00:00`
-  const { data, error } = await supabase
-    .from("sales")
-    .select("user_profile_id, total_amount, sold_at")
-    .eq("status", "completed")
-    .gte("sold_at", start)
-    .lt("sold_at", end)
-    .limit(10000)
-  raise(error)
-  return (data ?? []) as SellerSale[]
+  // O servidor devolve no máximo 1000 linhas por vez: busca o mês inteiro em páginas.
+  return fetchAllPages<SellerSale>((from, to) =>
+    supabase
+      .from("sales")
+      .select("id, user_profile_id, total_amount, sold_at")
+      .eq("status", "completed")
+      .gte("sold_at", start)
+      .lt("sold_at", end)
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
 }
 
 // ================================================================ produto: embalagens e custo
