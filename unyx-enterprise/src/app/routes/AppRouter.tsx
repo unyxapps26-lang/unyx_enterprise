@@ -26,6 +26,24 @@ const AllocationPage = lazy(() =>
 const AuditPage = lazy(() =>
   import("@/features/audit/AuditPage").then((m) => ({ default: m.AuditPage }))
 )
+const FinancePage = lazy(() =>
+  import("@/features/finance/FinancePage").then((m) => ({ default: m.FinancePage }))
+)
+const StockPage = lazy(() =>
+  import("@/features/stock/StockPage").then((m) => ({ default: m.StockPage }))
+)
+const PurchasesPage = lazy(() =>
+  import("@/features/purchases/PurchasesPage").then((m) => ({ default: m.PurchasesPage }))
+)
+const CommercialPage = lazy(() =>
+  import("@/features/commercial/CommercialPage").then((m) => ({ default: m.CommercialPage }))
+)
+const BillingPage = lazy(() =>
+  import("@/features/billing/BillingPage").then((m) => ({ default: m.BillingPage }))
+)
+const PlatformAdminPage = lazy(() =>
+  import("@/features/platform/PlatformAdminPage").then((m) => ({ default: m.PlatformAdminPage }))
+)
 const BranchesPage = lazy(() =>
   import("@/features/branches/BranchesPage").then((m) => ({ default: m.BranchesPage }))
 )
@@ -231,6 +249,15 @@ export function AppRouter() {
               <Route path="deliveries" element={<DeliveriesPage />} />
             </Route>
 
+            <Route element={<RequirePermission perm="pos_sales" />}>
+              <Route path="finance" element={<FinancePage />} />
+              <Route path="commercial" element={<CommercialPage />} />
+            </Route>
+            <Route element={<RequirePermission perm="pos_products" />}>
+              <Route path="stock" element={<StockPage />} />
+              <Route path="purchases" element={<PurchasesPage />} />
+            </Route>
+
             <Route element={<RequirePermission perm="reports" />}>
               <Route path="reports" element={<ReportsPage />} />
             </Route>
@@ -250,6 +277,10 @@ export function AppRouter() {
             <Route element={<RequirePermission perm="ai" />}>
               <Route path="ai" element={<AiPage />} />
             </Route>
+
+            {/* As proprias telas checam o acesso (dono/admin e equipe Unyx). */}
+            <Route path="billing" element={<BillingPage />} />
+            <Route path="platform" element={<PlatformAdminPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/login" replace />} />

@@ -2,14 +2,18 @@ import {
   BadgePercent,
   BarChart2,
   BellRing,
+  Boxes,
   Building2,
   CalendarDays,
   ClipboardList,
   Coins,
+  CreditCard,
   Contact,
   FileText,
   GraduationCap,
   Home,
+  HandCoins,
+  Handshake,
   Image as ImageIcon,
   KeyRound,
   LayoutDashboard,
@@ -19,6 +23,8 @@ import {
   Package,
   ReceiptText,
   Settings,
+  ShieldCheck,
+  ShoppingBag,
   ShoppingCart,
   Sparkles,
   StickyNote,
@@ -30,12 +36,33 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { PermissionKey } from "@/lib/permissions"
+import { canAccessUser, type PermissionKey } from "@/lib/permissions"
 import type { UserRole } from "@/types/domain"
+
+export interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  perm: PermissionKey | null
+  /** Restringe a estes papeis (alem de perm). */
+  roles?: UserRole[]
+  /** Visivel so para a equipe Unyx (platform_admins). */
+  platformOnly?: boolean
+}
+
+export function isNavItemVisible(
+  item: NavItem,
+  profile: { role: UserRole; custom_permissions: string[] | null },
+  isPlatformAdmin: boolean
+) {
+  if (item.platformOnly) return isPlatformAdmin
+  if (item.roles && !item.roles.includes(profile.role)) return false
+  return !item.perm || canAccessUser(profile, item.perm)
+}
 
 export const navGroups: Array<{
   label: string
-  items: Array<{ to: string; label: string; icon: LucideIcon; perm: PermissionKey | null }>
+  items: NavItem[]
 }> = [
   {
     label: "Unyx Ops",
@@ -59,6 +86,7 @@ export const navGroups: Array<{
       { to: "/app/users",     label: "Usuarios",      icon: UserCog,   perm: "users" as PermissionKey },
       { to: "/app/staff",     label: "Fiscais",       icon: KeyRound,  perm: "users" as PermissionKey },
       { to: "/app/settings",  label: "Configuracoes", icon: Settings,  perm: "settings" as PermissionKey },
+      { to: "/app/billing",   label: "Plano e cobrança", icon: CreditCard, perm: null, roles: ["owner", "admin"] },
     ],
   },
   {
@@ -77,6 +105,15 @@ export const navGroups: Array<{
     ],
   },
   {
+    label: "Unyx ERP",
+    items: [
+      { to: "/app/finance",    label: "Financeiro", icon: HandCoins,   perm: "pos_sales" as PermissionKey },
+      { to: "/app/stock",      label: "Estoque",    icon: Boxes,       perm: "pos_products" as PermissionKey },
+      { to: "/app/purchases",  label: "Compras",    icon: ShoppingBag, perm: "pos_products" as PermissionKey },
+      { to: "/app/commercial", label: "Comercial",  icon: Handshake,   perm: "pos_sales" as PermissionKey },
+    ],
+  },
+  {
     label: "Unyx Insight",
     items: [
       { to: "/app/reports", label: "Relatorios", icon: BarChart2,     perm: "reports" as PermissionKey },
@@ -90,6 +127,12 @@ export const navGroups: Array<{
       { to: "/app/game",    label: "Game",    icon: Trophy,            perm: "game" as PermissionKey },
       { to: "/app/academy", label: "Academy", icon: GraduationCap,     perm: "academy" as PermissionKey },
       { to: "/app/ai",      label: "AI",      icon: Sparkles,          perm: "ai" as PermissionKey },
+    ],
+  },
+  {
+    label: "Plataforma",
+    items: [
+      { to: "/app/platform", label: "Admin da plataforma", icon: ShieldCheck, perm: null, platformOnly: true },
     ],
   },
 ]
@@ -109,6 +152,12 @@ export const navItemDescriptions: Record<string, string> = {
   "/app/users": "Acessos, convites, papeis e permissoes.",
   "/app/staff": "Fiscais com acesso por codigo e senha e telas liberadas.",
   "/app/settings": "Regras operacionais e parametros da empresa.",
+  "/app/finance": "Contas a receber e a pagar, lançamentos e conciliação bancária.",
+  "/app/stock": "Saldos por depósito, movimentações, lotes, validade e inventário.",
+  "/app/purchases": "Pedidos de compra, solicitações, cotações e fornecedores.",
+  "/app/commercial": "Orçamentos, tabelas de preço, devoluções, metas e comissões.",
+  "/app/billing": "Plano, pagamento por PIX, limites e histórico.",
+  "/app/platform": "Conferência de pagamentos, empresas, preços e PIX.",
   "/app/pos/sell": "Venda rapida, carrinho e finalizacao.",
   "/app/pos/cash": "Abertura, fechamento e movimentos de caixa.",
   "/app/pos/products": "Catalogo, precos e disponibilidade.",

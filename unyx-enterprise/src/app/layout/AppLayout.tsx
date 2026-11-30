@@ -24,11 +24,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { navGroups, navItemDescriptions, roleLabel } from "@/app/layout/navConfig"
+import { isNavItemVisible, navGroups, navItemDescriptions, roleLabel } from "@/app/layout/navConfig"
 import { recordRecentModule } from "@/features/home/recentModules"
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage"
 import { useOperationalStatuses } from "@/hooks/useUnyxData"
 import { clearAccessMode, getAccessMode, type AccessMode } from "@/lib/accessMode"
+import { useIsPlatformAdmin } from "@/hooks/useBilling"
 import { canAccessUser } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 
@@ -85,6 +86,7 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const isPlatformAdmin = Boolean(useIsPlatformAdmin().data)
 
   const profileId = profile?.id
   useEffect(() => {
@@ -157,7 +159,7 @@ export function AppLayout() {
           <nav className="hidden flex-1 items-center gap-0.5 lg:flex">
             {visibleNavGroups.map((group) => {
               const visibleItems = group.items.filter((item) =>
-                (!item.perm || canAccessUser(profile, item.perm))
+                isNavItemVisible(item, profile, isPlatformAdmin)
               )
               if (visibleItems.length === 0) return null
 
@@ -352,7 +354,7 @@ export function AppLayout() {
             <nav className="space-y-4 px-3 py-2">
               {visibleNavGroups.map((group) => {
                 const visibleItems = group.items.filter((item) =>
-                  (!item.perm || canAccessUser(profile, item.perm))
+                  isNavItemVisible(item, profile, isPlatformAdmin)
                 )
                 if (visibleItems.length === 0) return null
                 return (

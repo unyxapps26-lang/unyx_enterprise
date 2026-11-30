@@ -82,9 +82,10 @@ as $$
       updated_at = now()
 $$;
 
+-- O Supabase concede acesso a anon/authenticated direto; "from public" sozinho nao remove.
 revoke all on function public.set_operational_status_internal(
   uuid, uuid, uuid, uuid, public.operational_status_type, integer, integer, text
-) from public;
+) from public, anon, authenticated;
 
 -- ─────────────────────────────────────────────
 -- 3. Conferência automática conforme a escala
@@ -404,7 +405,7 @@ begin
 end;
 $$;
 
-revoke all on function public.reconcile_schedules_by_scale(uuid, date, integer, text) from public;
+revoke all on function public.reconcile_schedules_by_scale(uuid, date, integer, text) from public, anon;
 grant execute on function public.reconcile_schedules_by_scale(uuid, date, integer, text) to authenticated;
 
 -- ─────────────────────────────────────────────
@@ -659,7 +660,7 @@ begin
 end;
 $$;
 
-revoke all on function public.correct_schedule_attendance(uuid, text, text, text, text, text, text) from public;
+revoke all on function public.correct_schedule_attendance(uuid, text, text, text, text, text, text) from public, anon;
 grant execute on function public.correct_schedule_attendance(uuid, text, text, text, text, text, text) to authenticated;
 
 notify pgrst, 'reload schema';
