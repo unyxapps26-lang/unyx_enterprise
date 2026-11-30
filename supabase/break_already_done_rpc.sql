@@ -174,5 +174,5 @@ begin
 end;
 $$;
 
-revoke all on function public.record_break_already_done(uuid, uuid, uuid, text) from public;
+revoke all on function public.record_break_already_done(uuid, uuid, uuid, text) from public, anon;
 grant execute on function public.record_break_already_done(uuid, uuid, uuid, text) to authenticated;
