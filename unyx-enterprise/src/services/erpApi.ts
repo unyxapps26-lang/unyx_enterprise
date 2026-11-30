@@ -457,10 +457,16 @@ export async function listSuppliers() {
   return (data ?? []) as Supplier[]
 }
 
+/** Salva o fornecedor e devolve o id (útil para selecioná-lo logo após criar). */
 export async function saveSupplier(input: Omit<Supplier, "id" | "created_at"> & { id?: string }) {
   const { id, ...values } = input
-  if (id) await updateRow("suppliers", id, values)
-  else await insertRows("suppliers", values)
+  if (id) {
+    await updateRow("suppliers", id, values)
+    return id
+  }
+  const { data, error } = await supabase.from("suppliers").insert(values).select("id").single()
+  raise(error)
+  return (data as { id: string }).id
 }
 
 export const deleteSupplier = (id: string) => deleteRow("suppliers", id)

@@ -15,6 +15,8 @@ import {
   Warehouse as WarehouseIcon,
 } from "lucide-react"
 
+import { toast } from "sonner"
+
 import { PageHeader } from "@/components/shared/PageHeader"
 import { StateBlock } from "@/components/shared/StateBlock"
 import { Badge } from "@/components/ui/badge"
@@ -260,9 +262,11 @@ function MovementsTab({ products, warehouses }: { products: Product[]; warehouse
             <Button
               type="button"
               variant="outline"
-              disabled={warehouses.length < 2}
-              title={warehouses.length < 2 ? "Cadastre ao menos dois depósitos" : undefined}
               onClick={() => {
+                if (warehouses.filter((w) => w.active).length < 2) {
+                  toast.info("Para transferir, cadastre ao menos dois depósitos ativos na aba Depósitos.")
+                  return
+                }
                 setTr({ productId: "", fromId: warehouses[0]?.id ?? "", toId: warehouses[1]?.id ?? "", quantity: "", reason: "" })
                 setTrError(null)
                 setTransferOpen(true)

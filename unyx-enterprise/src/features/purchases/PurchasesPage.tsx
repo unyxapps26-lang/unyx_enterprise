@@ -40,6 +40,7 @@ import {
   useWarehouses,
 } from "@/hooks/useErp"
 import { useProducts } from "@/hooks/useUnyxData"
+import { Link } from "react-router-dom"
 import { formatDateBR } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PurchaseOrder, PurchaseOrderStatus, PurchaseRequest, Supplier } from "@/services/erpApi"
@@ -53,6 +54,7 @@ import {
   Field,
   FormError,
   MetricGrid,
+  Notice,
   rowClass,
   SectionCard,
   textareaClass,
@@ -87,6 +89,95 @@ function productItems(products: Product[]) {
 }
 
 type DraftItem = { key: number; productId: string; quantity: string; unitCost: string }
+
+/** Seletor de fornecedor com cadastro rápido ("Novo") sem sair da tela. */
+function SupplierPicker({
+  suppliers,
+  value,
+  onChange,
+}: {
+  suppliers: Supplier[]
+  value: string
+  onChange: (id: string) => void
+}) {
+  const save = useSaveSupplier()
+  const [creating, setCreating] = useState(suppliers.length === 0)
+  const [name, setName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [error, setError] = useState<string | null>(null)
+
+  async function create() {
+    setError(null)
+    if (!name.trim()) return setError("Informe o nome do fornecedor.")
+    try {
+      const id = await save.mutateAsync({
+        name: name.trim(),
+        document: null,
+        contact_name: null,
+        phone: phone.trim() || null,
+        email: null,
+        notes: null,
+        active: true,
+      })
+      onChange(id)
+      setName("")
+      setPhone("")
+      setCreating(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível cadastrar.")
+    }
+  }
+
+  if (creating) {
+    return (
+      <div className="space-y-2 rounded-lg border p-2">
+        <div className="text-xs text-muted-foreground">
+          {suppliers.length === 0 ? "Nenhum fornecedor ainda. Cadastre o primeiro:" : "Novo fornecedor:"}
+        </div>
+        <Input
+          placeholder="Nome do fornecedor"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              void create()
+            }
+          }}
+        />
+        <Input placeholder="Telefone (opcional)" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <FormError message={error} />
+        <div className="flex justify-end gap-2">
+          {suppliers.length > 0 ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setCreating(false)}>
+              Cancelar
+            </Button>
+          ) : null}
+          <Button type="button" size="sm" disabled={save.isPending} onClick={() => void create()}>
+            <Plus className="size-3.5" />
+            Cadastrar e usar
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex gap-2">
+      <Select
+        className="flex-1"
+        value={value}
+        onValueChange={onChange}
+        placeholder="Escolha"
+        options={suppliers.filter((s) => s.active).map((s) => ({ value: s.id, label: s.name }))}
+      />
+      <Button type="button" variant="outline" onClick={() => setCreating(true)}>
+        <Plus className="size-4" />
+        Novo
+      </Button>
+    </div>
+  )
+}
 
 // ================================================================ pedidos
 
@@ -267,7 +358,7 @@ function OrdersTab({ products, suppliers }: { products: Product[]; suppliers: Su
                 Pedir solicitações ({openRequests.filter((r) => r.product_id).length})
               </Button>
             ) : null}
-            <Button type="button" disabled={suppliers.length === 0} title={suppliers.length === 0 ? "Cadastre um fornecedor" : undefined} onClick={() => openCreate()}>
+            <Button type="button" onClick={() => openCreate()}>
               <Plus className="size-4" />
               Novo pedido
             </Button>
@@ -353,13 +444,22 @@ function OrdersTab({ products, suppliers }: { products: Product[]; suppliers: Su
           <form className="space-y-4" onSubmit={(e) => void submitCreate(e)}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Fornecedor *">
-                <Select value={supplierId} onValueChange={setSupplierId} placeholder="Escolha" options={suppliers.filter((s) => s.active).map((s) => ({ value: s.id, label: s.name }))} />
+                <SupplierPicker suppliers={suppliers} value={supplierId} onChange={setSupplierId} />
               </Field>
               <Field label="Previsão de entrega">
                 <Input type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
               </Field>
             </div>
 
+            {products.length === 0 ? (
+              <Notice>
+                Nenhum produto cadastrado. Cadastre os produtos em{" "}
+                <Link to="/app/pos/products" className="font-semibold underline underline-offset-2">
+                  Produtos
+                </Link>{" "}
+                para montar o pedido.
+              </Notice>
+            ) : null}
             <div className="space-y-2">
               <div className="text-sm font-medium">Itens</div>
               {items.map((item) => {
@@ -637,7 +737,7 @@ function QuotesTab({ products, suppliers }: { products: Product[]; suppliers: Su
             <EntityPicker items={productItems(products)} value={form.productId} onChange={(id) => setForm((f) => ({ ...f, productId: id }))} />
           </Field>
           <Field label="Fornecedor *">
-            <Select value={form.supplierId} onValueChange={(v) => setForm((f) => ({ ...f, supplierId: v }))} placeholder="Escolha" options={suppliers.filter((s) => s.active).map((s) => ({ value: s.id, label: s.name }))} />
+            <SupplierPicker suppliers={suppliers} value={form.supplierId} onChange={(v) => setForm((f) => ({ ...f, supplierId: v }))} />
           </Field>
           <Field label="Custo (R$) *">
             <Input inputMode="decimal" value={form.unitCost} onChange={(e) => setForm((f) => ({ ...f, unitCost: e.target.value }))} />
