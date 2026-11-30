@@ -1998,14 +1998,15 @@ export function useAllAuditLogs() {
   })
 }
 
-export function useReportEvents() {
+export function useReportEvents(range?: { from: string; to: string }) {
   const { profile } = useAuth()
   const selectedBranchId = useAppStore((state) => state.selectedBranchId)
 
   return useQuery({
-    queryKey: ["report-events", profile?.organization_id, selectedBranchId],
-    queryFn: () => listReportEvents(selectedBranchId, profile!.organization_id),
+    queryKey: ["report-events", profile?.organization_id, selectedBranchId, range?.from, range?.to],
+    queryFn: () => listReportEvents(selectedBranchId, profile!.organization_id, range),
     enabled: Boolean(profile),
+    placeholderData: (previous) => previous,
   })
 }
 

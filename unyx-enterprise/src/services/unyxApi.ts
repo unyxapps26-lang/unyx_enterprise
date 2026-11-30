@@ -1487,20 +1487,22 @@ export async function listSchedulesRange(
   branchId?: string | null,
   organizationId?: string | null
 ) {
-  let query = supabase
-    .from("schedules")
-    .select("*, branches(name), employees(*, sectors(name))")
-    .gte("work_date", dateFrom)
-    .lte("work_date", dateTo)
-    .order("work_date", { ascending: true })
-    .order("start_time", { nullsFirst: false })
+  const build = () => {
+    let query = supabase
+      .from("schedules")
+      .select("*, branches(name), employees(*, sectors(name))")
+      .gte("work_date", dateFrom)
+      .lte("work_date", dateTo)
+      .order("work_date", { ascending: true })
+      .order("start_time", { nullsFirst: false })
+      .order("id", { ascending: true })
 
-  if (organizationId) query = query.eq("organization_id", organizationId)
-  if (branchId) query = query.eq("branch_id", branchId)
+    if (organizationId) query = query.eq("organization_id", organizationId)
+    if (branchId) query = query.eq("branch_id", branchId)
+    return query
+  }
 
-  const { data, error } = await query
-  raise(error)
-  return (data ?? []) as ScheduleWithRelations[]
+  return fetchAllPages<ScheduleWithRelations>((from, to) => build().range(from, to))
 }
 
 export async function createSchedule(
@@ -4064,20 +4066,50 @@ export async function listAllAuditLogs(
 
 export async function listReportEvents(
   branchId?: string | null,
-  organizationId?: string | null
+  organizationId?: string | null,
+  range?: { from: string; to: string }
 ) {
-  let query = supabase
-    .from("attendance_events")
-    .select("*, employees(name, sectors(name)), branches(name)")
-    .order("event_time", { ascending: false })
-    .limit(1000)
+  const build = () => {
+    let query = supabase
+      .from("attendance_events")
+      .select("*, employees(name, sectors(name)), branches(name)")
+      .order("event_time", { ascending: false })
+      .order("id", { ascending: true })
 
-  if (organizationId) query = query.eq("organization_id", organizationId)
-  if (branchId) query = query.eq("branch_id", branchId)
+    if (organizationId) query = query.eq("organization_id", organizationId)
+    if (branchId) query = query.eq("branch_id", branchId)
+    if (range) {
+      // Datas locais (AAAA-MM-DD): o dia inteiro no fuso de quem consulta.
+      query = query
+        .gte("event_time", new Date(`${range.from}T00:00:00`).toISOString())
+        .lte("event_time", new Date(`${range.to}T23:59:59.999`).toISOString())
+    }
+    return query
+  }
 
-  const { data, error } = await query
-  raise(error)
-  return (data ?? []) as AttendanceEvent[]
+  // Sem período, mantém o recorte dos 1000 eventos mais recentes (IA e ranking).
+  if (!range) {
+    const { data, error } = await build().limit(1000)
+    raise(error)
+    return (data ?? []) as AttendanceEvent[]
+  }
+
+  return fetchAllPages<AttendanceEvent>((from, to) => build().range(from, to))
+}
+
+// O servidor devolve no máximo 1000 linhas por consulta: busca página a página até acabar.
+const PAGE_SIZE = 1000
+async function fetchAllPages<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>
+) {
+  const rows: T[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1)
+    raise(error as Parameters<typeof raise>[0])
+    const chunk = (data ?? []) as T[]
+    rows.push(...chunk)
+    if (chunk.length < PAGE_SIZE) return rows
+  }
 }
 
 export async function listModules() {

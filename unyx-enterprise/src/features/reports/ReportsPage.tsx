@@ -52,15 +52,23 @@ function eventDay(eventTime: string) {
 }
 
 export function ReportsPage() {
-  const events = useReportEvents()
+  const [startDate, setStartDate] = useState(() => getRelativeISODate(-30))
+  const [endDate, setEndDate] = useState(() => getRelativeISODate(0))
+  // Busca o período escolhido e o anterior de mesmo tamanho (usado no comparativo).
+  const fetchRange = useMemo(() => {
+    const start = new Date(`${startDate}T12:00:00`)
+    const end = new Date(`${endDate}T12:00:00`)
+    const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1)
+    start.setDate(start.getDate() - days)
+    return { from: localDateKey(start), to: endDate }
+  }, [startDate, endDate])
+  const events = useReportEvents(startDate && endDate ? fetchRange : undefined)
   const selectedBranchId = useAppStore((state) => state.selectedBranchId)
   const branches = useBranches()
   const reconcile = useReconcileSchedulesByScale()
   const today = localDateKey()
   const todaySchedules = useSchedules(today)
   const [nowMs, setNowMs] = useState(() => Date.now())
-  const [startDate, setStartDate] = useState(() => getRelativeISODate(-30))
-  const [endDate, setEndDate] = useState(() => getRelativeISODate(0))
   const [employeeFilter, setEmployeeFilter] = useState("")
   const [branchFilter, setBranchFilter] = useState("")
   const [sectorFilter, setSectorFilter] = useState("")
