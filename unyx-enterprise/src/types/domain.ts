@@ -570,7 +570,7 @@ export interface OperationalFormResponse {
   notes: string | null
   submitted_at: string
   created_at: string
-  operational_forms?: Pick<OperationalForm, "title" | "category"> | null
+  operational_forms?: Pick<OperationalForm, "title" | "category" | "questions" | "active"> | null
   branches?: Pick<Branch, "name"> | null
   user_profiles?: Pick<UserProfile, "name"> | null
 }

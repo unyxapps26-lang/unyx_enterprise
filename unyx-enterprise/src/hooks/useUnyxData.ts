@@ -47,7 +47,6 @@ import {
   deleteEmployees,
   deleteDeliveryOrder,
   deleteChecklistProcedure,
-  deleteOperationalForm,
   deleteOperationalNote,
   cancelFiscalDocument,
   cancelEmployeeBreak,
@@ -1052,7 +1051,7 @@ export function useCreateOperationalForm() {
       await queryClient.invalidateQueries({ queryKey: ["operational-forms"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs-all"] })
-      toast.success("Formulario criado.")
+      toast.success("Formulário criado.")
     },
     onError: (error) => { toast.error(error.message) },
   })
@@ -1066,29 +1065,14 @@ export function useUpdateOperationalForm() {
     mutationFn: (input: {
       formId: string
       values: Partial<OperationalFormInput & { active: boolean }>
-    }) => updateOperationalForm(profile, input.formId, input.values),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["operational-forms"] })
-      await queryClient.invalidateQueries({ queryKey: ["audit-logs"] })
-      await queryClient.invalidateQueries({ queryKey: ["audit-logs-all"] })
-      toast.success("Formulario atualizado.")
-    },
-    onError: (error) => { toast.error(error.message) },
-  })
-}
-
-export function useDeleteOperationalForm() {
-  const queryClient = useQueryClient()
-  const profile = useRequiredProfile()
-
-  return useMutation({
-    mutationFn: (formId: string) => deleteOperationalForm(profile, formId),
-    onSuccess: async () => {
+      renamedQuestions?: Record<string, string>
+    }) => updateOperationalForm(profile, input.formId, input.values, input.renamedQuestions),
+    onSuccess: async (_data, input) => {
       await queryClient.invalidateQueries({ queryKey: ["operational-forms"] })
       await queryClient.invalidateQueries({ queryKey: ["operational-form-responses"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs-all"] })
-      toast.success("Formulario excluido.")
+      toast.success(input.values.active === false ? "Formulário desativado." : "Formulário atualizado.")
     },
     onError: (error) => { toast.error(error.message) },
   })
@@ -1105,7 +1089,7 @@ export function useSubmitOperationalFormResponse() {
       await queryClient.invalidateQueries({ queryKey: ["operational-form-responses"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs-all"] })
-      toast.success("Formulario enviado.")
+      toast.success("Formulário enviado.")
     },
     onError: (error) => { toast.error(error.message) },
   })

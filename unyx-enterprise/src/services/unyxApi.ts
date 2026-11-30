@@ -3061,7 +3061,7 @@ const operationalFormSelect =
   "*, branches(name), sectors(name), user_profiles!created_by(name)"
 
 const operationalFormResponseSelect =
-  "*, operational_forms(title, category), branches(name), user_profiles!user_id(name)"
+  "*, operational_forms(title, category, questions, active), branches(name), user_profiles!user_id(name)"
 
 async function validateOptionalScope(
   profile: UserProfile,
@@ -3266,21 +3266,27 @@ export async function listOperationalForms(
   branchId?: string | null,
   organizationId?: string | null
 ) {
-  let query = supabase
-    .from("operational_forms")
-    .select(operationalFormSelect)
-    .eq("active", true)
-    .order("created_at", { ascending: false })
-    .limit(120)
+  const build = () => {
+    let query = supabase
+      .from("operational_forms")
+      .select(operationalFormSelect)
+      .eq("active", true)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
 
-  if (organizationId) query = query.eq("organization_id", organizationId)
-  if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
+    if (organizationId) query = query.eq("organization_id", organizationId)
+    if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
+    return query
+  }
 
-  const { data, error } = await query
-  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
-  raise(error)
-
-  return (data ?? []) as OperationalForm[]
+  try {
+    return await fetchAllPages<OperationalForm>((from, to) => build().range(from, to))
+  } catch (error) {
+    if (isMissingFrontStoreFeature(error as { code?: string; message: string })) {
+      throw new Error(frontStoreFeatureMessage(), { cause: error })
+    }
+    throw error
+  }
 }
 
 export async function createOperationalForm(
@@ -3289,7 +3295,7 @@ export async function createOperationalForm(
 ) {
   const title = input.title.trim()
   const questions = normalizeOperationalQuestions(input.questions)
-  if (!title) throw new Error("Informe o titulo do formulario.")
+  if (!title) throw new Error("Informe o título do formulário.")
   if (questions.length === 0) throw new Error("Adicione pelo menos uma pergunta.")
 
   await validateOptionalScope(profile, input.branch_id, input.sector_id)
@@ -3327,7 +3333,9 @@ export async function createOperationalForm(
 export async function updateOperationalForm(
   profile: UserProfile,
   formId: string,
-  input: Partial<OperationalFormInput & { active: boolean }>
+  input: Partial<OperationalFormInput & { active: boolean }>,
+  /** Perguntas renomeadas (rótulo antigo -> novo): as respostas antigas acompanham. */
+  renamedQuestions?: Record<string, string>
 ) {
   const { data: previous, error: previousError } = await supabase
     .from("operational_forms")
@@ -3338,7 +3346,7 @@ export async function updateOperationalForm(
 
   if (isMissingFrontStoreFeature(previousError)) throw new Error(frontStoreFeatureMessage())
   raise(previousError)
-  if (!previous) throw new Error("Formulario nao encontrado.")
+  if (!previous) throw new Error("Formulário não encontrado.")
 
   const branchId = input.branch_id === undefined ? previous.branch_id : input.branch_id
   const sectorId = input.sector_id === undefined ? previous.sector_id : input.sector_id
@@ -3365,7 +3373,7 @@ export async function updateOperationalForm(
     active: input.active ?? previous.active,
   }
 
-  if (!payload.title) throw new Error("Informe o titulo do formulario.")
+  if (!payload.title) throw new Error("Informe o título do formulário.")
   if ((payload.questions ?? []).length === 0) {
     throw new Error("Adicione pelo menos uma pergunta.")
   }
@@ -3383,65 +3391,54 @@ export async function updateOperationalForm(
 
   await createAuditLog(profile, {
     branch_id: data.branch_id,
-    action: "operational_form_updated",
+    action: payload.active ? "operational_form_updated" : "operational_form_deactivated",
     entity_type: "operational_forms",
     entity_id: formId,
     old_value: previous,
     new_value: data,
   })
 
+  if (renamedQuestions && Object.keys(renamedQuestions).length > 0) {
+    const { error: renameError } = await supabase.rpc("rename_operational_form_answers", {
+      p_form_id: formId,
+      p_renames: renamedQuestions,
+    })
+    if (renameError) {
+      throw new Error(
+        `Formulário salvo, mas as respostas antigas não acompanharam a pergunta renomeada: ${renameError.message}`
+      )
+    }
+  }
+
   return data as OperationalForm
-}
-
-export async function deleteOperationalForm(profile: UserProfile, formId: string) {
-  const { data: previous, error: previousError } = await supabase
-    .from("operational_forms")
-    .select("*")
-    .eq("id", formId)
-    .eq("organization_id", profile.organization_id)
-    .maybeSingle()
-
-  if (isMissingFrontStoreFeature(previousError)) throw new Error(frontStoreFeatureMessage())
-  raise(previousError)
-  if (!previous) throw new Error("Formulario nao encontrado.")
-
-  const { error } = await supabase
-    .from("operational_forms")
-    .delete()
-    .eq("id", formId)
-    .eq("organization_id", profile.organization_id)
-
-  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
-  raise(error)
-
-  await createAuditLog(profile, {
-    branch_id: previous.branch_id,
-    action: "operational_form_deleted",
-    entity_type: "operational_forms",
-    entity_id: formId,
-    old_value: previous,
-    new_value: null,
-  })
 }
 
 export async function listOperationalFormResponses(
   branchId?: string | null,
   organizationId?: string | null
 ) {
-  let query = supabase
-    .from("operational_form_responses")
-    .select(operationalFormResponseSelect)
-    .order("submitted_at", { ascending: false })
-    .limit(120)
+  // Totais, resumo por colaborador e "respostas hoje" precisam de todas as respostas,
+  // não só da primeira página que o servidor devolve.
+  const build = () => {
+    let query = supabase
+      .from("operational_form_responses")
+      .select(operationalFormResponseSelect)
+      .order("submitted_at", { ascending: false })
+      .order("id", { ascending: true })
 
-  if (organizationId) query = query.eq("organization_id", organizationId)
-  if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
+    if (organizationId) query = query.eq("organization_id", organizationId)
+    if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
+    return query
+  }
 
-  const { data, error } = await query
-  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
-  raise(error)
-
-  return (data ?? []) as OperationalFormResponse[]
+  try {
+    return await fetchAllPages<OperationalFormResponse>((from, to) => build().range(from, to))
+  } catch (error) {
+    if (isMissingFrontStoreFeature(error as { code?: string; message: string })) {
+      throw new Error(frontStoreFeatureMessage(), { cause: error })
+    }
+    throw error
+  }
 }
 
 export async function submitOperationalFormResponse(
@@ -3458,7 +3455,7 @@ export async function submitOperationalFormResponse(
 
   if (isMissingFrontStoreFeature(formError)) throw new Error(frontStoreFeatureMessage())
   raise(formError)
-  if (!form) throw new Error("Formulario nao encontrado ou inativo.")
+  if (!form) throw new Error("Formulário não encontrado ou inativo.")
 
   // As respostas usam o rotulo da pergunta como chave (o sufixo "::tipo" fica de fora).
   const questions = normalizeOperationalQuestions(form.questions ?? []).map(parseQuestion)

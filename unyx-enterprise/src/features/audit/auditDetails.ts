@@ -164,6 +164,7 @@ export const actionLabels: Record<string, string> = {
   operational_form_created: "Formulário criado",
   operational_form_updated: "Formulário atualizado",
   operational_form_deleted: "Formulário excluído",
+  operational_form_deactivated: "Formulário desativado",
   operational_form_submitted: "Formulário respondido",
   // Configurações e plano
   update_settings: "Atualização de configurações",

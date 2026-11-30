@@ -66,6 +66,15 @@ Arquivo: `src/components/shared/ErrorBoundary.tsx`
 10. Resumo por colaborador na aba Respostas (pontualidade, conformidade, nota
     media). Codigo: `src/features/frontstore/formSummary.ts`.
 11. Resposta: escolhas e notas como botoes; campos opcionais marcados.
+    - Validacao e mascara usam o mesmo `fieldKind()` (`formUtils.ts`); deteccao do tipo
+      "Automatico" casa pelo comeco da palavra ("hora" nao casa "melhorar").
+    - Respostas em andamento ficam por formulario (`useFormResponseDrafts`): buscar,
+      filtrar ou paginar nao apaga nada. Rascunho salvo por usuario no navegador.
+    - Excluir = desativar (`active = false`): respostas antigas continuam visiveis.
+      Renomear pergunta leva as respostas antigas junto (RPC
+      `rename_operational_form_answers`, `supabase/operational_forms_history.sql`).
+    - Botoes de criar/editar/desativar so aparecem para quem a policy deixa gravar
+      (`formPermissions`): admin em tudo; gerente/supervisor so na propria filial.
 
 ## Ambiente
 
