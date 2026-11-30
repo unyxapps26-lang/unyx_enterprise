@@ -6,6 +6,8 @@ import type {
   CashMovement,
   CashSession,
   ChecklistRun,
+  CommsPost,
+  CommsPostRead,
   Customer,
   DeliveryOrder,
   FiscalDocument,
@@ -19,6 +21,9 @@ import type {
   Sale,
   SaleItem,
   SalePayment,
+  TrainingItem,
+  TrainingProgress,
+  UserProfile,
 } from "@/types/domain"
 import type {
   FinanceEntry,
@@ -332,4 +337,94 @@ export function listReportSaleReturns(scope: ReportScope) {
     "created_at",
     scope
   )
+}
+
+// ---------------------------------------------------------------- equipe (treinamentos e comunicados)
+
+/** true quando supabase/team_reports_access.sql já foi aplicado no banco. */
+export async function teamReportsEnabled() {
+  const { data, error } = await supabase.rpc("team_reports_access_enabled")
+  if (error) return false
+  return data === true
+}
+
+export type ReportUser = Pick<UserProfile, "id" | "name" | "role" | "branch_id" | "active">
+
+/** Usuários ativos da empresa (da filial, se escolhida). */
+export function listReportUsers(scope: Pick<ReportScope, "organizationId" | "branchId">) {
+  return fetchAllPages<ReportUser>((from, to) => {
+    let query = supabase
+      .from("user_profiles")
+      .select("id, name, role, branch_id, active")
+      .eq("organization_id", scope.organizationId)
+      .eq("active", true)
+    if (scope.branchId) query = query.eq("branch_id", scope.branchId)
+    return query.order("id", { ascending: true }).range(from, to)
+  })
+}
+
+export function listReportTrainingItems(scope: Pick<ReportScope, "organizationId">) {
+  return optional(() =>
+    fetchAllPages<TrainingItem>((from, to) =>
+      supabase
+        .from("training_items")
+        .select("*")
+        .eq("organization_id", scope.organizationId)
+        .eq("active", true)
+        .order("id", { ascending: true })
+        .range(from, to)
+    )
+  )
+}
+
+/** Progresso visível para quem consulta (a regra do banco limita à empresa ou à filial). */
+export function listReportTrainingProgress() {
+  return optional(() =>
+    fetchAllPages<TrainingProgress>((from, to) =>
+      supabase
+        .from("training_progress")
+        .select("*")
+        .order("training_id", { ascending: true })
+        .order("user_id", { ascending: true })
+        .range(from, to)
+    )
+  )
+}
+
+/** Comunicados publicados no período. Sem filial = vale para todas as filiais. */
+export function listReportCommsPosts(scope: ReportScope) {
+  const { start, end } = scopeBounds(scope)
+  return optional(() =>
+    fetchAllPages<CommsPost>((from, to) => {
+      let query = supabase
+        .from("comms_posts")
+        .select("*, user_profiles!author_id(name), branches(name), sectors(name)")
+        .eq("organization_id", scope.organizationId)
+        .gte("created_at", start)
+        .lte("created_at", end)
+      if (scope.branchId) query = query.or(`branch_id.is.null,branch_id.eq.${scope.branchId}`)
+      return query.order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to)
+    })
+  )
+}
+
+export async function listReportCommsReads(postIds: string[]) {
+  const rows: CommsPostRead[] = []
+  // Lotes pequenos para a lista de ids caber na URL.
+  for (let index = 0; index < postIds.length; index += 100) {
+    const chunk = postIds.slice(index, index + 100)
+    const part = await optional(() =>
+      fetchAllPages<CommsPostRead>((from, to) =>
+        supabase
+          .from("comms_post_reads")
+          .select("*")
+          .in("post_id", chunk)
+          .order("post_id", { ascending: true })
+          .order("user_id", { ascending: true })
+          .range(from, to)
+      )
+    )
+    rows.push(...part)
+  }
+  return rows
 }

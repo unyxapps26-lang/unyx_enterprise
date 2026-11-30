@@ -16,7 +16,8 @@ export interface ReportPeriod {
 export function useReportQuery<T>(
   name: string,
   period: ReportPeriod | null,
-  load: (scope: ReportScope) => Promise<T>
+  load: (scope: ReportScope) => Promise<T>,
+  options: { enabled?: boolean } = {}
 ) {
   const { profile } = useAuth()
   const branchId = useAppStore((state) => state.selectedBranchId)
@@ -31,7 +32,7 @@ export function useReportQuery<T>(
         from: period?.from ?? "",
         to: period?.to ?? "",
       }),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && options.enabled !== false,
     placeholderData: (previous) => previous,
     staleTime: 60_000,
   })

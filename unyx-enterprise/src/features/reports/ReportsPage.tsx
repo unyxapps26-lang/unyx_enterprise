@@ -4,6 +4,7 @@ import {
   Boxes,
   ClipboardList,
   FileText,
+  GraduationCap,
   Landmark,
   ShoppingCart,
   Truck,
@@ -29,6 +30,7 @@ const FinanceReport = lazy(() => import("@/features/reports/tabs/FinanceReport")
 const PurchasesReport = lazy(() => import("@/features/reports/tabs/PurchasesReport"))
 const DeliveriesReport = lazy(() => import("@/features/reports/tabs/DeliveriesReport"))
 const OperationsReport = lazy(() => import("@/features/reports/tabs/OperationsReport"))
+const TeamReport = lazy(() => import("@/features/reports/tabs/TeamReport"))
 
 type Tab =
   | "pessoas"
@@ -41,6 +43,7 @@ type Tab =
   | "compras"
   | "entregas"
   | "operacao"
+  | "equipe"
 
 const tabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
   { key: "pessoas", label: "Frequência", icon: Users },
@@ -53,6 +56,7 @@ const tabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
   { key: "compras", label: "Compras", icon: Banknote },
   { key: "entregas", label: "Entregas", icon: Truck },
   { key: "operacao", label: "Operação", icon: ClipboardList },
+  { key: "equipe", label: "Equipe", icon: GraduationCap },
 ]
 
 const TAB_STORAGE_KEY = "unyx.reports.tab"
@@ -159,6 +163,7 @@ export function ReportsPage() {
             {tab === "compras" ? <PurchasesReport period={period} /> : null}
             {tab === "entregas" ? <DeliveriesReport period={period} /> : null}
             {tab === "operacao" ? <OperationsReport period={period} /> : null}
+            {tab === "equipe" ? <TeamReport period={period} /> : null}
           </Suspense>
         )}
       </div>
