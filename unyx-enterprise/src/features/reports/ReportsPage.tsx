@@ -28,6 +28,7 @@ const CustomersReport = lazy(() => import("@/features/reports/tabs/CustomersRepo
 const FinanceReport = lazy(() => import("@/features/reports/tabs/FinanceReport"))
 const PurchasesReport = lazy(() => import("@/features/reports/tabs/PurchasesReport"))
 const DeliveriesReport = lazy(() => import("@/features/reports/tabs/DeliveriesReport"))
+const OperationsReport = lazy(() => import("@/features/reports/tabs/OperationsReport"))
 
 type Tab =
   | "pessoas"
@@ -41,10 +42,7 @@ type Tab =
   | "entregas"
   | "operacao"
 
-// Abas publicadas; as demais entram conforme ficam prontas.
-const READY: Tab[] = ["pessoas", "vendas", "caixa", "fiscal", "estoque", "clientes", "financeiro", "compras", "entregas"]
-
-const allTabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
+const tabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
   { key: "pessoas", label: "Frequência", icon: Users },
   { key: "vendas", label: "Vendas", icon: ShoppingCart },
   { key: "caixa", label: "Caixa", icon: Wallet },
@@ -56,7 +54,6 @@ const allTabs: Array<{ key: Tab; label: string; icon: typeof Users }> = [
   { key: "entregas", label: "Entregas", icon: Truck },
   { key: "operacao", label: "Operação", icon: ClipboardList },
 ]
-const tabs = allTabs.filter((tab) => READY.includes(tab.key))
 
 const TAB_STORAGE_KEY = "unyx.reports.tab"
 
@@ -161,6 +158,7 @@ export function ReportsPage() {
             {tab === "financeiro" ? <FinanceReport period={period} /> : null}
             {tab === "compras" ? <PurchasesReport period={period} /> : null}
             {tab === "entregas" ? <DeliveriesReport period={period} /> : null}
+            {tab === "operacao" ? <OperationsReport period={period} /> : null}
           </Suspense>
         )}
       </div>
