@@ -204,6 +204,41 @@ test("shows the branch templates and lets the owner share and remove them", asyn
   expect(writes).toContain("DELETE")
 })
 
+for (const scenario of [
+  { name: "keeps browser changes that never reached an older cloud copy", markerAt: "2026-11-30T12:00:00Z", cloudAt: "2026-11-30T10:00:00Z", expected: "DO NAVEGADOR" },
+  { name: "uses a cloud copy saved after the pending browser change", markerAt: "2026-11-30T10:00:00Z", cloudAt: "2026-11-30T12:00:00Z", expected: "DA NUVEM" },
+]) {
+  test(scenario.name, async ({ page }) => {
+    const workspace = (produto: string) => ({
+      fields: { produto, descricao: "", preco_reais: "9", preco_centavos: "99", unidade: "UNID", validade: "", observacao: "" },
+      stylesByTemplate: {},
+      customElementsByTemplate: {},
+      layerOrderByTemplate: {},
+      documentSettings: {},
+      activeTemplateId: null,
+      uploadedTemplates: [],
+      queue: [],
+    })
+    await page.addInitScript(
+      ({ userId, draft, markerAt }) => {
+        localStorage.setItem(`unyx-poster-editor-draft-v2:${userId}`, JSON.stringify(draft))
+        localStorage.setItem(`unyx-poster-editor-sync-v1:${userId}`, JSON.stringify({ pending: true, at: markerAt }))
+      },
+      { userId, draft: workspace("DO NAVEGADOR"), markerAt: scenario.markerAt }
+    )
+    await page.route("https://test.supabase.co/rest/v1/poster_editor_workspaces**", async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({ json: { workspace: workspace("DA NUVEM"), updated_at: scenario.cloudAt } })
+      } else {
+        await route.fulfill({ status: 201, json: [] })
+      }
+    })
+    await page.reload()
+    await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByPlaceholder("Nome do produto")).toHaveValue(scenario.expected)
+  })
+}
+
 test("navigates the queue with previous and next arrows keeping edits", async ({ page }) => {
   // Os templates da biblioteca carregam em segundo plano: a importação precisa de um template.
   await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })
