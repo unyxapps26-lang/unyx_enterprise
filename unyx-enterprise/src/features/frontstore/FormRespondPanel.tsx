@@ -556,6 +556,10 @@ function ResponseForm({
             </div>
           ) : (
             <div className="space-y-4">
+              <p className="text-sm text-[color:var(--text-muted)]">
+                Confira as respostas. Para corrigir algo, use <strong>Voltar</strong>; se estiver tudo
+                certo, clique em <strong>Enviar respostas</strong>.
+              </p>
               <div className="grid gap-3 md:grid-cols-2">
                 {parsedQuestions.map((question) => (
                   <div key={question.label} className="rounded-lg border bg-[color:var(--bg-surface-soft)] px-3 py-2">
@@ -605,13 +609,15 @@ function ResponseForm({
                 Voltar
               </Button>
             ) : null}
+            {/* key: botões diferentes no mesmo lugar não podem reaproveitar o elemento,
+                senão o clique em "Revisar" vira um envio quando o botão troca de tipo. */}
             {step < 2 ? (
-              <Button type="button" size="sm" onClick={advanceStep}>
-                Próximo
+              <Button key="next" type="button" size="sm" onClick={advanceStep}>
+                {step === 1 ? "Revisar e enviar" : "Próximo"}
                 <ChevronRight className="size-4" />
               </Button>
             ) : (
-              <Button type="submit" size="sm" disabled={submitResponse.isPending}>
+              <Button key="submit" type="submit" size="sm" disabled={submitResponse.isPending}>
                 <Send className="size-4" />
                 {submitResponse.isPending ? "Enviando..." : "Enviar respostas"}
               </Button>
