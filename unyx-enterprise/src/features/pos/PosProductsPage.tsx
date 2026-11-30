@@ -71,11 +71,8 @@ import type {
   ProductVariantInput,
 } from "@/services/unyxApi"
 
-const fieldClass =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
-
 const textAreaClass =
-  "min-h-20 w-full rounded-lg border bg-white px-2.5 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
+  "min-h-20 w-full rounded-lg border bg-white px-2.5 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50 dark:bg-[color:var(--bg-surface)]"
 
 const productKindLabel: Record<ProductKind, string> = {
   retail: "Varejo",
@@ -763,46 +760,23 @@ function ProductsImportDialog({
       </Button>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Importar catalogo por setor</DialogTitle>
+          <DialogTitle>Importar catálogo por setor</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="rounded-lg border bg-slate-50 p-3 text-sm text-slate-700">
+          <div className="rounded-lg border bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
             A planilha pode misturar supermercado, restaurante, farmacia, varejo e
-            geral. Categorias sao criadas automaticamente por setor e filial. Use
+            geral. Categorias são criadas automaticamente por setor e filial. Use
             .xlsx ou .csv.
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Filial padrao</span>
-              <select
-                className={fieldClass}
-                value={defaultBranchId}
-                onChange={(event) => setDefaultBranchId(event.target.value)}
-              >
-                <option value="">Todas as filiais</option>
-                {activeBranches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
+              <span className="font-medium">Filial padrão</span>
+              <Select value={defaultBranchId} onValueChange={(value) => setDefaultBranchId(value)} options={[{ value: "", label: "Todas as filiais" }, ...activeBranches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Setor padrao</span>
-              <select
-                className={fieldClass}
-                value={defaultSegment}
-                onChange={(event) =>
-                  setDefaultSegment(event.target.value as ProductCategorySegment)
-                }
-              >
-                {segmentOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <span className="font-medium">Setor padrão</span>
+              <Select value={defaultSegment} onValueChange={(value) => setDefaultSegment(value as ProductCategorySegment)} options={[...segmentOptions.map((option) => ({ value: option.value, label: option.label }))]} />
             </label>
           </div>
 
@@ -821,7 +795,7 @@ function ProductsImportDialog({
                 checked={updateExisting}
                 onChange={(event) => setUpdateExisting(event.target.checked)}
               />
-              Atualizar produtos e variacoes existentes
+              Atualizar produtos e variações existentes
             </label>
           </div>
 
@@ -832,7 +806,7 @@ function ProductsImportDialog({
           />
 
           {fileName ? (
-            <div className="grid gap-2 rounded-lg border bg-white p-3 text-sm sm:grid-cols-4">
+            <div className="grid gap-2 rounded-lg border bg-white p-3 text-sm sm:grid-cols-4 dark:bg-[color:var(--bg-surface)]">
               <div>
                 <div className="text-xs text-muted-foreground">Arquivo</div>
                 <div className="font-medium">{fileName}</div>
@@ -846,21 +820,21 @@ function ProductsImportDialog({
                 <div className="font-medium">{preview.products}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">Variacoes</div>
+                <div className="text-xs text-muted-foreground">Variações</div>
                 <div className="font-medium">{preview.variants}</div>
               </div>
             </div>
           ) : null}
 
-          <div className="rounded-lg border bg-slate-50 p-3 text-xs text-slate-700">
+          <div className="rounded-lg border bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
             Colunas aceitas: filial, setor, categoria, produto, codigo_barras,
-            sku, marca, tipo_produto, unidade, preco, custo, estoque,
-            estoque_minimo, tamanho/variacao, preco_variacao, sku_variacao e
+            sku, marca, tipo_produto, unidade, preço, custo, estoque,
+            estoque_minimo, tamanho/variação, preco_variacao, sku_variacao e
             codigo_barras_variacao.
           </div>
 
           {errors.length > 0 ? (
-            <div className="max-h-44 overflow-auto rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <div className="max-h-44 overflow-auto rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
               {errors.slice(0, 14).map((error) => (
                 <div key={error}>{error}</div>
               ))}
@@ -1238,7 +1212,8 @@ export function PosProductsPage() {
   return (
     <>
       <PageHeader
-        title="Catalogo PDV"
+        large
+        title="Catálogo PDV"
         description="Produtos, categorias, tamanhos e regras comerciais por segmento."
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -1247,7 +1222,7 @@ export function PosProductsPage() {
               size="icon"
               type="button"
               onClick={refetchAll}
-              aria-label="Atualizar catalogo"
+              aria-label="Atualizar catálogo"
             >
               <RefreshCw className="size-4" />
             </Button>
@@ -1269,11 +1244,11 @@ export function PosProductsPage() {
 
       <div className="space-y-6 p-6">
         {isLoading ? (
-          <StateBlock type="loading" title="Carregando catalogo" />
+          <StateBlock type="loading" title="Carregando catálogo" />
         ) : loadError ? (
           <StateBlock
             type="error"
-            title="Erro ao carregar catalogo"
+            title="Erro ao carregar catálogo"
             description={errorMessage(loadError)}
           />
         ) : (
@@ -1305,27 +1280,31 @@ export function PosProductsPage() {
               />
             </BentoGrid>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border bg-[color:var(--bg-surface)] p-1 shadow-sm">
               <Button
                 type="button"
-                variant={activeView === "products" ? "default" : "outline"}
+                variant={activeView === "products" ? "default" : "ghost"}
+                size="sm"
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
                 onClick={() => setActiveView("products")}
               >
-                <Package className="size-4" />
+                <Package className="size-3.5" />
                 Produtos
               </Button>
               <Button
                 type="button"
-                variant={activeView === "categories" ? "default" : "outline"}
+                variant={activeView === "categories" ? "default" : "ghost"}
+                size="sm"
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
                 onClick={() => setActiveView("categories")}
               >
-                <Layers className="size-4" />
+                <Layers className="size-3.5" />
                 Categorias
               </Button>
             </div>
 
             {activeView === "products" ? (
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Produtos cadastrados</CardTitle>
                   <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -1407,7 +1386,7 @@ export function PosProductsPage() {
                           <tr className="border-b text-left text-muted-foreground">
                             <th className="px-4 py-3 font-medium">Produto</th>
                             <th className="px-4 py-3 font-medium">Segmento</th>
-                            <th className="px-4 py-3 font-medium">Preco</th>
+                            <th className="px-4 py-3 font-medium">Preço</th>
                             <th className="px-4 py-3 font-medium">Estoque</th>
                             <th className="px-4 py-3 font-medium">Regras</th>
                             <th className="px-4 py-3 font-medium">Status</th>
@@ -1425,7 +1404,7 @@ export function PosProductsPage() {
                             return (
                               <tr
                                 key={product.id}
-                                className="border-b last:border-0 hover:bg-slate-50"
+                                className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800"
                               >
                                 <td className="px-4 py-3">
                                   <div className="font-medium">{product.name}</div>
@@ -1472,7 +1451,7 @@ export function PosProductsPage() {
                                       <div
                                         className={
                                           isLowStock(product)
-                                            ? "font-semibold text-amber-700"
+                                            ? "font-semibold text-amber-700 dark:text-amber-300"
                                             : "font-medium"
                                         }
                                       >
@@ -1483,7 +1462,7 @@ export function PosProductsPage() {
                                       </div>
                                     </div>
                                   ) : (
-                                    <Badge variant="secondary">Nao controla</Badge>
+                                    <Badge variant="secondary">Não controla</Badge>
                                   )}
                                 </td>
                                 <td className="px-4 py-3">
@@ -1571,10 +1550,10 @@ export function PosProductsPage() {
                 </CardContent>
               </Card>
             ) : (
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <CardTitle>Categorias do catalogo</CardTitle>
+                    <CardTitle>Categorias do catálogo</CardTitle>
                     <Button type="button" onClick={openCreateCategory}>
                       <Plus className="size-4" />
                       Nova categoria
@@ -1603,7 +1582,7 @@ export function PosProductsPage() {
                           {allCategories.map((category) => (
                             <tr
                               key={category.id}
-                              className="border-b last:border-0 hover:bg-slate-50"
+                              className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800"
                             >
                               <td className="px-4 py-3">
                                 <div className="font-medium">{category.name}</div>
@@ -1691,49 +1670,15 @@ export function PosProductsPage() {
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Filial</span>
-                <select
-                  className={fieldClass}
-                  value={productForm.branch_id}
-                  onChange={(e) => handleProductBranchChange(e.target.value)}
-                >
-                  <option value="">Todas as filiais</option>
-                  {allBranches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={productForm.branch_id} onValueChange={(value) => handleProductBranchChange(value)} options={[{ value: "", label: "Todas as filiais" }, ...allBranches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Tipo</span>
-                <select
-                  className={fieldClass}
-                  value={productForm.product_kind}
-                  onChange={(e) =>
-                    setProductField("product_kind", e.target.value as ProductKind)
-                  }
-                >
-                  {productKindOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <Select value={productForm.product_kind} onValueChange={(value) => setProductField("product_kind", value as ProductKind)} options={[...productKindOptions.map((option) => ({ value: option.value, label: option.label }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Categoria estruturada</span>
-                <select
-                  className={fieldClass}
-                  value={productForm.category_id}
-                  onChange={(e) => setProductField("category_id", e.target.value)}
-                >
-                  <option value="">Sem categoria</option>
-                  {compatibleCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={productForm.category_id} onValueChange={(value) => setProductField("category_id", value)} options={[{ value: "", label: "Sem categoria" }, ...compatibleCategories.map((category) => ({ value: category.id, label: category.name }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Categoria livre</span>
@@ -1743,7 +1688,7 @@ export function PosProductsPage() {
                 />
               </label>
               <label className="space-y-1 text-sm sm:col-span-2">
-                <span className="font-medium">Descricao</span>
+                <span className="font-medium">Descrição</span>
                 <textarea
                   className={textAreaClass}
                   value={productForm.description}
@@ -1754,7 +1699,7 @@ export function PosProductsPage() {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Codigo de barras</span>
+                <span className="font-medium">Código de barras</span>
                 <Input
                   value={productForm.barcode}
                   onChange={(e) => setProductField("barcode", e.target.value)}
@@ -1779,17 +1724,7 @@ export function PosProductsPage() {
             <div className="grid gap-3 sm:grid-cols-4">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Unidade</span>
-                <select
-                  className={fieldClass}
-                  value={productForm.unit}
-                  onChange={(e) => setProductField("unit", e.target.value)}
-                >
-                  {unitOptions.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                <Select value={productForm.unit} onValueChange={(value) => setProductField("unit", value)} options={[...unitOptions.map(([value, label]) => ({ value: value, label: label }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Tamanho / embalagem</span>
@@ -1823,7 +1758,7 @@ export function PosProductsPage() {
 
             <div className="grid gap-3 sm:grid-cols-4">
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Preco de venda *</span>
+                <span className="font-medium">Preço de venda *</span>
                 <Input
                   required
                   type="number"
@@ -1854,7 +1789,7 @@ export function PosProductsPage() {
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Estoque minimo</span>
+                <span className="font-medium">Estoque mínimo</span>
                 <Input
                   type="number"
                   min="0"
@@ -1948,7 +1883,7 @@ export function PosProductsPage() {
             </div>
 
             {formError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {formError}
               </div>
             ) : null}
@@ -1985,38 +1920,15 @@ export function PosProductsPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Segmento</span>
-                <select
-                  className={fieldClass}
-                  value={categoryForm.segment}
-                  onChange={(e) =>
-                    setCategoryField("segment", e.target.value as ProductCategorySegment)
-                  }
-                >
-                  {segmentOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <Select value={categoryForm.segment} onValueChange={(value) => setCategoryField("segment", value as ProductCategorySegment)} options={[...segmentOptions.map((option) => ({ value: option.value, label: option.label }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Filial</span>
-                <select
-                  className={fieldClass}
-                  value={categoryForm.branch_id}
-                  onChange={(e) => setCategoryField("branch_id", e.target.value)}
-                >
-                  <option value="">Todas as filiais</option>
-                  {allBranches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={categoryForm.branch_id} onValueChange={(value) => setCategoryField("branch_id", value)} options={[{ value: "", label: "Todas as filiais" }, ...allBranches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
               </label>
             </div>
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Descricao</span>
+              <span className="font-medium">Descrição</span>
               <textarea
                 className={textAreaClass}
                 value={categoryForm.description}
@@ -2034,7 +1946,7 @@ export function PosProductsPage() {
               </label>
             ) : null}
             {formError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {formError}
               </div>
             ) : null}
@@ -2070,7 +1982,7 @@ export function PosProductsPage() {
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
               <div className="space-y-2">
                 {selectedProductVariants.length === 0 ? (
-                  <StateBlock title="Nenhuma variacao cadastrada" />
+                  <StateBlock title="Nenhuma variação cadastrada" />
                 ) : (
                   selectedProductVariants.map((variant) => (
                     <div
@@ -2154,7 +2066,7 @@ export function PosProductsPage() {
                 </label>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
-                    <span className="font-medium">Codigo</span>
+                    <span className="font-medium">Código</span>
                     <Input
                       value={variantForm.barcode}
                       onChange={(e) => setVariantField("barcode", e.target.value)}
@@ -2170,7 +2082,7 @@ export function PosProductsPage() {
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
-                    <span className="font-medium">Preco *</span>
+                    <span className="font-medium">Preço *</span>
                     <Input
                       required
                       type="number"
@@ -2223,7 +2135,7 @@ export function PosProductsPage() {
                   </label>
                 ) : null}
                 {formError ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                     {formError}
                   </div>
                 ) : null}

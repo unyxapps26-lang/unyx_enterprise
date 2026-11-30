@@ -449,9 +449,9 @@ const scheduleTemplateColumns = [
   { key: "entrada", label: "entrada" },
   { key: "intervalo", label: "intervalo" },
   { key: "retorno", label: "retorno" },
-  { key: "saida", label: "saida" },
+  { key: "saida", label: "saída" },
   { key: "status", label: "status" },
-  { key: "observacoes", label: "observacoes" },
+  { key: "observacoes", label: "observações" },
 ]
 
 function downloadScheduleTemplate() {
@@ -692,11 +692,11 @@ function SchedulesImportDialog({
             <>
               <div className="rounded-lg border bg-[color:var(--bg-surface-soft)] p-3 text-sm text-[color:var(--text-secondary)]">
                 Colunas aceitas: colaborador, cpf/documento, filial, data, entrada,
-                intervalo, retorno, saida, status e observacoes. Status aceita Folga,
+                intervalo, retorno, saída, status e observações. Status aceita Folga,
                 Trabalhando e Banco de horas. Use .xlsx ou .csv.
                 <p className="mt-2">
-                  O colaborador deve existir na filial. Use a data DD/MM/AAAA e horarios HH:MM.
-                  Se deixar a filial vazia, sera usada a filial selecionada.
+                  O colaborador deve existir na filial. Use a data DD/MM/AAAA e horários HH:MM.
+                  Se deixar a filial vazia, será usada a filial selecionada.
                 </p>
               </div>
               <Button type="button" variant="outline" onClick={downloadScheduleTemplate}>
@@ -718,7 +718,7 @@ function SchedulesImportDialog({
             <>
               <div className="rounded-lg border bg-[color:var(--bg-surface-soft)] p-3 text-sm text-[color:var(--text-secondary)]">
                 Cole o texto copiado da planilha. Colunas esperadas (separadas por tabulacao):{" "}
-                <span className="font-medium">nome, documento, filial, data, entrada, inicio intervalo, fim intervalo, saida, status, observacoes</span>.
+                <span className="font-medium">nome, documento, filial, data, entrada, início intervalo, fim intervalo, saída, status, observações</span>.
                 Use Banco de horas no status quando for banco.
               </div>
               <textarea
@@ -737,7 +737,7 @@ function SchedulesImportDialog({
 
           {dateRange ? (
           <div className="rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 p-3 text-sm text-[color:var(--text-secondary)]">
-            Periodo detectado: <strong>{formatDateBR(dateRange.min)}</strong> a{" "}
+            Período detectado: <strong>{formatDateBR(dateRange.min)}</strong> a{" "}
             <strong>{formatDateBR(dateRange.max)}</strong>. Confirme que as datas
             estao corretas antes de importar.
           </div>
@@ -1083,11 +1083,11 @@ export function SchedulesPage() {
       { key: "sector", label: "Setor" },
       { key: "work_date", label: "Data" },
       { key: "start_time", label: "Entrada" },
-      { key: "break_start", label: "Inicio intervalo" },
+      { key: "break_start", label: "Início intervalo" },
       { key: "break_end", label: "Fim intervalo" },
-      { key: "end_time", label: "Saida" },
+      { key: "end_time", label: "Saída" },
       { key: "status", label: "Status" },
-      { key: "notes", label: "Observacoes" },
+      { key: "notes", label: "Observações" },
     ]
     const rows = filteredSchedules.map((s) => ({
       employee: s.employees?.name ?? "",

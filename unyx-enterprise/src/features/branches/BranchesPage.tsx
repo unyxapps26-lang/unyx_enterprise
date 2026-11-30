@@ -169,7 +169,7 @@ function BranchDeactivateDialog({ branch }: { branch: Branch }) {
           <div className="flex items-start gap-3 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-3">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
             <div className="text-sm text-amber-800 dark:text-amber-300">
-              Desativar <span className="font-medium">{branch.name}</span> impede novos registros operacionais para esta filial. Escalas e eventos existentes sao preservados, mas a filial nao aparecera nas selecoes ativas do sistema.
+              Desativar <span className="font-medium">{branch.name}</span> impede novos registros operacionais para esta filial. Escalas e eventos existentes são preservados, mas a filial não aparecera nas selecoes ativas do sistema.
             </div>
           </div>
           <p className="text-sm text-muted-foreground">

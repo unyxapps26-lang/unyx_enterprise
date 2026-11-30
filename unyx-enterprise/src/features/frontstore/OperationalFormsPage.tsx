@@ -180,28 +180,28 @@ function categoryGroup(form: OperationalForm) {
     return {
       key: "atendimento",
       label: "Atendimento",
-      className: "border-sky-200 bg-sky-50 text-sky-700",
+      className: "border-sky-200 bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:border-sky-500/30 dark:text-sky-300",
     }
   }
   if (explicitCategory === "fiscal") {
     return {
       key: "fiscal",
       label: "Fiscal",
-      className: "border-amber-200 bg-amber-50 text-amber-700",
+      className: "border-amber-200 bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300",
     }
   }
   if (explicitCategory === "operacional") {
     return {
       key: "operacional",
       label: "Operacional",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300",
     }
   }
   if (explicitCategory === "rh") {
     return {
       key: "rh",
       label: "RH",
-      className: "border-rose-200 bg-rose-50 text-rose-700",
+      className: "border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-300",
     }
   }
 
@@ -209,28 +209,28 @@ function categoryGroup(form: OperationalForm) {
     return {
       key: "atendimento",
       label: "Atendimento",
-      className: "border-sky-200 bg-sky-50 text-sky-700",
+      className: "border-sky-200 bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:border-sky-500/30 dark:text-sky-300",
     }
   }
   if (["fiscal", "auditoria", "ronda", "conferencia"].some((term) => source.includes(term))) {
     return {
       key: "fiscal",
       label: "Fiscal",
-      className: "border-amber-200 bg-amber-50 text-amber-700",
+      className: "border-amber-200 bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300",
     }
   }
   if (["rh", "avaliacao", "advertencia", "feedback", "colaborador"].some((term) => source.includes(term))) {
     return {
       key: "rh",
       label: "RH",
-      className: "border-rose-200 bg-rose-50 text-rose-700",
+      className: "border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-300",
     }
   }
   if (["operacional", "controle", "inventario", "checklist", "setor"].some((term) => source.includes(term))) {
     return {
       key: "operacional",
       label: "Operacional",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300",
     }
   }
 
@@ -915,28 +915,28 @@ export function OperationalFormsPage() {
               value: stats.activeForms,
               detail: "Disponíveis no escopo",
               icon: <FileText className="size-3.5" />,
-              tone: "bg-violet-50 text-violet-600",
+              tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/10",
             },
             {
               label: "Respostas hoje",
               value: stats.responsesToday,
               detail: "Enviadas no dia atual",
               icon: <CheckCircle2 className="size-3.5" />,
-              tone: "bg-emerald-50 text-emerald-600",
+              tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10",
             },
             {
               label: "Pendentes",
               value: stats.pending,
               detail: "Rascunhos neste dispositivo",
               icon: <Clock3 className="size-3.5" />,
-              tone: "bg-amber-50 text-amber-600",
+              tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/10",
             },
             {
               label: "Última atividade",
               value: activityTime(stats.lastActivity),
               detail: activityDate(stats.lastActivity),
               icon: <Users className="size-3.5" />,
-              tone: "bg-sky-50 text-sky-600",
+              tone: "bg-sky-50 text-sky-600 dark:bg-sky-500/10",
             },
           ].map((metric) => (
             <div
@@ -1194,7 +1194,7 @@ export function OperationalFormsPage() {
                           <span>{scopeLabel(selectedForm)}</span>
                           <Badge
                             variant="outline"
-                            className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                            className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300"
                           >
                             Ativo
                           </Badge>
@@ -1427,12 +1427,12 @@ export function OperationalFormsPage() {
                       )}
 
                       {stepError ? (
-                        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                           {stepError}
                         </div>
                       ) : null}
                       {draftNotice ? (
-                        <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700">
+                        <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700 dark:bg-sky-500/10 dark:border-sky-500/30 dark:text-sky-300">
                           {draftNotice}
                         </div>
                       ) : null}
@@ -1700,7 +1700,7 @@ export function OperationalFormsPage() {
         )}
 
         {createForm.error || updateForm.error || deleteForm.error || submitResponse.error ? (
-          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
             <ClipboardList className="size-4" />
             {(createForm.error || updateForm.error || deleteForm.error || submitResponse.error)?.message}
           </div>

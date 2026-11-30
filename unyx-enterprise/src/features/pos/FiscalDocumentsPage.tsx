@@ -134,10 +134,10 @@ export function PrintableCoupon({
         ) : null}
         <div className="fiscal-coupon-separator" />
         <div className="fiscal-coupon-center fiscal-coupon-strong">
-          CUPOM NAO FISCAL
+          CUPOM NÃO FISCAL
         </div>
         <div className="fiscal-coupon-center">
-          Documento local sem autorizacao SEFAZ
+          Documento local sem autorização SEFAZ
         </div>
         <div className="fiscal-coupon-separator" />
 
@@ -188,7 +188,7 @@ export function PrintableCoupon({
         <div className="fiscal-coupon-separator" />
 
         <div className="fiscal-coupon-center">
-          Documento auxiliar interno. Nao substitui NFC-e, NF-e ou outro documento fiscal autorizado.
+          Documento auxiliar interno. Não substitui NFC-e, NF-e ou outro documento fiscal autorizado.
         </div>
       </div>
     </div>
@@ -230,7 +230,7 @@ function FiscalDocumentDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-lg border bg-slate-50 p-3 text-sm">
+          <div className="rounded-lg border bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
             <div className="font-semibold">
               {getSnapshotValue(document.issuer_snapshot, "trade_name") ||
                 getSnapshotValue(document.issuer_snapshot, "name") ||
@@ -249,7 +249,7 @@ function FiscalDocumentDialog({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border p-3">
-              <div className="text-xs text-muted-foreground">Emissao</div>
+              <div className="text-xs text-muted-foreground">Emissão</div>
               <div className="text-sm font-medium">{formatDateTimeBR(document.issued_at)}</div>
             </div>
             <div className="rounded-lg border p-3">
@@ -414,16 +414,11 @@ export function FiscalDocumentsPage() {
   return (
     <>
       <PageHeader
+        large
         title="Cupons / NFC-e"
         description="Controle local de cupons e rascunhos NFC-e sem envio para SEFAZ."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Input
-              className="w-40"
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
             <Button
               type="button"
               variant="outline"
@@ -441,8 +436,17 @@ export function FiscalDocumentsPage() {
       />
 
       <div className="space-y-6 p-6">
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          Este modulo ainda opera em modo local. NFC-e criada aqui fica como rascunho e nao tem autorizacao SEFAZ.
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-[color:var(--bg-surface)] p-3 shadow-sm">
+          <span className="text-sm font-medium">Dia</span>
+          <Input
+                className="w-40"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+              />
+        </div>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
+          Este módulo ainda opera em modo local. NFC-e criada aqui fica como rascunho e não tem autorização SEFAZ.
         </div>
 
         {isLoading ? (
@@ -450,7 +454,7 @@ export function FiscalDocumentsPage() {
         ) : hasError ? (
           <StateBlock
             type="error"
-            title="Erro ao carregar modulo fiscal"
+            title="Erro ao carregar módulo fiscal"
             description="Rode supabase/fiscal_documents_setup.sql no SQL Editor do Supabase e recarregue o app."
           />
         ) : (
@@ -476,7 +480,7 @@ export function FiscalDocumentsPage() {
               />
             </BentoGrid>
 
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ReceiptText className="size-5" />
@@ -494,18 +498,18 @@ export function FiscalDocumentsPage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b text-left text-muted-foreground">
-                          <th className="px-4 py-3 font-medium">Numero</th>
+                          <th className="px-4 py-3 font-medium">Número</th>
                           <th className="px-4 py-3 font-medium">Tipo</th>
                           <th className="px-4 py-3 font-medium">Cliente</th>
                           <th className="px-4 py-3 font-medium">Total</th>
                           <th className="px-4 py-3 font-medium">Status</th>
-                          <th className="px-4 py-3 font-medium">Emissao</th>
+                          <th className="px-4 py-3 font-medium">Emissão</th>
                           <th className="px-4 py-3 font-medium" />
                         </tr>
                       </thead>
                       <tbody>
                         {documents.map((document) => (
-                          <tr key={document.id} className="border-b last:border-0 hover:bg-slate-50">
+                          <tr key={document.id} className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800">
                             <td className="px-4 py-3 font-medium">{documentNumber(document)}</td>
                             <td className="px-4 py-3">{documentTypeLabel[document.doc_type]}</td>
                             <td className="px-4 py-3">
@@ -556,7 +560,7 @@ export function FiscalDocumentsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ShoppingBag className="size-5" />
@@ -585,7 +589,7 @@ export function FiscalDocumentsPage() {
                         {completedSales.map((sale) => {
                           const saleDocuments = documentsBySale.get(sale.id) ?? []
                           return (
-                            <tr key={sale.id} className="border-b last:border-0 hover:bg-slate-50">
+                            <tr key={sale.id} className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800">
                               <td className="px-4 py-3">{formatDateTimeBR(sale.sold_at)}</td>
                               <td className="px-4 py-3">
                                 {sale.customer_name ?? "Consumidor final"}

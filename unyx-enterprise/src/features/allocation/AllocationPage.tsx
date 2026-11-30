@@ -345,11 +345,12 @@ export function AllocationPage() {
           />
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-2 rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] p-2 shadow-sm">
+            <div className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border bg-[color:var(--bg-surface)] p-1 shadow-sm">
               <Button
                 type="button"
                 variant={viewMode === "mapa" ? "default" : "ghost"}
-                className="rounded-full"
+                size="sm"
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
                 onClick={() => setViewMode("mapa")}
               >
                 <LayoutGrid className="size-4" />
@@ -358,7 +359,8 @@ export function AllocationPage() {
               <Button
                 type="button"
                 variant={viewMode === "controle" ? "default" : "ghost"}
-                className="rounded-full"
+                size="sm"
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
                 onClick={() => setViewMode("controle")}
               >
                 <Store className="size-4" />
@@ -367,7 +369,8 @@ export function AllocationPage() {
               <Button
                 type="button"
                 variant={viewMode === "liberacoes" ? "default" : "ghost"}
-                className="rounded-full"
+                size="sm"
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
                 onClick={() => setViewMode("liberacoes")}
               >
                 <Coffee className="size-4" />
@@ -376,7 +379,8 @@ export function AllocationPage() {
               <Button
                 type="button"
                 variant={viewMode === "conferencia" ? "default" : "ghost"}
-                className="rounded-full"
+                size="sm"
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
                 onClick={() => setViewMode("conferencia")}
               >
                 <ClipboardCheck className="size-4" />
@@ -506,7 +510,7 @@ export function AllocationPage() {
                         .filter((type) => postsByType.has(type))
                         .map((type) => (
                           <div key={type} className="space-y-3">
-                            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
                               <Store className="size-4" />
                               {postTypeLabel[type]}
                               <Badge
@@ -524,7 +528,7 @@ export function AllocationPage() {
                                 >
                                   <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                      <div className="truncate text-sm font-semibold text-slate-950">
+                                      <div className="truncate text-sm font-semibold text-slate-950 dark:text-slate-200">
                                         {post.name}
                                       </div>
                                       <div className="mt-0.5 text-[11px] text-muted-foreground">

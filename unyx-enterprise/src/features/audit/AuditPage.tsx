@@ -252,9 +252,9 @@ export function AuditPage() {
     }))
     const headers = [
       { key: "data", label: "Data" },
-      { key: "acao", label: "Acao" },
+      { key: "acao", label: "Ação" },
       { key: "entidade", label: "Entidade" },
-      { key: "usuario", label: "Usuario" },
+      { key: "usuario", label: "Usuário" },
       { key: "filial", label: "Filial" },
       { key: "motivo", label: "Motivo" },
       { key: "detalhes", label: "Detalhes" },

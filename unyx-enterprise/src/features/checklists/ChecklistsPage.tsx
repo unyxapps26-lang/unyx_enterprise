@@ -1647,7 +1647,7 @@ export function ChecklistsPage() {
                       )}
                     >
                       <label className="space-y-1 text-sm">
-                        <span className="font-medium">Responsável padrao</span>
+                        <span className="font-medium">Responsável padrão</span>
                         <Input
                           className={fieldClass}
                           value={form.owner_role}

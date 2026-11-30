@@ -12,11 +12,9 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import { completeCurrentUserOnboarding } from "@/services/unyxApi"
 import type { BusinessSegment } from "@/types/domain"
-
-const selectClassName =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
 
 const segmentOptions: Array<{ value: BusinessSegment; label: string }> = [
   { value: "retail_store", label: "Loja de varejo" },
@@ -94,10 +92,10 @@ export function OnboardingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-6 text-slate-950">
+    <main className="min-h-screen bg-slate-50 p-6 text-slate-950 dark:bg-slate-800/60 dark:text-slate-200">
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[0.75fr_1.25fr]">
         <section className="rounded-lg bg-slate-950 p-6 text-white">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-white text-slate-950">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-white text-slate-950 dark:bg-[color:var(--bg-surface)] dark:text-slate-200">
             <Building2 className="size-5" />
           </div>
           <h1 className="mt-6 text-3xl font-semibold tracking-tight">
@@ -126,7 +124,7 @@ export function OnboardingPage() {
           </Button>
         </section>
 
-        <Card className="border bg-white shadow-sm">
+        <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
           <CardHeader>
             <CardTitle className="text-xl">Dados iniciais</CardTitle>
             <CardDescription>
@@ -179,19 +177,7 @@ export function OnboardingPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm">
                   <span className="font-medium">Segmento</span>
-                  <select
-                    className={selectClassName}
-                    value={form.segment}
-                    onChange={(event) =>
-                      update("segment", event.target.value as BusinessSegment)
-                    }
-                  >
-                    {segmentOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={form.segment} onValueChange={(value) => update("segment", value as BusinessSegment)} options={[...segmentOptions.map((option) => ({ value: option.value, label: option.label }))]} />
                 </label>
 
                 <label className="space-y-1 text-sm">
@@ -234,7 +220,7 @@ export function OnboardingPage() {
               </label>
 
               {error ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                   {error}
                 </div>
               ) : null}

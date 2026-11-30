@@ -1,5 +1,10 @@
 # Padroes de tela - Unyx Enterprise
 
+> **Status 2026-11-30:** padrões 1, 2, 3, 4, 14, 15 e 16 aplicados em todas as telas.
+> Exceções intencionais: o seletor de cliente do PDV continua `<select>` nativo (recebe foco pelo
+> atalho F3) e o editor de cartazes segue sempre escuro (padrão 17). As peças comuns das telas
+> novas ficam em `src/features/erp/ui.tsx` (MetricGrid, ViewTabs, SectionCard, Field, DataTable).
+
 Lista do que foi padronizado na tela de **Formularios** e nos componentes
 compartilhados. Use como checklist ao revisar as demais telas.
 

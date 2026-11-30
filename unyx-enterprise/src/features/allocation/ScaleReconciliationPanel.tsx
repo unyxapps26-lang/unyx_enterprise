@@ -248,7 +248,7 @@ export function ScaleReconciliationPanel() {
                       : ""}
                   </div>
                   {row.absent ? (
-                    <Badge variant="outline" className="mt-1 rounded-full border-red-200 bg-red-50 px-1.5 py-0 text-[10px] text-red-700">
+                    <Badge variant="outline" className="mt-1 rounded-full border-red-200 bg-red-50 px-1.5 py-0 text-[10px] text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                       Faltou
                     </Badge>
                   ) : row.delayMinutes > 0 ? (

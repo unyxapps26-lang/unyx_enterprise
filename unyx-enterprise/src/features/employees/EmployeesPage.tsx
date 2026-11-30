@@ -117,7 +117,7 @@ function EmployeeStatusBadge({ active }: { active: boolean }) {
       className={
         active
           ? "border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "border-zinc-200 bg-zinc-50 text-zinc-600"
+          : "border-zinc-200 bg-zinc-50 text-zinc-600 dark:bg-slate-800/60 dark:border-slate-700"
       }
     >
       {active ? "Ativo" : "Inativo"}
@@ -1060,7 +1060,7 @@ export function EmployeesPage() {
                   <Input
                     type="password"
                     value={form.pos_password}
-                    placeholder="Opcional, minimo 4 caracteres"
+                    placeholder="Opcional, mínimo 4 caracteres"
                     onChange={(e) =>
                       setForm((c) => ({ ...c, pos_password: e.target.value }))
                     }
@@ -1279,7 +1279,7 @@ export function EmployeesPage() {
                 >
                   <input
                     type="checkbox"
-                    className="size-4 shrink-0 rounded border-slate-300 accent-slate-950"
+                    className="size-4 shrink-0 rounded border-slate-300 accent-slate-950 dark:border-slate-700"
                     aria-label={`Selecionar ${employee.name}`}
                     checked={selectedIds.has(employee.id)}
                     onChange={(e) => toggleEmployeeSelection(employee.id, e.target.checked)}

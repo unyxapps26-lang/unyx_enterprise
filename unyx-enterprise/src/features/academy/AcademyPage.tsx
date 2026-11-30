@@ -24,6 +24,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useCreateTrainingItem,
   useSetTrainingProgress,
@@ -31,9 +32,6 @@ import {
   useTrainingProgress,
 } from "@/hooks/useUnyxData"
 import type { TrainingType } from "@/types/domain"
-
-const fieldClass =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
 
 const trainingTypeLabel: Record<TrainingType, string> = {
   article: "Artigo",
@@ -98,8 +96,9 @@ export function AcademyPage() {
   return (
     <>
       <PageHeader
+        large
         title="Unyx Academy"
-        description="Treinamentos, onboarding e progresso de capacitacao da equipe."
+        description="Treinamentos, onboarding e progresso de capacitação da equipe."
         action={
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -112,13 +111,13 @@ export function AcademyPage() {
               <DialogHeader>
                 <DialogTitle>Cadastrar treinamento</DialogTitle>
                 <DialogDescription>
-                  Crie um conteudo simples para ser acompanhado pelo time.
+                  Crie um conteúdo simples para ser acompanhado pelo time.
                 </DialogDescription>
               </DialogHeader>
 
               <form className="space-y-4" onSubmit={handleSubmit}>
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium">Titulo</span>
+                  <span className="font-medium">Título</span>
                   <Input
                     required
                     value={form.title}
@@ -131,25 +130,13 @@ export function AcademyPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
                     <span className="font-medium">Tipo</span>
-                    <select
-                      className={fieldClass}
-                      value={form.type}
-                      onChange={(e) =>
-                        setForm((current) => ({
+                    <Select value={form.type} onValueChange={(value) => setForm((current) => ({
                           ...current,
-                          type: e.target.value as TrainingType,
-                        }))
-                      }
-                    >
-                      {Object.entries(trainingTypeLabel).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                          type: value as TrainingType,
+                        }))} options={[...Object.entries(trainingTypeLabel).map(([value, label]) => ({ value: value, label: label }))]} />
                   </label>
                   <label className="space-y-1 text-sm">
-                    <span className="font-medium">Duracao (min)</span>
+                    <span className="font-medium">Duração (min)</span>
                     <Input
                       type="number"
                       min={1}
@@ -165,7 +152,7 @@ export function AcademyPage() {
                 </div>
 
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium">Link do conteudo</span>
+                  <span className="font-medium">Link do conteúdo</span>
                   <Input
                     type="url"
                     placeholder="https://"
@@ -180,7 +167,7 @@ export function AcademyPage() {
                 </label>
 
                 {createItem.error ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                     {createItem.error.message}
                   </div>
                 ) : null}
@@ -217,7 +204,7 @@ export function AcademyPage() {
               <MetricCard
                 title="Treinamentos"
                 value={stats.total}
-                detail="Conteudos ativos"
+                detail="Conteúdos ativos"
                 icon={<BookOpen className="size-5" />}
               />
               <MetricCard
@@ -229,13 +216,13 @@ export function AcademyPage() {
               <MetricCard
                 title="Carga estimada"
                 value={`${stats.minutes} min`}
-                detail="Somando conteudos ativos"
+                detail="Somando conteúdos ativos"
                 icon={<Clock className="size-5" />}
               />
               <MetricCard
                 title="Onboarding"
                 value={stats.percent === 100 && stats.total > 0 ? "Completo" : "Em curso"}
-                detail="Status do usuario atual"
+                detail="Status do usuário atual"
                 icon={<GraduationCap className="size-5" />}
               />
             </BentoGrid>
@@ -243,7 +230,7 @@ export function AcademyPage() {
             {(items.data ?? []).length === 0 ? (
               <StateBlock
                 title="Nenhum treinamento cadastrado"
-                description="Adicione o primeiro conteudo para estruturar o onboarding."
+                description="Adicione o primeiro conteúdo para estruturar o onboarding."
               />
             ) : (
               <div className="grid gap-4 xl:grid-cols-2">
@@ -251,7 +238,7 @@ export function AcademyPage() {
                   const completed = stats.completedIds.has(item.id)
 
                   return (
-                    <Card key={item.id} className="border bg-white shadow-sm">
+                    <Card key={item.id} className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                       <CardHeader>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -275,12 +262,12 @@ export function AcademyPage() {
                       <CardContent className="flex flex-wrap items-center gap-2">
                         {item.content_url ? (
                           <a
-                            className="inline-flex h-8 items-center justify-center rounded-lg border bg-white px-2.5 text-sm font-medium hover:bg-slate-100"
+                            className="inline-flex h-8 items-center justify-center rounded-lg border bg-white px-2.5 text-sm font-medium hover:bg-slate-100 dark:bg-[color:var(--bg-surface)] dark:hover:bg-slate-800"
                             href={item.content_url}
                             target="_blank"
                             rel="noreferrer"
                           >
-                            Abrir conteudo
+                            Abrir conteúdo
                           </a>
                         ) : null}
                         <Button

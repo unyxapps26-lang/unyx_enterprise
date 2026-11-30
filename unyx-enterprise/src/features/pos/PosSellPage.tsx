@@ -79,11 +79,8 @@ import type {
   ProductVariant,
 } from "@/types/domain"
 
-const fieldClass =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:bg-slate-100"
-
 const textareaClass =
-  "min-h-16 w-full rounded-lg border bg-white px-2.5 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
+  "min-h-16 w-full rounded-lg border bg-white px-2.5 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50 dark:bg-[color:var(--bg-surface)]"
 
 const heldSalesStorageKey = "unyx-pos-held-sales-v1"
 
@@ -380,7 +377,7 @@ function cashSessionDescription(session: CashSession) {
 
 function ShortcutKey({ children }: { children: string }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-white px-1.5 font-mono text-[11px] font-semibold leading-none text-slate-900 shadow-sm">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-white px-1.5 font-mono text-[11px] font-semibold leading-none text-slate-900 shadow-sm dark:bg-[color:var(--bg-surface)] dark:text-slate-200">
       {children}
     </kbd>
   )
@@ -1779,9 +1776,9 @@ export function PosSellPage({
             <div className="mt-1 text-sm text-gray-500">Sistema operacional Unyx</div>
           </div>
           <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6 shadow-2xl">
-            <h1 className="text-lg font-bold">Caixa necessario</h1>
+            <h1 className="text-lg font-bold">Caixa necessário</h1>
             <p className="mt-2 text-sm text-gray-400">
-              Nenhum caixa esta aberto para operar venda e producao neste posto.
+              Nenhum caixa esta aberto para operar venda e produção neste posto.
             </p>
             {profile && canAccessUser(profile, "pos_cash") ? (
               <Button asChild className="mt-5 w-full bg-blue-600 text-white hover:bg-blue-500">
@@ -1869,7 +1866,7 @@ export function PosSellPage({
                   }`}
                 >
                   <ClipboardList className="size-4" />
-                  Producao
+                  Produção
                 </button>
               ) : null}
             </div>
@@ -1891,7 +1888,7 @@ export function PosSellPage({
               <button
                 type="button"
                 onClick={openOperatorDialog}
-                className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 font-bold text-gray-950 transition-colors hover:bg-amber-400"
+                className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 font-bold text-gray-950 transition-colors hover:bg-amber-400 dark:text-slate-200"
               >
                 <LockKeyhole className="size-3" />
                 Liberar PDV
@@ -1950,7 +1947,7 @@ export function PosSellPage({
                   <Input
                     ref={searchRef}
                     className="h-10 border-gray-700 bg-gray-800 pl-9 text-base text-white placeholder:text-gray-500"
-                    placeholder="Produto, codigo, SKU, categoria..."
+                    placeholder="Produto, código, SKU, categoria..."
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={handleSearchKeyDown}
@@ -1991,13 +1988,13 @@ export function PosSellPage({
               </CardHeader>
               <CardContent className="flex min-h-0 flex-1 flex-col space-y-3 p-3">
                 {saleError ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                     {saleError}
                   </div>
                 ) : null}
                 {!showProductList ? (
                   <div className="rounded-lg border border-dashed border-gray-700 bg-gray-900 px-3 py-6 text-center text-sm text-gray-500">
-                    Produtos recolhidos. Use a busca por codigo/nome ou clique em Mostrar.
+                    Produtos recolhidos. Use a busca por código/nome ou clique em Mostrar.
                   </div>
                 ) : filteredProducts.length === 0 ? (
                   <StateBlock title="Nenhum produto encontrado" />
@@ -2150,7 +2147,7 @@ export function PosSellPage({
                                   {itemHasPriceChange(item) ? (
                                     <Badge variant="destructive">
                                       <ShieldCheck className="size-3" />
-                                      Preco
+                                      Preço
                                     </Badge>
                                   ) : null}
                                   {item.half_and_half ? (
@@ -2259,7 +2256,7 @@ export function PosSellPage({
                               <div className="mt-2 space-y-2">
                                 {saleMode === "restaurant" ? (
                                   <label className="space-y-1 text-xs">
-                                    <span className="font-medium">Observacao do item</span>
+                                    <span className="font-medium">Observação do item</span>
                                     <Input
                                       className="h-7 border-gray-700 bg-gray-900 text-xs text-white placeholder:text-gray-500"
                                       value={item.notes}
@@ -2279,7 +2276,7 @@ export function PosSellPage({
                                         togglePrescriptionCheck(item.key, event.target.checked)
                                       }
                                     />
-                                    Receita/conferencia do item
+                                    Receita/conferência do item
                                   </label>
                                 ) : null}
                               </div>
@@ -2305,7 +2302,7 @@ export function PosSellPage({
                       </label>
                       {requiresAuthorization ? (
                         <label className="space-y-1 text-sm">
-                          <span className="font-medium">Autorizacao</span>
+                          <span className="font-medium">Autorização</span>
                           <Input
                             className="border-gray-700 bg-gray-800 text-white placeholder:text-gray-500"
                             value={managerAuthorization}
@@ -2485,42 +2482,22 @@ export function PosSellPage({
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="rounded-lg border bg-slate-50 p-3 text-sm text-slate-700">
+            <div className="rounded-lg border bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
               Selecione dois sabores. O PDV calcula metade do valor de cada sabor
               e soma as duas metades.
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Primeiro sabor</span>
-                <select
-                  className={fieldClass}
-                  value={halfAndHalfFirstKey}
-                  onChange={(event) => setHalfAndHalfFirstKey(event.target.value)}
-                >
-                  {halfAndHalfOptions.map((item) => (
-                    <option key={item.key} value={item.key}>
-                      {item.name} - {formatCurrency(item.unit_price)}
-                    </option>
-                  ))}
-                </select>
+                <Select value={halfAndHalfFirstKey} onValueChange={(value) => setHalfAndHalfFirstKey(value)} options={[...halfAndHalfOptions.map((item) => ({ value: item.key, label: `${item.name} - ${formatCurrency(item.unit_price)}` }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Segundo sabor</span>
-                <select
-                  className={fieldClass}
-                  value={halfAndHalfSecondKey}
-                  onChange={(event) => setHalfAndHalfSecondKey(event.target.value)}
-                >
-                  {halfAndHalfOptions.map((item) => (
-                    <option key={item.key} value={item.key}>
-                      {item.name} - {formatCurrency(item.unit_price)}
-                    </option>
-                  ))}
-                </select>
+                <Select value={halfAndHalfSecondKey} onValueChange={(value) => setHalfAndHalfSecondKey(value)} options={[...halfAndHalfOptions.map((item) => ({ value: item.key, label: `${item.name} - ${formatCurrency(item.unit_price)}` }))]} />
               </label>
             </div>
             {saleError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {saleError}
               </div>
             ) : null}
@@ -2558,7 +2535,7 @@ export function PosSellPage({
             </DialogTitle>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(event) => void handleOperatorUnlock(event)}>
-            <div className="rounded-lg border bg-slate-50 p-3 text-sm">
+            <div className="rounded-lg border bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
               <div className="text-muted-foreground">Caixa aberto para</div>
               <div className="font-semibold">
                 {session.employees?.name ?? "Caixa sem operador"}
@@ -2566,25 +2543,13 @@ export function PosSellPage({
             </div>
             <label className="space-y-1 text-sm">
               <span className="font-medium">Colaborador</span>
-              <select
-                className={fieldClass}
-                value={selectedOperatorEmployeeId}
-                onChange={(event) => {
+              <Select value={selectedOperatorEmployeeId} onValueChange={(value) => {
                   setOperatorSessionId(session.id)
                   setOperatorUnlocked(false)
-                  setOperatorEmployeeId(event.target.value)
+                  setOperatorEmployeeId(value)
                   setOperatorPassword("")
                   setOperatorError(null)
-                }}
-                disabled={!session || employees.isLoading}
-              >
-                <option value="">Selecione o colaborador</option>
-                {operatorOptions.map((employee) => (
-                  <option key={employee.id} value={employee.id}>
-                    {employee.name}
-                  </option>
-                ))}
-              </select>
+                }} disabled={!session || employees.isLoading} options={[{ value: "", label: "Selecione o colaborador" }, ...operatorOptions.map((employee) => ({ value: employee.id, label: employee.name }))]} />
               <span className="block text-xs text-muted-foreground">
                 Para liberar o PDV, selecione o mesmo colaborador responsavel pelo caixa.
               </span>
@@ -2603,7 +2568,7 @@ export function PosSellPage({
               />
             </label>
             {operatorError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {operatorError}
               </div>
             ) : null}
@@ -2640,31 +2605,31 @@ export function PosSellPage({
             onSubmit={(event) => void handleSaleSubmit(event)}
           >
             <div className="grid gap-3 md:grid-cols-3">
-              <div className="rounded-lg border bg-slate-50 p-3">
+              <div className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                 <div className="text-xs text-muted-foreground">Itens</div>
                 <div className="text-xl font-semibold">{formatQuantity(totalUnits)}</div>
               </div>
-              <div className="rounded-lg border bg-slate-50 p-3">
+              <div className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                 <div className="text-xs text-muted-foreground">Total</div>
                 <div className="text-xl font-semibold">{formatCurrency(finalTotal)}</div>
               </div>
-              <div className="rounded-lg border bg-slate-50 p-3">
+              <div className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                 <div className="text-xs text-muted-foreground">Falta</div>
-                <div className={remaining > 0.005 ? "text-xl font-semibold text-red-600" : "text-xl font-semibold text-emerald-700"}>
+                <div className={remaining > 0.005 ? "text-xl font-semibold text-red-600" : "text-xl font-semibold text-emerald-700 dark:text-emerald-300"}>
                   {formatCurrency(remaining)}
                 </div>
               </div>
             </div>
 
             {(requiresAuthorization || requiresPrescription) ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
                 <div className="flex items-center gap-2 font-medium">
                   <AlertTriangle className="size-4" />
-                  Conferencia necessaria
+                  Conferência necessaria
                 </div>
                 {requiresAuthorization ? (
                   <label className="mt-2 block space-y-1">
-                    <span>Autorizacao</span>
+                    <span>Autorização</span>
                     <Input
                       value={managerAuthorization}
                       onChange={(event) => setManagerAuthorization(event.target.value)}
@@ -2681,7 +2646,7 @@ export function PosSellPage({
                         setPrescriptionConfirmed(event.target.checked)
                       }
                     />
-                    Receita ou conferencia farmaceutica confirmada
+                    Receita ou conferência farmaceutica confirmada
                   </label>
                 ) : null}
               </div>
@@ -2702,18 +2667,7 @@ export function PosSellPage({
                   <div className="grid gap-2 md:grid-cols-[1fr_150px]">
                     <label className="space-y-1 text-sm">
                       <span className="font-medium">Cliente da entrega</span>
-                      <select
-                        className={fieldClass}
-                        value={deliveryForm.customer_id || selectedCustomerId}
-                        onChange={(event) => applyCustomerById(event.target.value)}
-                      >
-                        <option value="">Cliente avulso</option>
-                        {customerOptions.map((customer) => (
-                          <option key={customer.id} value={customer.id}>
-                            {customer.customer_code} - {customer.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Select value={deliveryForm.customer_id || selectedCustomerId} onValueChange={(value) => applyCustomerById(value)} options={[{ value: "", label: "Cliente avulso" }, ...customerOptions.map((customer) => ({ value: customer.id, label: `${customer.customer_code} - ${customer.name}` }))]} />
                     </label>
                     <label className="space-y-1 text-sm">
                       <span className="font-medium">Taxa</span>
@@ -2745,7 +2699,7 @@ export function PosSellPage({
                       />
                     </label>
                     <label className="space-y-1 text-sm">
-                      <span className="font-medium">Endereco</span>
+                      <span className="font-medium">Endereço</span>
                       <Input
                         required={deliveryEnabled}
                         value={deliveryForm.address_line}
@@ -2771,7 +2725,7 @@ export function PosSellPage({
                   </div>
                   <div className="grid gap-2 md:grid-cols-4">
                     <label className="space-y-1 text-sm">
-                      <span className="font-medium">Numero</span>
+                      <span className="font-medium">Número</span>
                       <Input
                         value={deliveryForm.address_number}
                         onChange={(event) =>
@@ -2848,7 +2802,7 @@ export function PosSellPage({
                   </div>
                   <div className="grid gap-2 md:grid-cols-2">
                     <label className="space-y-1 text-sm">
-                      <span className="font-medium">Referencia</span>
+                      <span className="font-medium">Referência</span>
                       <Input
                         value={deliveryForm.reference}
                         onChange={(event) =>
@@ -2860,7 +2814,7 @@ export function PosSellPage({
                       />
                     </label>
                     <label className="space-y-1 text-sm">
-                      <span className="font-medium">Previsao</span>
+                      <span className="font-medium">Previsão</span>
                       <Input
                         type="datetime-local"
                         value={deliveryForm.estimated_delivery_at}
@@ -2874,7 +2828,7 @@ export function PosSellPage({
                     </label>
                   </div>
                   <label className="space-y-1 text-sm">
-                    <span className="font-medium">Observacoes</span>
+                    <span className="font-medium">Observações</span>
                     <textarea
                       className={textareaClass}
                       value={deliveryForm.notes}
@@ -2907,19 +2861,7 @@ export function PosSellPage({
               </div>
               {payments.map((payment, index) => (
                 <div key={index} className="grid grid-cols-[1fr_120px_auto_auto] gap-2">
-                  <select
-                    className={fieldClass}
-                    value={payment.method}
-                    onChange={(event) =>
-                      updatePaymentMethod(index, event.target.value as PaymentMethod)
-                    }
-                  >
-                    {paymentMethodOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={payment.method} onValueChange={(value) => updatePaymentMethod(index, value as PaymentMethod)} options={[...paymentMethodOptions.map((option) => ({ value: option.value, label: option.label }))]} />
                   <Input
                     ref={index === 0 ? firstPaymentAmountRef : undefined}
                     type="number"
@@ -3010,12 +2952,12 @@ export function PosSellPage({
             <div className="rounded-lg border p-3 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>Total pago</span>
-                <span className={totalPaid >= finalTotal ? "text-emerald-700" : "text-red-600"}>
+                <span className={totalPaid >= finalTotal ? "text-emerald-700 dark:text-emerald-300" : "text-red-600"}>
                   {formatCurrency(totalPaid)}
                 </span>
               </div>
               {change > 0 ? (
-                <div className="flex justify-between font-semibold text-emerald-700">
+                <div className="flex justify-between font-semibold text-emerald-700 dark:text-emerald-300">
                   <span>Troco</span>
                   <span>{formatCurrency(change)}</span>
                 </div>
@@ -3035,7 +2977,7 @@ export function PosSellPage({
             </div>
 
             {saleError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {saleError}
               </div>
             ) : null}
@@ -3064,7 +3006,7 @@ export function PosSellPage({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="size-5" />
-              Cliente rapido
+              Cliente rápido
             </DialogTitle>
           </DialogHeader>
           <form className="space-y-3" onSubmit={(event) => void handleQuickCustomerSubmit(event)}>
@@ -3134,7 +3076,7 @@ export function PosSellPage({
             </div>
             <div className="grid gap-3 md:grid-cols-[1fr_110px_1fr]">
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Endereco</span>
+                <span className="font-medium">Endereço</span>
                 <Input
                   value={quickCustomerForm.address_line}
                   onChange={(event) =>
@@ -3146,7 +3088,7 @@ export function PosSellPage({
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Numero</span>
+                <span className="font-medium">Número</span>
                 <Input
                   value={quickCustomerForm.address_number}
                   onChange={(event) =>
@@ -3210,7 +3152,7 @@ export function PosSellPage({
               </label>
             </div>
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Referencia</span>
+              <span className="font-medium">Referência</span>
               <Input
                 value={quickCustomerForm.reference}
                 onChange={(event) =>

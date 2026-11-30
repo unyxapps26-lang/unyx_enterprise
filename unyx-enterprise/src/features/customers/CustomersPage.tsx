@@ -597,7 +597,7 @@ export function CustomersPage() {
           <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
             {editing ? (
               <div className="rounded-lg border bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-sm">
-                Codigo do cliente: <strong>{editing.customer_code}</strong>
+                Código do cliente: <strong>{editing.customer_code}</strong>
               </div>
             ) : null}
 

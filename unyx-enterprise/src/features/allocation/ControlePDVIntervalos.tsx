@@ -496,7 +496,7 @@ function breakStatusClassName(status: OperationalBreakStatus) {
   if (status === "atrasado") return "border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300"
   if (status === "liberado") return "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"
   if (status === "retornou") return "border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-  if (status === "cancelado") return "border-zinc-200 bg-zinc-50 text-zinc-600"
+  if (status === "cancelado") return "border-zinc-200 bg-zinc-50 text-zinc-600 dark:bg-slate-800/60 dark:border-slate-700"
   return "border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300"
 }
 
@@ -533,14 +533,14 @@ function badgeTone(
   if (schedule.status === "day_off" || schedule.status === "absent") {
     return {
       label: scheduleStatusLabel[schedule.status],
-      className: "border-zinc-200 bg-zinc-50 text-zinc-600",
+      className: "border-zinc-200 bg-zinc-50 text-zinc-600 dark:bg-slate-800/60 dark:border-slate-700",
     }
   }
 
   if (schedule.status === "finished" || schedule.status === "cancelled") {
     return {
       label: scheduleStatusLabel[schedule.status],
-      className: "border-neutral-200 bg-neutral-50 text-neutral-700",
+      className: "border-neutral-200 bg-neutral-50 text-neutral-700 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200",
     }
   }
 
@@ -572,7 +572,7 @@ function badgeTone(
 
   return {
     label: scheduleStatusLabel[schedule.status] ?? "Agendado",
-    className: "border-slate-200 bg-slate-50 text-slate-600",
+    className: "border-slate-200 bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:border-slate-700",
   }
 }
 
@@ -1664,7 +1664,7 @@ Use apenas se ninguém atrasou nem faltou.`
                             type="button"
                             size="sm"
                             variant="outline"
-                            className="h-8 rounded-full bg-white"
+                            className="h-8 rounded-full bg-white dark:bg-[color:var(--bg-surface)]"
                             disabled={isBreakMutationPending}
                             onClick={(event) => {
                               event.stopPropagation()
@@ -1749,7 +1749,7 @@ Use apenas se ninguém atrasou nem faltou.`
                               type="button"
                               size="sm"
                               variant="outline"
-                              className="h-8 rounded-full bg-white"
+                              className="h-8 rounded-full bg-white dark:bg-[color:var(--bg-surface)]"
                               disabled={isExitMutationPending}
                               onClick={(event) => {
                                 event.stopPropagation()

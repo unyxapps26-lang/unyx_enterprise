@@ -505,7 +505,7 @@ export function OperationalNotesPage() {
                   </div>
 
                   {submitError ? (
-                    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                       {submitError}
                     </p>
                   ) : null}
@@ -660,7 +660,7 @@ export function OperationalNotesPage() {
                               "cursor-grab rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] p-3 shadow-sm transition active:cursor-grabbing",
                               "hover:border-[color:var(--border-strong)]",
                               draggingNoteId === note.id && "opacity-40",
-                              overdue && "border-amber-300 bg-amber-50 dark:bg-amber-500/10"
+                              overdue && "border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"
                             )}
                           >
                             <div className="flex items-start justify-between gap-2">
@@ -818,7 +818,7 @@ export function OperationalNotesPage() {
         ) : null}
 
         {createNote.error || updateNote.error || deleteNote.error ? (
-          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[color:var(--text-secondary)]">
+          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[color:var(--text-secondary)] dark:bg-red-500/10 dark:border-red-500/30">
             <ClipboardEdit className="size-4" />
             {(createNote.error || updateNote.error || deleteNote.error)?.message}
           </div>

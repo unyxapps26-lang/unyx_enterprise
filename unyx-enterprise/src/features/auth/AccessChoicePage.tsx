@@ -43,7 +43,7 @@ export function AccessChoicePage() {
               Unyx Enterprise
             </div>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[color:var(--text-primary)]">
-              O que voce vai fazer agora?
+              O que você vai fazer agora?
             </h1>
           </div>
 
@@ -57,7 +57,7 @@ export function AccessChoicePage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-[color:var(--text-muted)]">
-                  Acessar painel completo, cadastros, relatorios, operacao e PDV.
+                  Acessar painel completo, cadastros, relatórios, operação e PDV.
                 </p>
                 <Button type="button" onClick={chooseSystem}>
                   Entrar no sistema
@@ -74,14 +74,14 @@ export function AccessChoicePage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-[color:var(--text-muted)]">
-                  Ir direto para vendas, caixa, produtos e historico do POS.
+                  Ir direto para vendas, caixa, produtos e histórico do POS.
                 </p>
                 <Button type="button" disabled={!canUsePos} onClick={choosePos}>
                   Abrir PDV
                 </Button>
                 {!canUsePos ? (
                   <div className="text-xs text-red-600">
-                    Seu usuario nao tem permissao para venda no PDV.
+                    Seu usuário não tem permissão para venda no PDV.
                   </div>
                 ) : null}
               </CardContent>

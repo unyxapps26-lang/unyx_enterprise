@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useBranches,
   useCommsPostComments,
@@ -34,11 +35,8 @@ import {
 import { formatDateTimeBR } from "@/lib/format"
 import type { CommsPostComment } from "@/types/domain"
 
-const fieldClass =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
-
 const textareaClass =
-  "min-h-28 w-full rounded-lg border bg-white px-2.5 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
+  "min-h-28 w-full rounded-lg border bg-white px-2.5 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50 dark:bg-[color:var(--bg-surface)]"
 
 export function CommsPage() {
   const posts = useCommsPosts()
@@ -108,8 +106,9 @@ export function CommsPage() {
   return (
     <>
       <PageHeader
+        large
         title="Unyx Comms"
-        description="Comunicados internos, avisos por filial ou setor e confirmacao de leitura."
+        description="Comunicados internos, avisos por filial ou setor e confirmação de leitura."
         action={
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -122,7 +121,7 @@ export function CommsPage() {
               <DialogHeader>
                 <DialogTitle>Publicar comunicado</DialogTitle>
                 <DialogDescription>
-                  O aviso fica visivel para a empresa e pode ser direcionado por filial ou setor.
+                  O aviso fica visível para a empresa e pode ser direcionado por filial ou setor.
                 </DialogDescription>
               </DialogHeader>
 
@@ -130,49 +129,23 @@ export function CommsPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
                     <span className="font-medium">Filial</span>
-                    <select
-                      className={fieldClass}
-                      value={form.branch_id}
-                      onChange={(e) =>
-                        setForm((current) => ({
+                    <Select value={form.branch_id} onValueChange={(value) => setForm((current) => ({
                           ...current,
-                          branch_id: e.target.value,
+                          branch_id: value,
                           sector_id: "",
-                        }))
-                      }
-                    >
-                      <option value="">Toda a empresa</option>
-                      {(branches.data ?? []).map((branch) => (
-                        <option key={branch.id} value={branch.id}>
-                          {branch.name}
-                        </option>
-                      ))}
-                    </select>
+                        }))} options={[{ value: "", label: "Toda a empresa" }, ...(branches.data ?? []).map((branch) => ({ value: branch.id, label: branch.name }))]} />
                   </label>
                   <label className="space-y-1 text-sm">
                     <span className="font-medium">Setor</span>
-                    <select
-                      className={fieldClass}
-                      value={form.sector_id}
-                      onChange={(e) =>
-                        setForm((current) => ({
+                    <Select value={form.sector_id} onValueChange={(value) => setForm((current) => ({
                           ...current,
-                          sector_id: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Todos os setores</option>
-                      {(sectors.data ?? []).map((sector) => (
-                        <option key={sector.id} value={sector.id}>
-                          {sector.name}
-                        </option>
-                      ))}
-                    </select>
+                          sector_id: value,
+                        }))} options={[{ value: "", label: "Todos os setores" }, ...(sectors.data ?? []).map((sector) => ({ value: sector.id, label: sector.name }))]} />
                   </label>
                 </div>
 
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium">Titulo</span>
+                  <span className="font-medium">Título</span>
                   <Input
                     required
                     value={form.title}
@@ -206,7 +179,7 @@ export function CommsPage() {
                 </label>
 
                 {createPost.error ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                     {createPost.error.message}
                   </div>
                 ) : null}
@@ -242,7 +215,7 @@ export function CommsPage() {
               const postComments = commentsByPost[post.id] ?? []
 
               return (
-                <Card key={post.id} className="border bg-white shadow-sm">
+                <Card key={post.id} className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -274,7 +247,7 @@ export function CommsPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">
                     {post.content}
                   </p>
                   <Button
@@ -292,7 +265,7 @@ export function CommsPage() {
                       {postComments.length} comentario(s)
                     </div>
                     {comments.isError ? (
-                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                         {comments.error.message}
                       </div>
                     ) : comments.isLoading ? (
@@ -304,12 +277,12 @@ export function CommsPage() {
                         {postComments.slice(-3).map((comment) => (
                           <div
                             key={comment.id}
-                            className="rounded-lg border bg-slate-50 px-3 py-2"
+                            className="rounded-lg border bg-slate-50 px-3 py-2 dark:bg-slate-800/60"
                           >
                             <div className="text-xs font-medium">
                               {comment.user_profiles?.name ?? "Usuario"}
                             </div>
-                            <p className="mt-1 text-sm text-slate-700">
+                            <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">
                               {comment.content}
                             </p>
                           </div>

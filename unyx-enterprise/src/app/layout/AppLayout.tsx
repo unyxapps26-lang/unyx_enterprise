@@ -44,7 +44,7 @@ const navGroupFooter: Record<string, { label: string; badge?: string; descriptio
   },
   "Unyx Control": {
     label: "Base administrativa",
-    description: "Organize dados mestres para manter a operacao consistente.",
+    description: "Organize dados mestres para manter a operação consistente.",
   },
   "Unyx POS": {
     label: "Frente de venda",
@@ -52,12 +52,12 @@ const navGroupFooter: Record<string, { label: string; badge?: string; descriptio
   },
   "Unyx Insight": {
     label: "Inteligencia",
-    description: "Transforme dados operacionais em analises e auditoria.",
+    description: "Transforme dados operacionais em análises e auditoria.",
   },
   Expansao: {
     label: "Recursos avancados",
     badge: "Novo",
-    description: "Ative modulos para comunicacao, treinamento, IA e engajamento.",
+    description: "Ative módulos para comunicacao, treinamento, IA e engajamento.",
   },
 }
 

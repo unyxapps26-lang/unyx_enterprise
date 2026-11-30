@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useBranches,
   useCashSessions,
@@ -44,9 +45,6 @@ import {
 } from "@/lib/posSession"
 import { useAppStore } from "@/store/useAppStore"
 import type { CashSession, PosCashMovementType } from "@/types/domain"
-
-const fieldClass =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
 
 const movementLabel: Record<PosCashMovementType, string> = {
   sale_cash_in: "Entrada de venda",
@@ -252,6 +250,7 @@ export function PosCashPage() {
   return (
     <>
       <PageHeader
+        large
         title="Caixa"
         description="Abertura, fechamento e movimentos de caixa."
         action={
@@ -292,7 +291,7 @@ export function PosCashPage() {
         ) : (
           <>
             {openSessions.length > 0 ? (
-              <Card id="caixas-abertos" className="scroll-mt-20 border bg-white shadow-sm">
+              <Card id="caixas-abertos" className="scroll-mt-20 border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Banknote className="size-5" />
@@ -345,7 +344,7 @@ export function PosCashPage() {
                   <MetricCard
                     title="Saldo esperado"
                     value={formatCurrency(session.expected_amount)}
-                    detail="Apos entradas e saidas"
+                    detail="Após entradas e saídas"
                     icon={<ArrowUpCircle className="size-5" />}
                   />
                   <MetricCard
@@ -356,7 +355,7 @@ export function PosCashPage() {
                   />
                 </BentoGrid>
 
-                <Card className="border bg-white shadow-sm">
+                <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Banknote className="size-5" />
@@ -412,18 +411,18 @@ export function PosCashPage() {
                 </Card>
               </>
             ) : (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
                 {openSessions.length > 0
                   ? "Selecione um caixa aberto para ver saldo, movimentos e fechamento."
                   : "Nenhum caixa aberto para esta filial. Abra um caixa para comecar a registrar vendas."}
               </div>
             )}
 
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <History className="size-5" />
-                  Historico de caixas
+                  Histórico de caixas
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -446,7 +445,7 @@ export function PosCashPage() {
                       </thead>
                       <tbody>
                         {(sessions.data ?? []).map((s) => (
-                          <tr key={s.id} className="border-b last:border-0 hover:bg-slate-50">
+                          <tr key={s.id} className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800">
                             <td className="px-4 py-3">{formatDateTimeBR(s.opened_at)}</td>
                             <td className="px-4 py-3">{cashSessionTitle(s)}</td>
                             <td className="px-4 py-3">{cashSessionDetail(s)}</td>
@@ -505,46 +504,19 @@ export function PosCashPage() {
             {activePosts.length > 0 && (
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Posto operacional</span>
-                <select
-                  className={fieldClass}
-                  value={openForm.post_id}
-                  onChange={(e) => setOpenForm((p) => ({ ...p, post_id: e.target.value }))}
-                >
-                  <option value="">Sem posto</option>
-                  {activePosts.map((post) => (
-                    <option
-                      key={post.id}
-                      value={post.id}
-                      disabled={openPostIds.has(post.id)}
-                    >
-                      {post.name}
-                      {openPostIds.has(post.id) ? " (ja aberto)" : ""}
-                    </option>
-                  ))}
-                </select>
+                <Select value={openForm.post_id} onValueChange={(value) => setOpenForm((p) => ({ ...p, post_id: value }))} options={[{ value: "", label: "Sem posto" }, ...activePosts.map((post) => ({ value: post.id, label: `${post.name}${openPostIds.has(post.id) ? " (ja aberto)" : ""}`, disabled: openPostIds.has(post.id) }))]} />
               </label>
             )}
 
             {activeEmployees.length > 0 && (
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Operador</span>
-                <select
-                  className={fieldClass}
-                  value={openForm.employee_id}
-                  onChange={(e) => setOpenForm((p) => ({ ...p, employee_id: e.target.value }))}
-                >
-                  <option value="">Selecione o operador</option>
-                  {activeEmployees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={openForm.employee_id} onValueChange={(value) => setOpenForm((p) => ({ ...p, employee_id: value }))} options={[{ value: "", label: "Selecione o operador" }, ...activeEmployees.map((emp) => ({ value: emp.id, label: emp.name }))]} />
               </label>
             )}
 
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Observacao</span>
+              <span className="font-medium">Observação</span>
               <Input
                 value={openForm.notes}
                 onChange={(e) => setOpenForm((p) => ({ ...p, notes: e.target.value }))}
@@ -552,7 +524,7 @@ export function PosCashPage() {
             </label>
 
             {openError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {openError}
               </div>
             ) : null}
@@ -574,7 +546,7 @@ export function PosCashPage() {
           </DialogHeader>
           <form className="space-y-4" onSubmit={(e) => void handleCloseSubmit(e)}>
             {session && (
-              <div className="rounded-lg border bg-slate-50 p-3 text-sm">
+              <div className="rounded-lg border bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
                 <div>
                   Saldo esperado:{" "}
                   <strong>{formatCurrency(session.expected_amount)}</strong>
@@ -594,14 +566,14 @@ export function PosCashPage() {
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Observacao</span>
+              <span className="font-medium">Observação</span>
               <Input
                 value={closeForm.notes}
                 onChange={(e) => setCloseForm((p) => ({ ...p, notes: e.target.value }))}
               />
             </label>
             {closeError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {closeError}
               </div>
             ) : null}
@@ -623,17 +595,10 @@ export function PosCashPage() {
           <form className="space-y-4" onSubmit={(e) => void handleMovSubmit(e)}>
             <label className="space-y-1 text-sm">
               <span className="font-medium">Tipo de movimento</span>
-              <select
-                className={fieldClass}
-                value={movForm.movement_type}
-                onChange={(e) =>
-                  setMovForm((p) => ({
+              <Select value={movForm.movement_type} onValueChange={(value) => setMovForm((p) => ({
                     ...p,
-                    movement_type: e.target.value as PosCashMovementType,
-                  }))
-                }
-              >
-                {(
+                    movement_type: value as PosCashMovementType,
+                  }))} options={[...(
                   [
                     "sangria",
                     "cash_in",
@@ -641,12 +606,7 @@ export function PosCashPage() {
                     "change_reinforcement",
                     "adjustment",
                   ] as PosCashMovementType[]
-                ).map((type) => (
-                  <option key={type} value={type}>
-                    {movementLabel[type]}
-                  </option>
-                ))}
-              </select>
+                ).map((type) => ({ value: type, label: movementLabel[type] }))]} />
             </label>
             <label className="space-y-1 text-sm">
               <span className="font-medium">Valor *</span>
@@ -661,14 +621,14 @@ export function PosCashPage() {
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Observacao</span>
+              <span className="font-medium">Observação</span>
               <Input
                 value={movForm.notes}
                 onChange={(e) => setMovForm((p) => ({ ...p, notes: e.target.value }))}
               />
             </label>
             {movError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {movError}
               </div>
             ) : null}

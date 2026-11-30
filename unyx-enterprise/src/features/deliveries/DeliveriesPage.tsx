@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useBranches,
   useCreateDeliveryOrder,
@@ -59,9 +60,6 @@ import type {
   DeliveryStatus,
   UserRole,
 } from "@/types/domain"
-
-const fieldClass =
-  "h-8 w-full rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] px-2.5 text-sm text-[color:var(--text-primary)] outline-none transition-colors placeholder:text-[color:var(--text-muted)] focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:bg-[color:var(--bg-muted)] disabled:text-[color:var(--text-muted)] disabled:opacity-70"
 
 const textareaClass =
   "min-h-20 w-full rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] px-2.5 py-2 text-sm text-[color:var(--text-primary)] outline-none transition-colors placeholder:text-[color:var(--text-muted)] focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:bg-[color:var(--bg-muted)] disabled:text-[color:var(--text-muted)] disabled:opacity-70"
@@ -623,6 +621,7 @@ export function DeliveriesPage() {
   return (
     <>
       <PageHeader
+        large
         title="Controle de Entregas"
         description="Acompanhe entregas vindas do PDV e pedidos criados manualmente por filial."
         action={
@@ -705,39 +704,13 @@ export function DeliveriesPage() {
                     <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[color:var(--text-muted)]" />
                     <Input
                       className="h-8 pl-9 text-xs"
-                      placeholder="Buscar cliente, telefone, endereco ou entregador"
+                      placeholder="Buscar cliente, telefone, endereço ou entregador"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
                   </div>
-                  <select
-                    className={cn(fieldClass, "w-40 text-xs")}
-                    value={statusFilter}
-                    onChange={(event) =>
-                      setStatusFilter(event.target.value as DeliveryStatus | "all")
-                    }
-                  >
-                    <option value="all">Todos os status</option>
-                    {statusOptions.map((status) => (
-                      <option key={status} value={status}>
-                        {deliveryStatusLabel[status]}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className={cn(fieldClass, "w-36 text-xs")}
-                    value={sourceFilter}
-                    onChange={(event) =>
-                      setSourceFilter(event.target.value as DeliverySource | "all")
-                    }
-                  >
-                    <option value="all">Todas as origens</option>
-                    {sourceOptions.map((source) => (
-                      <option key={source} value={source}>
-                        {deliverySourceLabel[source]}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as DeliveryStatus | "all")} className="w-40" options={[{ value: "all", label: "Todos os status" }, ...statusOptions.map((status) => ({ value: status, label: deliveryStatusLabel[status] }))]} />
+                  <Select value={sourceFilter} onValueChange={(value) => setSourceFilter(value as DeliverySource | "all")} className="w-36" options={[{ value: "all", label: "Todas as origens" }, ...sourceOptions.map((source) => ({ value: source, label: deliverySourceLabel[source] }))]} />
                 </div>
               </div>
 
@@ -974,102 +947,39 @@ export function DeliveriesPage() {
             <div className="grid gap-3 sm:grid-cols-4">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Filial</span>
-                <select
-                  required
-                  className={fieldClass}
-                  value={form.branch_id}
-                  onChange={(event) =>
-                    setForm((current) => ({
+                <Select value={form.branch_id} onValueChange={(value) => setForm((current) => ({
                       ...current,
-                      branch_id: event.target.value,
+                      branch_id: value,
                       assigned_employee_id: "",
                       customer_id: "",
-                    }))
-                  }
-                >
-                  <option value="">Selecione</option>
-                  {(branches.data ?? []).map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
+                    }))} required options={[{ value: "", label: "Selecione" }, ...(branches.data ?? []).map((branch) => ({ value: branch.id, label: branch.name }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Origem</span>
-                <select
-                  className={fieldClass}
-                  disabled={Boolean(editing?.sale_id)}
-                  value={form.source}
-                  onChange={(event) =>
-                    setForm((current) => ({
+                <Select value={form.source} onValueChange={(value) => setForm((current) => ({
                       ...current,
-                      source: event.target.value as DeliverySource,
-                    }))
-                  }
-                >
-                  {sourceOptions.map((source) => (
-                    <option key={source} value={source}>
-                      {deliverySourceLabel[source]}
-                    </option>
-                  ))}
-                </select>
+                      source: value as DeliverySource,
+                    }))} disabled={Boolean(editing?.sale_id)} options={[...sourceOptions.map((source) => ({ value: source, label: deliverySourceLabel[source] }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Status</span>
-                <select
-                  className={fieldClass}
-                  value={form.status}
-                  onChange={(event) =>
-                    setForm((current) => ({
+                <Select value={form.status} onValueChange={(value) => setForm((current) => ({
                       ...current,
-                      status: event.target.value as DeliveryStatus,
-                    }))
-                  }
-                >
-                  {statusOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {deliveryStatusLabel[status]}
-                    </option>
-                  ))}
-                </select>
+                      status: value as DeliveryStatus,
+                    }))} options={[...statusOptions.map((status) => ({ value: status, label: deliveryStatusLabel[status] }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Prioridade</span>
-                <select
-                  className={fieldClass}
-                  value={form.priority}
-                  onChange={(event) =>
-                    setForm((current) => ({
+                <Select value={form.priority} onValueChange={(value) => setForm((current) => ({
                       ...current,
-                      priority: event.target.value as DeliveryPriority,
-                    }))
-                  }
-                >
-                  {priorityOptions.map((priority) => (
-                    <option key={priority} value={priority}>
-                      {priorityLabel[priority]}
-                    </option>
-                  ))}
-                </select>
+                      priority: value as DeliveryPriority,
+                    }))} options={[...priorityOptions.map((priority) => ({ value: priority, label: priorityLabel[priority] }))]} />
               </label>
             </div>
 
             <label className="space-y-1 text-sm">
               <span className="font-medium">Cliente cadastrado</span>
-              <select
-                className={fieldClass}
-                value={form.customer_id}
-                onChange={(event) => applyCustomer(event.target.value)}
-              >
-                <option value="">Preencher manualmente</option>
-                {customerOptions.map((customer: Customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.customer_code} - {customer.name}
-                    {customer.phone ? ` (${customer.phone})` : ""}
-                  </option>
-                ))}
-              </select>
+              <Select value={form.customer_id} onValueChange={(value) => applyCustomer(value)} options={[{ value: "", label: "Preencher manualmente" }, ...customerOptions.map((customer: Customer) => ({ value: customer.id, label: customer.phone ? `${customer.customer_code} - ${customer.name} (${customer.phone})` : `${customer.customer_code} - ${customer.name}` }))]} />
             </label>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1114,7 +1024,7 @@ export function DeliveriesPage() {
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Endereco</span>
+                <span className="font-medium">Endereço</span>
                 <Input
                   required
                   value={form.address_line}
@@ -1141,7 +1051,7 @@ export function DeliveriesPage() {
 
             <div className="grid gap-3 sm:grid-cols-4">
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Numero</span>
+                <span className="font-medium">Número</span>
                 <Input
                   value={form.address_number}
                   onChange={(event) =>
@@ -1199,7 +1109,7 @@ export function DeliveriesPage() {
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Referencia</span>
+                <span className="font-medium">Referência</span>
                 <Input
                   value={form.reference}
                   onChange={(event) =>
@@ -1212,23 +1122,10 @@ export function DeliveriesPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Entregador interno</span>
-                <select
-                  className={fieldClass}
-                  value={form.assigned_employee_id}
-                  onChange={(event) =>
-                    setForm((current) => ({
+                <Select value={form.assigned_employee_id} onValueChange={(value) => setForm((current) => ({
                       ...current,
-                      assigned_employee_id: event.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Nao definido</option>
-                  {(employees.data ?? []).map((employee) => (
-                    <option key={employee.id} value={employee.id}>
-                      {employee.name}
-                    </option>
-                  ))}
-                </select>
+                      assigned_employee_id: value,
+                    }))} options={[{ value: "", label: "Não definido" }, ...(employees.data ?? []).map((employee) => ({ value: employee.id, label: employee.name }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Entregador externo</span>
@@ -1244,22 +1141,10 @@ export function DeliveriesPage() {
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Pagamento</span>
-                <select
-                  className={fieldClass}
-                  value={form.payment_status}
-                  onChange={(event) =>
-                    setForm((current) => ({
+                <Select value={form.payment_status} onValueChange={(value) => setForm((current) => ({
                       ...current,
-                      payment_status: event.target.value as DeliveryPaymentStatus,
-                    }))
-                  }
-                >
-                  {paymentOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {paymentStatusLabel[status]}
-                    </option>
-                  ))}
-                </select>
+                      payment_status: value as DeliveryPaymentStatus,
+                    }))} options={[...paymentOptions.map((status) => ({ value: status, label: paymentStatusLabel[status] }))]} />
               </label>
             </div>
 
@@ -1308,7 +1193,7 @@ export function DeliveriesPage() {
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Previsao</span>
+                <span className="font-medium">Previsão</span>
                 <Input
                   type="datetime-local"
                   value={form.estimated_delivery_at}
@@ -1335,7 +1220,7 @@ export function DeliveriesPage() {
             </label>
 
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Observacoes</span>
+              <span className="font-medium">Observações</span>
               <textarea
                 className={textareaClass}
                 value={form.notes}

@@ -55,7 +55,7 @@ function SaleDetailRow({ saleId }: { saleId: string }) {
 
   return (
     <tr>
-      <td colSpan={6} className="bg-slate-50 px-6 py-4">
+      <td colSpan={6} className="bg-slate-50 px-6 py-4 dark:bg-slate-800/60">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -103,7 +103,7 @@ function SaleRow({ sale }: { sale: Sale }) {
   return (
     <>
       <tr
-        className="cursor-pointer border-b last:border-0 hover:bg-slate-50"
+        className="cursor-pointer border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800"
         onClick={() => setExpanded((v) => !v)}
       >
         <td className="px-4 py-3">
@@ -153,16 +153,11 @@ export function PosSalesPage() {
   return (
     <>
       <PageHeader
-        title="Historico de vendas"
+        large
+        title="Histórico de vendas"
         description="Vendas registradas no PDV por dia."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Input
-              className="w-40"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
             <Button
               variant="outline"
               size="icon"
@@ -176,13 +171,22 @@ export function PosSalesPage() {
       />
 
       <div className="space-y-6 p-6">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-[color:var(--bg-surface)] p-3 shadow-sm">
+          <span className="text-sm font-medium">Dia</span>
+          <Input
+                className="w-40"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+        </div>
         {sales.isLoading ? (
           <StateBlock type="loading" title="Carregando vendas" />
         ) : sales.error ? (
           <StateBlock
             type="error"
             title="Erro ao carregar vendas"
-            description="Rode supabase/pos_setup.sql no SQL Editor para ativar o modulo POS."
+            description="Rode supabase/pos_setup.sql no SQL Editor para ativar o módulo POS."
           />
         ) : (
           <>
@@ -207,7 +211,7 @@ export function PosSalesPage() {
               />
             </BentoGrid>
 
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <CardTitle>Vendas do dia</CardTitle>
               </CardHeader>

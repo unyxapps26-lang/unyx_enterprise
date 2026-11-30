@@ -384,7 +384,7 @@ export function AlertsPage() {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="border-emerald-200 bg-[color:var(--bg-surface)] text-[color:var(--text-primary)] hover:bg-[color:var(--bg-surface-soft)]"
+                className="border-emerald-200 bg-[color:var(--bg-surface)] text-[color:var(--text-primary)] hover:bg-[color:var(--bg-surface-soft)] dark:border-emerald-500/30"
                 onClick={() => setView("review")}
               >
                 Ver revisão ({reviewItems.length})

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useBranches,
   useReconcileSchedulesByScale,
@@ -49,9 +50,6 @@ function getRelativeISODate(daysOffset: number) {
 function eventDay(eventTime: string) {
   return localDateKey(new Date(eventTime))
 }
-
-const filterClass =
-  "h-9 rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
 
 export function ReportsPage() {
   const events = useReportEvents()
@@ -179,10 +177,10 @@ export function ReportsPage() {
       { key: "sector", label: "Setor" },
       { key: "absences", label: "Faltas" },
       { key: "delays", label: "Atrasos" },
-      { key: "occurrences", label: "Ocorrencias" },
+      { key: "occurrences", label: "Ocorrências" },
       { key: "total", label: "Total" },
       { key: "days", label: "Dias com problema" },
-      { key: "previous", label: "Periodo anterior" },
+      { key: "previous", label: "Período anterior" },
       { key: "recurrent", label: "Reincidente" },
     ]
     const rows = recurrence.map((row) => ({ ...row, recurrent: row.recurrent ? "Sim" : "Nao" }))
@@ -285,7 +283,7 @@ export function ReportsPage() {
       { key: "event_type_label", label: "Tipo de evento" },
       { key: "branch_name", label: "Filial" },
       { key: "sector_name", label: "Setor" },
-      { key: "notes", label: "Observacoes" },
+      { key: "notes", label: "Observações" },
     ]
     const rows = filteredEvents.map((e) => ({
       event_time: e.event_time,
@@ -301,65 +299,11 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader
+        large
         title="Relatórios"
         description="Métricas agregadas de frequência e ocorrências operacionais."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Input
-              className="w-36"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-            <span className="text-sm text-muted-foreground">até</span>
-            <Input
-              className="w-36"
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-            {employeeOptions.length > 0 ? (
-              <select
-                className={filterClass}
-                value={employeeFilter}
-                onChange={(e) => setEmployeeFilter(e.target.value)}
-              >
-                <option value="">Todos os colaboradores</option>
-                {employeeOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.name}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            {branchOptions.length > 1 ? (
-              <select
-                className={filterClass}
-                value={branchFilter}
-                onChange={(e) => setBranchFilter(e.target.value)}
-              >
-                <option value="">Todas as filiais</option>
-                {branchOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.name}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            {sectorOptions.length > 0 ? (
-              <select
-                className={filterClass}
-                value={sectorFilter}
-                onChange={(e) => setSectorFilter(e.target.value)}
-              >
-                <option value="">Todos os setores</option>
-                {sectorOptions.map((sector) => (
-                  <option key={sector} value={sector}>
-                    {sector}
-                  </option>
-                ))}
-              </select>
-            ) : null}
             <Button
               variant="outline"
               size="sm"
@@ -374,6 +318,31 @@ export function ReportsPage() {
       />
 
       <div className="space-y-6 p-6">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-[color:var(--bg-surface)] p-3 shadow-sm">
+          <span className="text-sm font-medium">Período</span>
+              <Input
+                className="w-36"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+              <span className="text-sm text-muted-foreground">até</span>
+              <Input
+                className="w-36"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+              {employeeOptions.length > 0 ? (
+                <Select className="w-52" value={employeeFilter} onValueChange={(value) => setEmployeeFilter(value)} options={[{ value: "", label: "Todos os colaboradores" }, ...employeeOptions.map((opt) => ({ value: opt.id, label: opt.name }))]} />
+              ) : null}
+              {branchOptions.length > 1 ? (
+                <Select className="w-44" value={branchFilter} onValueChange={(value) => setBranchFilter(value)} options={[{ value: "", label: "Todas as filiais" }, ...branchOptions.map((opt) => ({ value: opt.id, label: opt.name }))]} />
+              ) : null}
+              {sectorOptions.length > 0 ? (
+                <Select className="w-44" value={sectorFilter} onValueChange={(value) => setSectorFilter(value)} options={[{ value: "", label: "Todos os setores" }, ...sectorOptions.map((sector) => ({ value: sector, label: sector }))]} />
+              ) : null}
+        </div>
         {events.isLoading ? (
           <StateBlock type="loading" title="Carregando relatório" />
         ) : events.isError ? (
@@ -405,14 +374,14 @@ export function ReportsPage() {
                 value={stats.absences}
                 detail="Ausências detectadas"
                 icon={<Users className="size-5" />}
-                className={stats.absences > 0 ? "border-red-200" : undefined}
+                className={stats.absences > 0 ? "border-red-200 dark:border-red-500/30" : undefined}
               />
               <MetricCard
                 title="Atrasos"
                 value={stats.delays}
                 detail="Entradas tardias"
                 icon={<Clock className="size-5" />}
-                className={stats.delays > 0 ? "border-amber-200" : undefined}
+                className={stats.delays > 0 ? "border-amber-200 dark:border-amber-500/30" : undefined}
               />
               <MetricCard
                 title="Ocorrências"
@@ -442,7 +411,7 @@ export function ReportsPage() {
               const occurrencesDelta = delta(stats.occurrences, prevOccurrences)
               if (prevPeriodEvents.length === 0) return null
               return (
-                <Card className="border bg-white shadow-sm">
+                <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                   <CardHeader>
                     <CardTitle>Comparativo com periodo anterior ({periodDays} dias)</CardTitle>
                   </CardHeader>
@@ -451,9 +420,9 @@ export function ReportsPage() {
                       {[
                         { label: "Faltas", cur: stats.absences, prev: prevAbsences, delta: absencesDelta },
                         { label: "Atrasos", cur: stats.delays, prev: prevDelays, delta: delaysDelta },
-                        { label: "Ocorrencias", cur: stats.occurrences, prev: prevOccurrences, delta: occurrencesDelta },
+                        { label: "Ocorrências", cur: stats.occurrences, prev: prevOccurrences, delta: occurrencesDelta },
                       ].map((item) => (
-                        <div key={item.label} className="rounded-lg border bg-slate-50 p-3">
+                        <div key={item.label} className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                           <div className="text-xs text-muted-foreground">{item.label}</div>
                           <div className="mt-1 flex items-end gap-2">
                             <span className="text-xl font-bold">{item.cur}</span>
@@ -472,7 +441,7 @@ export function ReportsPage() {
               )
             })()}
 
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <CardTitle>Eventos por dia</CardTitle>
               </CardHeader>
@@ -579,13 +548,13 @@ export function ReportsPage() {
             </Card>
 
             <div className="grid gap-4 xl:grid-cols-2">
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
-                  <CardTitle>Colaboradores com mais ocorrencias</CardTitle>
+                  <CardTitle>Colaboradores com mais ocorrências</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {stats.topEmployees.length === 0 ? (
-                    <StateBlock title="Nenhuma ocorrencia no periodo" />
+                    <StateBlock title="Nenhuma ocorrência no período" />
                   ) : (
                     <div className="h-52">
                       <ResponsiveContainer width="100%" height="100%">
@@ -602,13 +571,13 @@ export function ReportsPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Distribuicao por tipo de evento</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {typeChartData.length === 0 ? (
-                    <StateBlock title="Sem eventos no periodo" />
+                    <StateBlock title="Sem eventos no período" />
                   ) : (
                     <div className="h-52">
                       <ResponsiveContainer width="100%" height="100%">
@@ -627,7 +596,7 @@ export function ReportsPage() {
             </div>
 
             <div className="grid gap-4 xl:grid-cols-2">
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Eventos por filial</CardTitle>
                 </CardHeader>
@@ -639,7 +608,7 @@ export function ReportsPage() {
                       {stats.topBranches.map((branch) => (
                         <div
                           key={branch.name}
-                          className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2 text-sm"
+                          className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60"
                         >
                           <span className="font-medium">{branch.name}</span>
                           <span className="text-muted-foreground">
@@ -652,7 +621,7 @@ export function ReportsPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Eventos por setor</CardTitle>
                 </CardHeader>
@@ -664,7 +633,7 @@ export function ReportsPage() {
                       {stats.topSectors.map((sector) => (
                         <div
                           key={sector.name}
-                          className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2 text-sm"
+                          className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60"
                         >
                           <span className="font-medium">{sector.name}</span>
                           <span className="text-muted-foreground">

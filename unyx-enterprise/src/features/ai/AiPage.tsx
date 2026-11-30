@@ -216,7 +216,7 @@ type AiCapabilityCard = {
 
 const aiCapabilityCards: AiCapabilityCard[] = [
   {
-    title: "Gestao de escalas semanais",
+    title: "Gestão de escalas semanais",
     objective:
       "Organiza turnos, evita sobrecarga e protege horarios criticos.",
     execution:
@@ -249,7 +249,7 @@ const aiCapabilityCards: AiCapabilityCard[] = [
     requiresConfirmation: false,
   },
   {
-    title: "Gestao de estoque",
+    title: "Gestão de estoque",
     objective:
       "Evita ruptura e excesso com leitura dos itens mais sensiveis.",
     execution:
@@ -260,7 +260,7 @@ const aiCapabilityCards: AiCapabilityCard[] = [
     requiresConfirmation: false,
   },
   {
-    title: "Alertas e notificacoes",
+    title: "Alertas e notificações",
     objective:
       "Destaca o que exige acao imediata do gestor.",
     execution:
@@ -271,7 +271,7 @@ const aiCapabilityCards: AiCapabilityCard[] = [
     requiresConfirmation: false,
   },
   {
-    title: "Relatorios e analises",
+    title: "Relatórios e análises",
     objective:
       "Consolida dados para leitura semanal e mensal.",
     execution:
@@ -282,7 +282,7 @@ const aiCapabilityCards: AiCapabilityCard[] = [
     requiresConfirmation: false,
   },
   {
-    title: "Previsao de demanda",
+    title: "Previsão de demanda",
     objective:
       "Antecipar picos de movimento para ajustar escala e estoque.",
     execution:
@@ -468,7 +468,7 @@ export function AiPage() {
             : "Nenhum status critico ativo no momento.",
       },
       {
-        title: "Previsao de atraso",
+        title: "Previsão de atraso",
         severity: delays.length >= 3 ? "medio" : "normal",
         description:
           delays.length >= 3
@@ -737,8 +737,9 @@ export function AiPage() {
   return (
     <>
       <PageHeader
+        large
         title="Unyx AI"
-        description="Leitura automatica dos dados operacionais para antecipar riscos e sugerir acoes."
+        description="Leitura automática dos dados operacionais para antecipar riscos e sugerir ações."
         action={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -748,7 +749,7 @@ export function AiPage() {
               disabled={isDataLoading || aiAgent.isPending}
             >
               <FileText className="size-4" />
-              Relatorio de atrasos
+              Relatório de atrasos
             </Button>
             <Button
               type="button"
@@ -782,11 +783,11 @@ export function AiPage() {
           }}
         />
 
-        <Card className="border bg-white shadow-sm">
+        <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
           <CardHeader className="pb-3">
             <CardTitle className="flex flex-wrap items-center gap-2">
               <ListChecks className="size-5" />
-              <span className="flex-1">Fila de acoes da IA</span>
+              <span className="flex-1">Fila de ações da IA</span>
               <Badge variant="outline">
                 {(queuedActions.data ?? []).length} aberta(s)
               </Badge>
@@ -796,15 +797,15 @@ export function AiPage() {
             {queuedActions.isLoading ? (
               <StateBlock type="loading" title="Carregando fila da IA" />
             ) : (queuedActions.data ?? []).length === 0 ? (
-              <div className="rounded-lg border bg-slate-50 px-3 py-2 text-sm text-muted-foreground">
-                Nenhuma acao pendente. Ao executar o agente, sugestoes e bloqueios passam a ficar salvos aqui.
+              <div className="rounded-lg border bg-slate-50 px-3 py-2 text-sm text-muted-foreground dark:bg-slate-800/60">
+                Nenhuma ação pendente. Ao executar o agente, sugestoes e bloqueios passam a ficar salvos aqui.
               </div>
             ) : (
               <div className="grid gap-2 lg:grid-cols-2">
                 {(queuedActions.data ?? []).slice(0, 8).map((action) => (
                   <div
                     key={action.id}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                    className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:bg-slate-800/60 dark:border-slate-700"
                   >
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
@@ -820,7 +821,7 @@ export function AiPage() {
                       </Badge>
                     </div>
                     {action.reason ? (
-                      <div className="mt-2 rounded-md border bg-white px-2 py-1.5 text-xs text-muted-foreground">
+                      <div className="mt-2 rounded-md border bg-white px-2 py-1.5 text-xs text-muted-foreground dark:bg-[color:var(--bg-surface)]">
                         {action.reason}
                       </div>
                     ) : null}
@@ -876,7 +877,7 @@ export function AiPage() {
           </CardContent>
         </Card>
 
-        <Card className="border bg-white shadow-sm">
+        <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
           <CardHeader className="pb-3">
             <CardTitle className="flex flex-wrap items-center gap-2">
               <Database className="size-5" />
@@ -890,13 +891,13 @@ export function AiPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {isAgentInsightStale ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                A ultima leitura da IA tem mais de 15 minutos. Execute o agente para atualizar a decisao.
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
+                A última leitura da IA tem mais de 15 minutos. Execute o agente para atualizar a decisao.
               </div>
             ) : null}
             <div className="grid gap-2 md:grid-cols-4">
               {contextHealth.map((item) => (
-                <div key={item.label} className="rounded-lg border bg-slate-50 p-3">
+                <div key={item.label} className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                   <div className="text-xs text-muted-foreground">{item.label}</div>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <span className="text-xl font-semibold">{item.value}</span>
@@ -930,13 +931,13 @@ export function AiPage() {
               </div>
             ) : (
               <div className="text-sm text-muted-foreground">
-                Execute o agente para registrar quais fontes entraram na analise.
+                Execute o agente para registrar quais fontes entraram na análise.
               </div>
             )}
           </CardContent>
         </Card>
 
-        <Card className="border bg-white shadow-sm">
+        <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
           <CardHeader className="pb-3">
             <CardTitle className="flex flex-wrap items-center gap-2">
               <Sparkles className="size-5" />
@@ -944,15 +945,15 @@ export function AiPage() {
               <Badge variant="outline">9 capacidades</Badge>
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Esta e a base operacional que orienta analises, alertas e sugerencias.
+              Esta e a base operacional que orienta análises, alertas e sugerencias.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
               {aiCapabilityCards.map((capability) => (
-                <div key={capability.title} className="rounded-lg border bg-slate-50 p-3">
+                <div key={capability.title} className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                   <div className="flex items-start gap-3">
-                    <div className="rounded-md border bg-white p-2 text-slate-700">
+                    <div className="rounded-md border bg-white p-2 text-slate-700 dark:bg-[color:var(--bg-surface)] dark:text-slate-200">
                       <capability.icon className="size-4" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1017,7 +1018,7 @@ export function AiPage() {
           />
         ) : (
           <>
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <CardTitle className="flex items-center gap-2">
@@ -1046,11 +1047,11 @@ export function AiPage() {
                 {agentInsight ? (
                   <>
                     {agentInsight.warning ? (
-                      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
                         {agentInsight.warning}
                       </div>
                     ) : null}
-                    <div className="rounded-lg border bg-slate-50 p-3">
+                    <div className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                       <div className="text-sm font-medium">Resumo do agente</div>
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
                         {agentInsight.summary}
@@ -1058,9 +1059,9 @@ export function AiPage() {
                     </div>
 
                     {insights.priorityTargets.length > 0 ? (
-                      <div className="rounded-lg border border-red-100 bg-red-50/60 p-3">
+                      <div className="rounded-lg border border-red-100 bg-red-50/60 p-3 dark:border-red-500/30">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 text-sm font-semibold text-red-900">
+                          <div className="flex items-center gap-2 text-sm font-semibold text-red-900 dark:text-red-300">
                             <ShieldAlert className="size-4" />
                             Prioridades para resolver
                           </div>
@@ -1073,7 +1074,7 @@ export function AiPage() {
                             const target = targetFromStatus(status)
                             const severity = target.severity ?? "alto"
                             return (
-                              <div key={status.id} className="rounded-lg border bg-white p-3">
+                              <div key={status.id} className="rounded-lg border bg-white p-3 dark:bg-[color:var(--bg-surface)]">
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div>
                                     <div className="font-medium">
@@ -1167,7 +1168,7 @@ export function AiPage() {
                         ) : (
                           <StateBlock
                             title="Sem riscos destacados"
-                            description="O agente nao apontou risco operacional relevante."
+                            description="O agente não apontou risco operacional relevante."
                           />
                         )}
                       </div>
@@ -1188,7 +1189,7 @@ export function AiPage() {
                             <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
                               <span>{recommendation.owner}</span>
                               {recommendation.requires_confirmation ? (
-                                <span>Requer confirmacao</span>
+                                <span>Requer confirmação</span>
                               ) : null}
                             </div>
                           </div>
@@ -1196,7 +1197,7 @@ export function AiPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-lg border bg-slate-50 p-3">
+                    <div className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <div className="text-sm font-semibold">
@@ -1215,21 +1216,21 @@ export function AiPage() {
                             disabled={aiAgent.isPending}
                           >
                             <PlayCircle className="size-4" />
-                            Executar acao
+                            Executar ação
                           </Button>
                         ) : null}
                       </div>
                     </div>
 
                     {agentInsight.action_plan.mode !== "none" ? (
-                      <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3">
+                      <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-500/30">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <div className="flex items-center gap-2 text-sm font-semibold text-sky-950">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-sky-950 dark:text-sky-300">
                               <Sparkles className="size-4" />
                               Plano ativo
                             </div>
-                            <p className="mt-2 text-sm leading-6 text-sky-900">
+                            <p className="mt-2 text-sm leading-6 text-sky-900 dark:text-sky-300">
                               {agentInsight.action_plan.description}
                             </p>
                           </div>
@@ -1241,12 +1242,12 @@ export function AiPage() {
                               {Math.round(agentInsight.action_plan.confidence * 100)}%
                             </Badge>
                             {agentInsight.action_plan.confirmation_required ? (
-                              <Badge variant="destructive">Confirmacao</Badge>
+                              <Badge variant="destructive">Confirmação</Badge>
                             ) : null}
                           </div>
                         </div>
                         {agentInsight.action_plan.arguments_summary ? (
-                          <div className="mt-3 rounded-lg border bg-white p-3 text-sm text-muted-foreground">
+                          <div className="mt-3 rounded-lg border bg-white p-3 text-sm text-muted-foreground dark:bg-[color:var(--bg-surface)]">
                             {agentInsight.action_plan.arguments_summary}
                           </div>
                         ) : null}
@@ -1254,14 +1255,14 @@ export function AiPage() {
                     ) : null}
 
                     {agentInsight.action_result.status !== "none" ? (
-                      <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
+                      <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-500/30">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950 dark:text-indigo-300">
                               <ClipboardCheck className="size-4" />
-                              Resultado da acao
+                              Resultado da ação
                             </div>
-                            <p className="mt-2 text-sm leading-6 text-indigo-900">
+                            <p className="mt-2 text-sm leading-6 text-indigo-900 dark:text-indigo-300">
                               {agentInsight.action_result.message}
                             </p>
                           </div>
@@ -1278,7 +1279,7 @@ export function AiPage() {
                         </div>
 
                         {agentInsight.action_result.artifact_markdown ? (
-                          <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border bg-white p-3 text-xs leading-5 text-slate-700">
+                          <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border bg-white p-3 text-xs leading-5 text-slate-700 dark:bg-[color:var(--bg-surface)] dark:text-slate-200">
                             {agentInsight.action_result.artifact_markdown}
                           </pre>
                         ) : null}
@@ -1292,7 +1293,7 @@ export function AiPage() {
                               disabled={aiAgent.isPending}
                             >
                               <CheckCircle2 className="size-4" />
-                              Confirmar acao
+                              Confirmar ação
                             </Button>
                           </div>
                         ) : null}
@@ -1300,14 +1301,14 @@ export function AiPage() {
                     ) : null}
 
                     {agentInsight.resolution.status === "drafted" ? (
-                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-500/30">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950 dark:text-emerald-300">
                               <ClipboardCheck className="size-4" />
                               Plano de resolucao
                             </div>
-                            <p className="mt-2 text-sm leading-6 text-emerald-900">
+                            <p className="mt-2 text-sm leading-6 text-emerald-900 dark:text-emerald-300">
                               {agentInsight.resolution.diagnosis}
                             </p>
                           </div>
@@ -1322,7 +1323,7 @@ export function AiPage() {
                         </div>
 
                         <div className="mt-3 grid gap-3 lg:grid-cols-2">
-                          <div className="rounded-lg border bg-white p-3">
+                          <div className="rounded-lg border bg-white p-3 dark:bg-[color:var(--bg-surface)]">
                             <div className="text-sm font-medium">Passos imediatos</div>
                             <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm leading-6 text-muted-foreground">
                               {agentInsight.resolution.immediate_steps.map((step) => (
@@ -1330,7 +1331,7 @@ export function AiPage() {
                               ))}
                             </ol>
                           </div>
-                          <div className="rounded-lg border bg-white p-3">
+                          <div className="rounded-lg border bg-white p-3 dark:bg-[color:var(--bg-surface)]">
                             <div className="text-sm font-medium">Mensagem pronta</div>
                             <p className="mt-2 text-sm leading-6 text-muted-foreground">
                               {agentInsight.resolution.recommended_message}
@@ -1339,7 +1340,7 @@ export function AiPage() {
                         </div>
 
                         {agentInsight.resolution.preventive_actions.length > 0 ? (
-                          <div className="mt-3 rounded-lg border bg-white p-3">
+                          <div className="mt-3 rounded-lg border bg-white p-3 dark:bg-[color:var(--bg-surface)]">
                             <div className="text-sm font-medium">Prevencao</div>
                             <div className="mt-2 flex flex-wrap gap-2">
                               {agentInsight.resolution.preventive_actions.map((action) => (
@@ -1380,13 +1381,13 @@ export function AiPage() {
                 ) : (
                   <StateBlock
                     title="Agente pronto"
-                    description="Execute uma analise para gerar riscos, recomendacoes e proxima acao sugerida com IA."
+                    description="Execute uma análise para gerar riscos, recomendacoes e próxima ação sugerida com IA."
                   />
                 )}
 
                 <form className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]" onSubmit={submitQuestion}>
                   <textarea
-                    className="min-h-20 rounded-lg border bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
+                    className="min-h-20 rounded-lg border bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50 dark:bg-[color:var(--bg-surface)]"
                     placeholder="Pergunte ao agente: o que esta critico agora?"
                     value={question}
                     onChange={(event) => setQuestion(event.target.value)}
@@ -1398,19 +1399,19 @@ export function AiPage() {
                 </form>
 
                 {agentInsight?.chat_answer ? (
-                  <div className="rounded-lg border bg-white p-3 text-sm leading-6">
+                  <div className="rounded-lg border bg-white p-3 text-sm leading-6 dark:bg-[color:var(--bg-surface)]">
                     {agentInsight.chat_answer}
                   </div>
                 ) : null}
 
                 {chatHistory.length > 0 ? (
-                  <div className="space-y-2 rounded-lg border bg-slate-50 p-3">
+                  <div className="space-y-2 rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                     <div className="flex items-center gap-2 text-sm font-semibold">
                       <MessageSquare className="size-4" />
                       Conversa recente
                     </div>
                     {chatHistory.map((entry) => (
-                      <div key={entry.id} className="rounded-lg border bg-white p-3 text-sm">
+                      <div key={entry.id} className="rounded-lg border bg-white p-3 text-sm dark:bg-[color:var(--bg-surface)]">
                         <div className="font-medium">{entry.question}</div>
                         <p className="mt-2 leading-6 text-muted-foreground">
                           {entry.answer}
@@ -1425,13 +1426,13 @@ export function AiPage() {
               </CardContent>
             </Card>
 
-            <Card className="border bg-white shadow-sm">
+            <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
               <CardHeader>
                 <CardTitle className="text-base">
                   Indicadores automaticos locais
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  Calculos rapidos feitos na tela, separados da resposta gerada pelo agente.
+                  Calculos rápidos feitos na tela, separados da resposta gerada pelo agente.
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -1441,18 +1442,18 @@ export function AiPage() {
                     value={insights.critical}
                     detail="Status criticos no agora"
                     icon={<AlertTriangle className="size-5" />}
-                    className={insights.critical > 0 ? "border-red-200" : undefined}
+                    className={insights.critical > 0 ? "border-red-200 dark:border-red-500/30" : undefined}
                   />
                   <MetricCard
                     title="Atrasos recentes"
                     value={insights.delays}
-                    detail="Ultimos 30 dias"
+                    detail="Últimos 30 dias"
                     icon={<Clock className="size-5" />}
                   />
                   <MetricCard
                     title="Faltas recentes"
                     value={insights.absences}
-                    detail="Ultimos 30 dias"
+                    detail="Últimos 30 dias"
                     icon={<BrainCircuit className="size-5" />}
                   />
                   <MetricCard
@@ -1466,7 +1467,7 @@ export function AiPage() {
             </Card>
 
             <div className="grid gap-4 xl:grid-cols-[1fr_0.7fr]">
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Insights automaticos</CardTitle>
                 </CardHeader>
@@ -1474,7 +1475,7 @@ export function AiPage() {
                   {insights.recommendations.map((recommendation) => (
                     <div
                       key={recommendation.title}
-                      className="rounded-lg border bg-slate-50 p-3"
+                      className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="font-medium">{recommendation.title}</div>
@@ -1498,22 +1499,22 @@ export function AiPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Lightbulb className="size-4" />
-                    Proxima acao sugerida
+                    Próxima ação sugerida
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {insights.breakCandidate ? (
-                    <div className="rounded-lg border bg-slate-50 p-3">
+                    <div className="rounded-lg border bg-slate-50 p-3 dark:bg-slate-800/60">
                       <div className="font-medium">
                         {insights.breakCandidate.employees?.name ?? "Colaborador"}
                       </div>
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
                         Priorize o acompanhamento deste colaborador para intervalo ou
-                        validacao de status, pois ele aparece como trabalhando ha mais tempo.
+                        validação de status, pois ele aparece como trabalhando ha mais tempo.
                       </p>
                       <div className="mt-3 text-xs text-muted-foreground">
                         Atualizado em{" "}
@@ -1522,7 +1523,7 @@ export function AiPage() {
                     </div>
                   ) : (
                     <StateBlock
-                      title="Sem acao imediata"
+                      title="Sem ação imediata"
                       description="Quando houver status ativo, a recomendacao aparece aqui."
                     />
                   )}
@@ -1541,13 +1542,13 @@ export function AiPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirmar acao da IA</DialogTitle>
+            <DialogTitle>Confirmar ação da IA</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              Revise antes de confirmar. Esta acao pode gravar uma alocacao operacional real.
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
+              Revise antes de confirmar. Esta ação pode gravar uma alocacao operacional real.
             </div>
-            <div className="rounded-lg border bg-slate-50 p-3 text-sm">
+            <div className="rounded-lg border bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
               <div className="font-medium">{pendingAction?.title}</div>
               <p className="mt-2 leading-6 text-muted-foreground">
                 {pendingAction?.description}
@@ -1555,19 +1556,19 @@ export function AiPage() {
             </div>
             {pendingAction?.arguments ? (
               <div className="grid gap-2 text-sm sm:grid-cols-2">
-                <div className="rounded-lg border bg-white p-2">
+                <div className="rounded-lg border bg-white p-2 dark:bg-[color:var(--bg-surface)]">
                   <div className="text-xs text-muted-foreground">Posto</div>
                   <div className="truncate">{pendingAction.arguments.post_id ?? "-"}</div>
                 </div>
-                <div className="rounded-lg border bg-white p-2">
+                <div className="rounded-lg border bg-white p-2 dark:bg-[color:var(--bg-surface)]">
                   <div className="text-xs text-muted-foreground">Colaborador</div>
                   <div className="truncate">{pendingAction.arguments.employee_id ?? "-"}</div>
                 </div>
-                <div className="rounded-lg border bg-white p-2">
+                <div className="rounded-lg border bg-white p-2 dark:bg-[color:var(--bg-surface)]">
                   <div className="text-xs text-muted-foreground">Escala</div>
                   <div className="truncate">{pendingAction.arguments.schedule_id ?? "-"}</div>
                 </div>
-                <div className="rounded-lg border bg-white p-2">
+                <div className="rounded-lg border bg-white p-2 dark:bg-[color:var(--bg-surface)]">
                   <div className="text-xs text-muted-foreground">Filial</div>
                   <div className="truncate">{pendingAction.arguments.branch_id ?? "-"}</div>
                 </div>

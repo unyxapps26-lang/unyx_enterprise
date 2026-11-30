@@ -342,7 +342,7 @@ export function ScheduleComplianceAudit({
   }
 
   return (
-    <Card className="border bg-white shadow-sm">
+    <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle className="flex items-center gap-2">
@@ -374,15 +374,15 @@ export function ScheduleComplianceAudit({
                 <div className="text-xs text-muted-foreground">Atenção / dados incompletos</div>
                 <div className={`mt-1 text-2xl font-bold ${attentionCount ? "text-amber-700" : "text-emerald-700"}`}>{attentionCount}</div>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:bg-slate-800/60 dark:border-slate-700">
                 <div className="text-xs text-muted-foreground">Escalas analisadas</div>
-                <div className="mt-1 text-2xl font-bold text-slate-800">
+                <div className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-200">
                   {scopedSchedules.filter((schedule) => schedule.work_date >= startDate && schedule.work_date <= endDate).length}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg border bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg border bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800/60">
               <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-emerald-500" />Conforme</span>
               <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-red-500" />NOK / revisão</span>
               <span><span className="mr-1 inline-block size-2.5 rounded-sm bg-amber-500" />Atenção</span>
@@ -391,13 +391,13 @@ export function ScheduleComplianceAudit({
             </div>
 
             {sundayWork.length > 0 ? (
-              <div className="rounded-lg border border-lime-200 bg-lime-50 p-3">
-                <p className="mb-2 text-xs font-semibold text-lime-950">Escalados no domingo</p>
+              <div className="rounded-lg border border-lime-200 bg-lime-50 p-3 dark:bg-lime-500/10 dark:border-lime-500/30">
+                <p className="mb-2 text-xs font-semibold text-lime-950 dark:text-lime-300">Escalados no domingo</p>
                 <div className="flex flex-wrap gap-2">
                   {sundayWork.map((schedule) => (
                     <span
                       key={schedule.id}
-                      className={`rounded-md bg-lime-200 px-2 py-1 text-xs text-lime-950 ${schedule.employees?.sectors?.name?.toLocaleLowerCase("pt-BR").includes("fiscal") ? "ring-1 ring-sky-400" : ""}`}
+                      className={`rounded-md bg-lime-200 px-2 py-1 text-xs text-lime-950 dark:text-lime-300 ${schedule.employees?.sectors?.name?.toLocaleLowerCase("pt-BR").includes("fiscal") ? "ring-1 ring-sky-400" : ""}`}
                       title={`${schedule.branches?.name ?? "Filial"}${schedule.employees?.sectors?.name ? ` · ${schedule.employees.sectors.name}` : ""}`}
                     >
                       {formatDateBR(schedule.work_date)} · {schedule.employees?.name ?? "Colaborador"}
@@ -407,7 +407,7 @@ export function ScheduleComplianceAudit({
               </div>
             ) : null}
 
-            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-900">
+            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-900 dark:bg-blue-500/10 dark:border-blue-500/30 dark:text-blue-300">
               Verificações: interjornada mínima de 11h, carga planejada de 8h/10h, sequência de dias, folgas pré/pós-domingo do modelo e três domingos consecutivos. O requisito de folga antes/depois do domingo é uma regra interna enviada por você. O repouso semanal previsto em lei e de 24h, mas este painel nao calcula sozinho esse intervalo entre semanas; sinaliza trabalho consecutivo para revisao. Ausência de registro é tratada como dado insuficiente, não como folga.
               {" "}
               <a className="font-medium underline" href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm" target="_blank" rel="noreferrer">CLT, arts. 66–67</a>
@@ -425,7 +425,7 @@ export function ScheduleComplianceAudit({
             ) : (
               <div className="overflow-x-auto rounded-lg border">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="border-b bg-slate-50 text-xs uppercase text-muted-foreground">
+                  <thead className="border-b bg-slate-50 text-xs uppercase text-muted-foreground dark:bg-slate-800/60">
                     <tr>
                       <th className="px-3 py-2.5">Data</th>
                       <th className="px-3 py-2.5">Colaborador</th>
@@ -438,7 +438,7 @@ export function ScheduleComplianceAudit({
                     {findings.map((finding, index) => (
                       <tr
                         key={`${finding.employee}-${finding.date}-${finding.rule}-${index}`}
-                        className={finding.sector.toLocaleLowerCase("pt-BR").includes("fiscal") ? "bg-sky-50/80" : "bg-white"}
+                        className={finding.sector.toLocaleLowerCase("pt-BR").includes("fiscal") ? "bg-sky-50/80" : "bg-white dark:bg-[color:var(--bg-surface)]"}
                       >
                         <td className="whitespace-nowrap px-3 py-2.5">{formatDateBR(finding.date)}</td>
                         <td className="px-3 py-2.5 font-medium">{finding.employee}</td>

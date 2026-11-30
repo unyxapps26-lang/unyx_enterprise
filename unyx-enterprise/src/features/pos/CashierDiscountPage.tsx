@@ -469,7 +469,7 @@ export function CashierDiscountPage() {
               <iframe
                 title="Prévia da ficha de desconto"
                 srcDoc={buildDiscountHtml(slipPreview)}
-                className="h-[400px] w-full rounded-xl border border-[color:var(--border-soft)] bg-white"
+                className="h-[400px] w-full rounded-xl border border-[color:var(--border-soft)] bg-white dark:bg-[color:var(--bg-surface)]"
               />
 
               <Button
@@ -654,7 +654,7 @@ function HistoryRow({
         </div>
         {canceled ? (
           <div className="text-xs text-red-700 dark:text-red-300" title={item.cancel_reason ?? undefined}>
-            <Badge variant="outline" className="mr-1 rounded-full border-red-300 text-red-700 dark:text-red-300">
+            <Badge variant="outline" className="mr-1 rounded-full border-red-300 text-red-700 dark:text-red-300 dark:border-red-500/30">
               Cancelado
             </Badge>
             {item.cancel_reason}

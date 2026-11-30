@@ -106,8 +106,9 @@ export function GamePage() {
   return (
     <>
       <PageHeader
+        large
         title="Unyx Game"
-        description="Ranking de engajamento baseado nos eventos operacionais ja registrados."
+        description="Ranking de engajamento baseado nos eventos operacionais já registrados."
       />
 
       <div className="space-y-6 p-6">
@@ -143,7 +144,7 @@ export function GamePage() {
                 icon={<Users className="size-5" />}
               />
               <MetricCard
-                title="Media de pontos"
+                title="Média de pontos"
                 value={stats.average}
                 detail="Entre colaboradores ativos"
                 icon={<Target className="size-5" />}
@@ -157,7 +158,7 @@ export function GamePage() {
             </BentoGrid>
 
             <div className="grid gap-4 xl:grid-cols-[1fr_0.6fr]">
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Ranking operacional</CardTitle>
                 </CardHeader>
@@ -169,9 +170,9 @@ export function GamePage() {
                       {stats.rows.map((row, index) => (
                         <div
                           key={row.id}
-                          className="grid gap-3 rounded-lg border bg-slate-50 p-3 sm:grid-cols-[2.75rem_1fr_auto]"
+                          className="grid gap-3 rounded-lg border bg-slate-50 p-3 sm:grid-cols-[2.75rem_1fr_auto] dark:bg-slate-800/60"
                         >
-                          <div className="flex size-10 items-center justify-center rounded-full border bg-white text-sm font-semibold">
+                          <div className="flex size-10 items-center justify-center rounded-full border bg-white text-sm font-semibold dark:bg-[color:var(--bg-surface)]">
                             {index + 1}
                           </div>
                           <div className="min-w-0">
@@ -196,7 +197,7 @@ export function GamePage() {
                 </CardContent>
               </Card>
 
-              <Card className="border bg-white shadow-sm">
+              <Card className="border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
                 <CardHeader>
                   <CardTitle>Regra de pontos</CardTitle>
                 </CardHeader>
@@ -204,7 +205,7 @@ export function GamePage() {
                   {Object.entries(eventPoints).map(([type, points]) => (
                     <div
                       key={type}
-                      className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2"
+                      className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2 dark:bg-slate-800/60"
                     >
                       <span className="text-sm">
                         {eventPointLabel[type as AttendanceEventType] ?? type}

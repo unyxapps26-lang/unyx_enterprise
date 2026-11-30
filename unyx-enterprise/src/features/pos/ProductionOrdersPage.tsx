@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import {
   useBranches,
   useCreateProductionOrder,
@@ -50,9 +51,6 @@ import type {
   ProductionOrderPriority,
   ProductionOrderStatus,
 } from "@/types/domain"
-
-const fieldClass =
-  "h-8 w-full rounded-lg border bg-white px-2.5 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/50"
 
 const statusLabel: Record<ProductionOrderStatus, string> = {
   pending: "Aberto",
@@ -190,7 +188,7 @@ function PrintableProductionOrder({ order }: { order: ProductionOrder }) {
     <div className="fiscal-print-root">
       <div className="fiscal-coupon">
         <div className="fiscal-coupon-center fiscal-coupon-strong">
-          PEDIDO DE PRODUCAO
+          PEDIDO DE PRODUÇÃO
         </div>
         <div className="fiscal-coupon-center">{branch}</div>
         <div className="fiscal-coupon-separator" />
@@ -223,7 +221,7 @@ function PrintableProductionOrder({ order }: { order: ProductionOrder }) {
         ) : null}
         <div className="fiscal-coupon-separator" />
         <div className="fiscal-coupon-center">
-          Cupom interno para cozinha/producao.
+          Cupom interno para cozinha/produção.
         </div>
       </div>
     </div>
@@ -571,9 +569,6 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
   const pendingCount = (orders.data ?? []).filter((order) => order.status === "pending").length
   const productionCount = (orders.data ?? []).filter((order) => order.status === "in_production").length
   const readyCount = (orders.data ?? []).filter((order) => order.status === "ready").length
-  const formFieldClass = `${fieldClass} ${
-    embedded ? "border-gray-700 bg-gray-800 text-white" : ""
-  }`
   const formInputClass = embedded
     ? "border-gray-700 bg-gray-800 text-white placeholder:text-gray-500"
     : ""
@@ -651,46 +646,26 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
               <span className="font-medium">Primeiro sabor</span>
-              <select
-                className={fieldClass}
-                value={halfAndHalfFirstKey}
-                onChange={(event) => setHalfAndHalfFirstKey(event.target.value)}
-              >
-                {halfAndHalfOptions.map((item) => (
-                  <option key={item.key} value={item.key}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+              <Select value={halfAndHalfFirstKey} onValueChange={(value) => setHalfAndHalfFirstKey(value)} options={[...halfAndHalfOptions.map((item) => ({ value: item.key, label: item.name }))]} />
             </label>
             <label className="space-y-1 text-sm">
               <span className="font-medium">Segundo sabor</span>
-              <select
-                className={fieldClass}
-                value={halfAndHalfSecondKey}
-                onChange={(event) => setHalfAndHalfSecondKey(event.target.value)}
-              >
-                {halfAndHalfOptions.map((item) => (
-                  <option key={item.key} value={item.key}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+              <Select value={halfAndHalfSecondKey} onValueChange={(value) => setHalfAndHalfSecondKey(value)} options={[...halfAndHalfOptions.map((item) => ({ value: item.key, label: item.name }))]} />
             </label>
           </div>
           <label className="space-y-1 text-sm">
-            <span className="font-bold uppercase text-amber-900">
-              Observacao da producao
+            <span className="font-bold uppercase text-amber-900 dark:text-amber-300">
+              Observação da produção
             </span>
             <textarea
-              className="min-h-24 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors placeholder:text-amber-700/60 focus:border-amber-400 focus:ring-3 focus:ring-amber-200"
+              className="min-h-24 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors placeholder:text-amber-700/60 focus:border-amber-400 focus:ring-3 focus:ring-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300"
               value={halfAndHalfNotes}
               onChange={(event) => setHalfAndHalfNotes(event.target.value)}
               placeholder="Borda, ponto da massa, retirar ingrediente..."
             />
           </label>
           {formError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
               {formError}
             </div>
           ) : null}
@@ -760,7 +735,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                       : "border-gray-800 bg-blue-950/25 hover:border-blue-700"
                   }`}
                 >
-                  <span className="text-xs text-gray-300">Em producao</span>
+                  <span className="text-xs text-gray-300">Em produção</span>
                   <span className="text-2xl font-black text-blue-300">
                     {productionCount}
                   </span>
@@ -820,20 +795,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                     {visibleOrders.length} pedido(s) no filtro atual.
                   </p>
                 </div>
-                <select
-                  className="h-8 rounded-lg border border-gray-700 bg-gray-900 px-2.5 text-sm text-white outline-none focus:border-orange-500"
-                  value={statusFilter}
-                  onChange={(event) =>
-                    setStatusFilter(event.target.value as ProductionOrderStatus | "all")
-                  }
-                >
-                  <option value="all">Todos status</option>
-                  {(Object.keys(statusLabel) as ProductionOrderStatus[]).map((status) => (
-                    <option key={status} value={status}>
-                      {statusLabel[status]}
-                    </option>
-                  ))}
-                </select>
+                <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ProductionOrderStatus | "all")} options={[{ value: "all", label: "Todos status" }, ...(Object.keys(statusLabel) as ProductionOrderStatus[]).map((status) => ({ value: status, label: statusLabel[status] }))]} />
               </div>
 
               {orders.error ? (
@@ -842,7 +804,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                 </div>
               ) : orders.isLoading ? (
                 <div className="rounded-lg border border-dashed border-gray-800 bg-gray-900 px-4 py-12 text-center text-sm text-gray-500">
-                  Carregando pedidos de producao...
+                  Carregando pedidos de produção...
                 </div>
               ) : visibleOrders.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-gray-800 bg-gray-900 px-4 py-12 text-center">
@@ -1010,41 +972,19 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
               <div className="shrink-0 border-b border-gray-800 px-3 py-3">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-orange-300">
                   <PackageCheck className="size-4" />
-                  Novo pedido de producao
+                  Novo pedido de produção
                 </h2>
               </div>
 
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
                 <label className="block space-y-1 text-xs text-gray-400">
                   <span>Filial</span>
-                  <select
-                    className={formFieldClass}
-                    value={branchId || selectedBranchId || ""}
-                    onChange={(event) => setBranchId(event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    {activeBranches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={branchId || selectedBranchId || ""} onValueChange={(value) => setBranchId(value)} options={[{ value: "", label: "Selecione" }, ...activeBranches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
                 </label>
 
                 <label className="block space-y-1 text-xs text-gray-400">
                   <span>Cliente cadastrado</span>
-                  <select
-                    className={formFieldClass}
-                    value={customerId}
-                    onChange={(event) => applyCustomer(event.target.value)}
-                  >
-                    <option value="">Cliente avulso</option>
-                    {customerOptions.map((customer) => (
-                      <option key={customer.id} value={customer.id}>
-                        {customerLabel(customer)}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={customerId} onValueChange={(value) => applyCustomer(value)} options={[{ value: "", label: "Cliente avulso" }, ...customerOptions.map((customer) => ({ value: customer.id, label: customerLabel(customer) }))]} />
                 </label>
 
                 <label className="block space-y-1 text-xs text-gray-400">
@@ -1069,28 +1009,14 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                   </label>
                   <label className="block space-y-1 text-xs text-gray-400">
                     <span>Prioridade</span>
-                    <select
-                      className={formFieldClass}
-                      value={priority}
-                      onChange={(event) =>
-                        setPriority(event.target.value as ProductionOrderPriority)
-                      }
-                    >
-                      {(Object.keys(priorityLabel) as ProductionOrderPriority[]).map(
-                        (item) => (
-                          <option key={item} value={item}>
-                            {priorityLabel[item]}
-                          </option>
-                        )
-                      )}
-                    </select>
+                    <Select value={priority} onValueChange={(value) => setPriority(value as ProductionOrderPriority)} options={[...(Object.keys(priorityLabel) as ProductionOrderPriority[]).map((item) => ({ value: item, label: priorityLabel[item] }))]} />
                   </label>
                 </div>
 
                 <label className="block space-y-1 text-xs text-gray-400">
                   <span className="flex items-center gap-1">
                     <Clock3 className="size-3.5" />
-                    Horario prometido
+                    Horário prometido
                   </span>
                   <Input
                     className={formInputClass}
@@ -1126,18 +1052,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                       onChange={(event) => setSearch(event.target.value)}
                     />
                   </div>
-                  <select
-                    className="h-8 w-full rounded-lg border border-gray-700 bg-gray-800 px-2.5 text-sm text-white outline-none focus:border-orange-500"
-                    value={categoryFilter}
-                    onChange={(event) => setCategoryFilter(event.target.value)}
-                  >
-                    <option value="all">Todas categorias</option>
-                    {categoryOptions.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={categoryFilter} onValueChange={(value) => setCategoryFilter(value)} className="w-full" options={[{ value: "all", label: "Todas categorias" }, ...categoryOptions.map((category) => ({ value: category, label: category }))]} />
                   <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
                     {catalogError ? (
                       <div className="rounded-md border border-red-900 bg-red-950/60 px-2 py-2 text-xs text-red-200">
@@ -1145,7 +1060,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                       </div>
                     ) : catalogLoading ? (
                       <div className="rounded-md border border-dashed border-gray-800 px-2 py-3 text-center text-xs text-gray-500">
-                        Carregando catalogo...
+                        Carregando catálogo...
                       </div>
                     ) : filteredItems.length === 0 ? (
                       <div className="rounded-md border border-dashed border-gray-800 px-2 py-3 text-center text-xs text-gray-500">
@@ -1248,7 +1163,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                             onChange={(event) =>
                               updateItemNotes(item.key, event.target.value)
                             }
-                            placeholder="Observacao do item"
+                            placeholder="Observação do item"
                           />
                         </div>
                       ))}
@@ -1257,12 +1172,12 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                 </div>
 
                 <label className="block space-y-1 text-xs text-gray-400">
-                  <span>Observacoes do pedido</span>
+                  <span>Observações do pedido</span>
                   <textarea
                     className="min-h-16 w-full rounded-lg border border-gray-700 bg-gray-800 px-2.5 py-2 text-sm text-white outline-none placeholder:text-gray-500 focus:border-orange-500"
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
-                    placeholder="Observacoes gerais"
+                    placeholder="Observações gerais"
                   />
                 </label>
 
@@ -1299,7 +1214,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
       {embedded ? (
         <div className="flex flex-col gap-2 border-b border-gray-800 bg-gray-950 px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-sm font-semibold">Fila de producao</div>
+            <div className="text-sm font-semibold">Fila de produção</div>
             <div className="text-xs text-gray-500">
               Pedidos e comandas internas do mesmo posto.
             </div>
@@ -1308,7 +1223,8 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
         </div>
       ) : (
         <PageHeader
-          title="Pedidos de producao"
+          large
+          title="Pedidos de produção"
           description="Lance pedidos para cozinha, padaria e pizzaria sem fluxo financeiro."
           action={productionControls}
         />
@@ -1370,7 +1286,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                   : ""
               }`}
             >
-              <div className={`text-xs ${embedded ? "text-gray-400" : "text-muted-foreground"}`}>Em producao</div>
+              <div className={`text-xs ${embedded ? "text-gray-400" : "text-muted-foreground"}`}>Em produção</div>
               <div className={`text-2xl font-semibold ${embedded ? "text-blue-300" : "text-sky-700"}`}>
                 {productionCount}
               </div>
@@ -1399,12 +1315,12 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
           </div>
 
           {!embedded ? (
-          <Card className="flex min-h-0 flex-col border bg-white shadow-sm">
+          <Card className="flex min-h-0 flex-col border bg-white shadow-sm dark:bg-[color:var(--bg-surface)]">
             <CardHeader className="space-y-3">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <Utensils className="size-5" />
-                  Itens para producao
+                  Itens para produção
                 </CardTitle>
                 <div className="flex flex-wrap gap-2">
                   {canUseHalfAndHalf ? (
@@ -1427,18 +1343,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                       onChange={(event) => setSearch(event.target.value)}
                     />
                   </div>
-                  <select
-                    className={`${fieldClass} w-44`}
-                    value={categoryFilter}
-                    onChange={(event) => setCategoryFilter(event.target.value)}
-                  >
-                    <option value="all">Todas categorias</option>
-                    {categoryOptions.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={categoryFilter} onValueChange={(value) => setCategoryFilter(value)} className="w-44" options={[{ value: "all", label: "Todas categorias" }, ...categoryOptions.map((category) => ({ value: category, label: category }))]} />
                 </div>
               </div>
             </CardHeader>
@@ -1446,15 +1351,15 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
               {loadError ? (
                 <StateBlock
                   type="error"
-                  title="Nao foi possivel carregar a producao"
+                  title="Não foi possível carregar a produção"
                   description={loadError.message}
                 />
               ) : isLoading ? (
                 <StateBlock type="loading" title="Carregando itens" />
               ) : filteredItems.length === 0 ? (
                 <StateBlock
-                  title="Nenhum item de producao encontrado"
-                  description="Cadastre produtos de alimento, pizza, padaria ou cozinha no catalogo."
+                  title="Nenhum item de produção encontrado"
+                  description="Cadastre produtos de alimento, pizza, padaria ou cozinha no catálogo."
                 />
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -1462,7 +1367,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                     <button
                       key={item.key}
                       type="button"
-                      className="min-h-28 rounded-lg border bg-white p-3 text-left transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="min-h-28 rounded-lg border bg-white p-3 text-left transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-ring dark:bg-[color:var(--bg-surface)] dark:hover:bg-slate-800"
                       onClick={() => addItem(item)}
                     >
                       <div className="line-clamp-2 text-sm font-semibold">{item.name}</div>
@@ -1499,27 +1404,12 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                   <ClipboardList className="size-5" />
                   {onlyOverdueProduction ? "Pedidos atrasados" : "Pedidos do dia"}
                 </CardTitle>
-                <select
-                  className={`${fieldClass} w-44 ${
-                    embedded ? "border-gray-700 bg-gray-800 text-white" : ""
-                  }`}
-                  value={statusFilter}
-                  onChange={(event) =>
-                    setStatusFilter(event.target.value as ProductionOrderStatus | "all")
-                  }
-                >
-                  <option value="all">Todos status</option>
-                  {(Object.keys(statusLabel) as ProductionOrderStatus[]).map((status) => (
-                    <option key={status} value={status}>
-                      {statusLabel[status]}
-                    </option>
-                  ))}
-                </select>
+                <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ProductionOrderStatus | "all")} className="w-44" options={[{ value: "all", label: "Todos status" }, ...(Object.keys(statusLabel) as ProductionOrderStatus[]).map((status) => ({ value: status, label: statusLabel[status] }))]} />
               </div>
             </CardHeader>
             <CardContent className="min-h-0 flex-1 overflow-y-auto">
               {visibleOrders.length === 0 ? (
-                <StateBlock title="Nenhum pedido de producao" />
+                <StateBlock title="Nenhum pedido de produção" />
               ) : (
                 <div className="space-y-2">
                   {visibleOrders.map((order) => (
@@ -1607,9 +1497,9 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                               {formatProductionQuantity(item.quantity)}x {item.product_name}
                             </div>
                             {item.notes ? (
-                              <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-950">
+                              <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-950 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300">
                                 <div className="text-[11px] font-bold uppercase">
-                                  Observacao
+                                  Observação
                                 </div>
                                 <div className="whitespace-pre-wrap text-sm font-semibold leading-snug">
                                   {item.notes}
@@ -1645,34 +1535,12 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
               <div className="grid gap-2">
                 <label className="space-y-1 text-sm">
                   <span className="font-medium">Filial</span>
-                  <select
-                    className={formFieldClass}
-                    value={branchId || selectedBranchId || ""}
-                    onChange={(event) => setBranchId(event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    {activeBranches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={branchId || selectedBranchId || ""} onValueChange={(value) => setBranchId(value)} options={[{ value: "", label: "Selecione" }, ...activeBranches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
                 </label>
 
                 <label className="space-y-1 text-sm">
                   <span className="font-medium">Cliente cadastrado</span>
-                  <select
-                    className={formFieldClass}
-                    value={customerId}
-                    onChange={(event) => applyCustomer(event.target.value)}
-                  >
-                    <option value="">Cliente avulso</option>
-                    {customerOptions.map((customer) => (
-                      <option key={customer.id} value={customer.id}>
-                        {customerLabel(customer)}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={customerId} onValueChange={(value) => applyCustomer(value)} options={[{ value: "", label: "Cliente avulso" }, ...customerOptions.map((customer) => ({ value: customer.id, label: customerLabel(customer) }))]} />
                 </label>
 
                 <label className="space-y-1 text-sm">
@@ -1696,28 +1564,14 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                   </label>
                   <label className="space-y-1 text-sm">
                     <span className="font-medium">Prioridade</span>
-                    <select
-                      className={formFieldClass}
-                      value={priority}
-                      onChange={(event) =>
-                        setPriority(event.target.value as ProductionOrderPriority)
-                      }
-                    >
-                      {(Object.keys(priorityLabel) as ProductionOrderPriority[]).map(
-                        (item) => (
-                          <option key={item} value={item}>
-                            {priorityLabel[item]}
-                          </option>
-                        )
-                      )}
-                    </select>
+                    <Select value={priority} onValueChange={(value) => setPriority(value as ProductionOrderPriority)} options={[...(Object.keys(priorityLabel) as ProductionOrderPriority[]).map((item) => ({ value: item, label: priorityLabel[item] }))]} />
                   </label>
                 </div>
 
                 <label className="space-y-1 text-sm">
                   <span className="flex items-center gap-1.5 font-medium">
                     <Clock3 className="size-4" />
-                    Horario prometido
+                    Horário prometido
                   </span>
                   <Input
                     className={formInputClass}
@@ -1754,18 +1608,7 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                         onChange={(event) => setSearch(event.target.value)}
                       />
                     </div>
-                    <select
-                      className="h-8 w-full rounded-lg border border-gray-700 bg-gray-800 px-2.5 text-sm text-white outline-none focus:border-orange-500"
-                      value={categoryFilter}
-                      onChange={(event) => setCategoryFilter(event.target.value)}
-                    >
-                      <option value="all">Categorias</option>
-                      {categoryOptions.map((category) => (
-                        <option key={category} value={category}>
-                          {category}
-                        </option>
-                      ))}
-                    </select>
+                    <Select value={categoryFilter} onValueChange={(value) => setCategoryFilter(value)} className="w-full" options={[{ value: "all", label: "Categorias" }, ...categoryOptions.map((category) => ({ value: category, label: category }))]} />
                   </div>
                   <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
                     {filteredItems.slice(0, 8).map((item) => (
@@ -1791,19 +1634,19 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
               <div className="space-y-2 rounded-lg border p-3">
                 <div className="text-sm font-medium">Itens</div>
                 {cart.length === 0 ? (
-                  <div className="rounded-lg border border-dashed bg-slate-50 p-4 text-center text-sm text-muted-foreground">
-                    Clique nos itens de producao para adicionar.
+                  <div className="rounded-lg border border-dashed bg-slate-50 p-4 text-center text-sm text-muted-foreground dark:bg-slate-800/60">
+                    Clique nos itens de produção para adicionar.
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {cart.map((item) => (
                       <div
                         key={item.key}
-                        className="rounded-lg border border-slate-200 border-l-4 border-l-slate-900 bg-white p-3"
+                        className="rounded-lg border border-slate-200 border-l-4 border-l-slate-900 bg-white p-3 dark:bg-[color:var(--bg-surface)] dark:border-slate-700"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-base font-extrabold uppercase leading-snug text-slate-950">
+                            <div className="text-base font-extrabold uppercase leading-snug text-slate-950 dark:text-slate-200">
                               {item.name}
                             </div>
                             {item.half_and_half ? (
@@ -1836,11 +1679,11 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
                             />
                           </label>
                           <label className="space-y-1 text-sm">
-                            <span className="font-bold uppercase text-amber-900">
-                              Observacao da producao
+                            <span className="font-bold uppercase text-amber-900 dark:text-amber-300">
+                              Observação da produção
                             </span>
                             <textarea
-                              className="min-h-20 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors placeholder:text-amber-700/60 focus:border-amber-400 focus:ring-3 focus:ring-amber-200"
+                              className="min-h-20 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors placeholder:text-amber-700/60 focus:border-amber-400 focus:ring-3 focus:ring-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300"
                               value={item.notes}
                               onChange={(event) =>
                                 updateItemNotes(item.key, event.target.value)
@@ -1856,18 +1699,18 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
               </div>
 
               <label className="space-y-1 text-sm">
-                <span className="font-bold uppercase text-amber-900">
-                  Observacoes do pedido
+                <span className="font-bold uppercase text-amber-900 dark:text-amber-300">
+                  Observações do pedido
                 </span>
                 <textarea
-                  className="min-h-20 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors focus:border-amber-400 focus:ring-3 focus:ring-amber-200"
+                  className="min-h-20 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors focus:border-amber-400 focus:ring-3 focus:ring-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300"
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
                 />
               </label>
 
               {formError ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                   {formError}
                 </div>
               ) : null}
@@ -1907,46 +1750,26 @@ export function ProductionOrdersPage({ embedded = false }: { embedded?: boolean 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Primeiro sabor</span>
-                <select
-                  className={fieldClass}
-                  value={halfAndHalfFirstKey}
-                  onChange={(event) => setHalfAndHalfFirstKey(event.target.value)}
-                >
-                  {halfAndHalfOptions.map((item) => (
-                    <option key={item.key} value={item.key}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={halfAndHalfFirstKey} onValueChange={(value) => setHalfAndHalfFirstKey(value)} options={[...halfAndHalfOptions.map((item) => ({ value: item.key, label: item.name }))]} />
               </label>
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Segundo sabor</span>
-                <select
-                  className={fieldClass}
-                  value={halfAndHalfSecondKey}
-                  onChange={(event) => setHalfAndHalfSecondKey(event.target.value)}
-                >
-                  {halfAndHalfOptions.map((item) => (
-                    <option key={item.key} value={item.key}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={halfAndHalfSecondKey} onValueChange={(value) => setHalfAndHalfSecondKey(value)} options={[...halfAndHalfOptions.map((item) => ({ value: item.key, label: item.name }))]} />
               </label>
             </div>
             <label className="space-y-1 text-sm">
-              <span className="font-bold uppercase text-amber-900">
-                Observacao da producao
+              <span className="font-bold uppercase text-amber-900 dark:text-amber-300">
+                Observação da produção
               </span>
               <textarea
-                className="min-h-24 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors placeholder:text-amber-700/60 focus:border-amber-400 focus:ring-3 focus:ring-amber-200"
+                className="min-h-24 w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-950 outline-none transition-colors placeholder:text-amber-700/60 focus:border-amber-400 focus:ring-3 focus:ring-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300"
                 value={halfAndHalfNotes}
                 onChange={(event) => setHalfAndHalfNotes(event.target.value)}
                 placeholder="Borda, ponto da massa, retirar ingrediente..."
               />
             </label>
             {formError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
                 {formError}
               </div>
             ) : null}

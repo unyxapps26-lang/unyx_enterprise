@@ -88,7 +88,7 @@ export function LandingPage() {
                   <div className="text-sm font-semibold">Dashboard Operacional</div>
                   <div className="text-xs text-[color:var(--text-muted)]">Loja Centro · hoje</div>
                 </div>
-                <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-700">
+                <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                   Ao vivo
                 </span>
               </div>
