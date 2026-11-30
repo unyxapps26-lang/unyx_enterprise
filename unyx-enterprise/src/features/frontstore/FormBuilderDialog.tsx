@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { ChevronDown, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, LayoutTemplate, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -27,7 +27,7 @@ import {
   type FormTemplate,
   type QuestionKind,
 } from "./formQuestions"
-import { formTemplates } from "./formTemplates"
+import { FormTemplatePicker } from "./FormTemplatePicker"
 import type { formPermissions } from "./formUtils"
 
 type QuestionDraft = {
@@ -88,6 +88,8 @@ export function FormBuilderDialog({
     (editing?.questions ?? []).map((raw) => toQuestionDraft(raw, true))
   )
   const [error, setError] = useState("")
+  // Formulário novo começa com a galeria aberta: o caminho mais rápido é partir de um modelo.
+  const [showTemplates, setShowTemplates] = useState(!editing)
   const sectors = useSectors(form.branch_id || null)
 
   const branchOptions = (branches.data ?? [])
@@ -251,20 +253,16 @@ export function FormBuilderDialog({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium">Perguntas</span>
               <div className="flex flex-wrap gap-2">
-                <Select
-                  aria-label="Usar um modelo pronto"
-                  className="w-60"
-                  value=""
-                  placeholder="Usar um modelo pronto..."
-                  onValueChange={(key) => {
-                    const template = formTemplates.find((item) => item.key === key)
-                    if (template) applyTemplate(template)
-                  }}
-                  options={formTemplates.map((template) => ({
-                    value: template.key,
-                    label: `${template.name} (${template.category})`,
-                  }))}
-                />
+                <Button
+                  type="button"
+                  variant={showTemplates ? "default" : "outline"}
+                  size="sm"
+                  aria-expanded={showTemplates}
+                  onClick={() => setShowTemplates((current) => !current)}
+                >
+                  <LayoutTemplate className="size-3.5" />
+                  Modelos prontos
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -277,9 +275,18 @@ export function FormBuilderDialog({
               </div>
             </div>
 
-            {questions.length === 0 ? (
+            {showTemplates ? (
+              <FormTemplatePicker
+                currentQuestionCount={questions.filter((draft) => draft.label.trim()).length}
+                onApply={(template) => {
+                  applyTemplate(template)
+                  setShowTemplates(false)
+                }}
+                onClose={() => setShowTemplates(false)}
+              />
+            ) : questions.length === 0 ? (
               <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-[color:var(--text-muted)]">
-                Nenhuma pergunta. Adicione uma ou comece por um modelo.
+                Nenhuma pergunta. Adicione uma ou comece por um modelo pronto.
               </p>
             ) : null}
 
