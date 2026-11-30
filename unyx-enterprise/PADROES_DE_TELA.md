@@ -76,6 +76,16 @@ Arquivo: `src/components/shared/ErrorBoundary.tsx`
     - Botoes de criar/editar/desativar so aparecem para quem a policy deixa gravar
       (`formPermissions`): admin em tudo; gerente/supervisor so na propria filial.
 
+## Anotacoes (comportamento)
+
+- Filiais nao se misturam: toda anotacao nova tem filial; o quadro mostra uma filial por vez
+  (admin sem filial selecionada escolhe no filtro). Antigas sem filial seguem visiveis.
+- Permissoes (`notePermissions`, `supabase/operational_notes_branch_scope.sql`): admin em tudo;
+  gerente, supervisor e operador criam/editam/movem so na propria filial; excluir so admin,
+  gerente e supervisor (e so arquivadas).
+- Quadro carrega todas as nao arquivadas e atualiza a cada 45 s; arquivadas sob demanda.
+- Ordem nas colunas: atrasadas, urgencia, prazo. Resolver pede "o que foi feito".
+
 ## Ambiente
 
 12. `.env.local` nao pode ter BOM (UTF-8 com marca). O BOM vira parte do nome da

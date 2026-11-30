@@ -2855,6 +2855,8 @@ export interface OperationalNoteInput {
   priority: OperationalSupportPriority
   status?: OperationalNoteStatus
   due_at: string | null
+  /** O que foi feito; gravado ao resolver. */
+  resolution_note?: string | null
 }
 
 export interface OperationalFormInput {
@@ -3054,8 +3056,43 @@ export interface AiAgentQueuedAction {
   updated_at: string
 }
 
-const operationalNoteSelect =
+const operationalNoteBaseSelect =
   "*, branches(name), sectors(name), user_profiles!created_by(name)"
+const operationalNoteFullSelect = `${operationalNoteBaseSelect}, resolver:user_profiles!resolved_by(name)`
+
+// "Quem resolveu" e "solução" chegam com supabase/operational_notes_branch_scope.sql.
+// Enquanto o banco não tiver as colunas, a tela segue funcionando sem elas.
+let noteResolutionColumns = true
+
+// O tipo fica o da consulta base: o parser de tipos do Supabase não lê o texto montado.
+function noteSelect() {
+  return (noteResolutionColumns
+    ? operationalNoteFullSelect
+    : operationalNoteBaseSelect) as typeof operationalNoteBaseSelect
+}
+
+function isMissingResolutionColumns(error: { message?: string } | null | undefined) {
+  const message = error?.message ?? ""
+  return /resolved_by|resolution_note|resolver/.test(message)
+}
+
+/** Repete a consulta sem as colunas de resolução se o banco ainda não as tiver. */
+async function withNoteColumns<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (noteResolutionColumns && isMissingResolutionColumns(error as { message?: string })) {
+      noteResolutionColumns = false
+      return run()
+    }
+    throw error
+  }
+}
+
+function raiseNote(error: { code?: string; message: string } | null) {
+  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
+  raise(error)
+}
 
 const operationalFormSelect =
   "*, branches(name), sectors(name), user_profiles!created_by(name)"
@@ -3102,22 +3139,50 @@ export async function listOperationalNotes(
   organizationId?: string | null,
   limit = OPERATIONAL_NOTES_PAGE_SIZE
 ) {
-  let query = supabase
-    .from("operational_notes")
-    .select(operationalNoteSelect)
-    .eq("active", true)
-    .order("created_at", { ascending: false })
-    .limit(limit)
+  return withNoteColumns(async () => {
+    let query = supabase
+      .from("operational_notes")
+      .select(noteSelect())
+      .eq("active", true)
+      .order("created_at", { ascending: false })
+      .limit(limit)
 
-  if (organizationId) query = query.eq("organization_id", organizationId)
-  if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
-  if (status && status !== "all") query = query.eq("status", status)
+    if (organizationId) query = query.eq("organization_id", organizationId)
+    if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
+    if (status && status !== "all") query = query.eq("status", status)
 
-  const { data, error } = await query
-  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
-  raise(error)
+    const { data, error } = await query
+    raiseNote(error)
+    return (data ?? []) as unknown as OperationalNote[]
+  })
+}
 
-  return (data ?? []) as OperationalNote[]
+/**
+ * Quadro de anotações de uma filial: todas as não arquivadas, sem limite (pendência antiga
+ * não pode sumir porque o quadro encheu). As arquivadas vêm por listOperationalNotes.
+ */
+export async function listNotesBoard(branchId: string, organizationId: string) {
+  return withNoteColumns(async () => {
+    try {
+      return await fetchAllPages<OperationalNote>((from, to) =>
+        supabase
+          .from("operational_notes")
+          .select(noteSelect())
+          .eq("active", true)
+          .eq("organization_id", organizationId)
+          .neq("status", "archived")
+          .or(`branch_id.is.null,branch_id.eq.${branchId}`)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to)
+      )
+    } catch (error) {
+      if (isMissingFrontStoreFeature(error as { code?: string; message: string })) {
+        throw new Error(frontStoreFeatureMessage(), { cause: error })
+      }
+      throw error
+    }
+  })
 }
 
 export async function createOperationalNote(
@@ -3128,10 +3193,13 @@ export async function createOperationalNote(
   const content = input.content.trim()
   if (!title) throw new Error("Informe o título da anotação.")
   if (!content) throw new Error("Informe o conteúdo da anotação.")
+  // Anotação é sempre de uma filial: o quadro de uma loja não mistura com o de outra.
+  if (!input.branch_id) throw new Error("Escolha a filial da anotação.")
 
   await validateOptionalScope(profile, input.branch_id, input.sector_id)
 
-  const { data, error } = await supabase
+  const { data, error } = await withNoteColumns(async () => {
+    const result = await supabase
     .from("operational_notes")
     .insert({
       organization_id: profile.organization_id,
@@ -3145,11 +3213,13 @@ export async function createOperationalNote(
       status: input.status ?? "open",
       due_at: input.due_at || null,
     })
-    .select(operationalNoteSelect)
+    .select(noteSelect())
     .single()
+    if (isMissingResolutionColumns(result.error)) throw result.error
+    return result
+  })
 
-  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
-  raise(error)
+  raiseNote(error)
 
   await createNoteAuditLog(profile, {
     branch_id: input.branch_id,
@@ -3208,16 +3278,32 @@ export async function updateOperationalNote(
   if (!payload.title) throw new Error("Informe o título da anotação.")
   if (!payload.content) throw new Error("Informe o conteúdo da anotação.")
 
-  const { data, error } = await supabase
-    .from("operational_notes")
-    .update(payload)
-    .eq("id", noteId)
-    .eq("organization_id", profile.organization_id)
-    .select(operationalNoteSelect)
-    .single()
+  // Quem resolveu e o que foi feito. Ao reabrir, a solução anterior fica só na auditoria.
+  const becameResolved = nextStatus === "resolved" && previous.status !== "resolved"
+  const resolution =
+    nextStatus !== "resolved"
+      ? { resolved_by: null, resolution_note: null }
+      : {
+          resolved_by: becameResolved ? profile.id : previous.resolved_by ?? null,
+          resolution_note:
+            input.resolution_note === undefined
+              ? previous.resolution_note ?? null
+              : input.resolution_note?.trim() || null,
+        }
 
-  if (isMissingFrontStoreFeature(error)) throw new Error(frontStoreFeatureMessage())
-  raise(error)
+  const { data, error } = await withNoteColumns(async () => {
+    const result = await supabase
+      .from("operational_notes")
+      .update(noteResolutionColumns ? { ...payload, ...resolution } : payload)
+      .eq("id", noteId)
+      .eq("organization_id", profile.organization_id)
+      .select(noteSelect())
+      .single()
+    if (isMissingResolutionColumns(result.error)) throw result.error
+    return result
+  })
+
+  raiseNote(error)
 
   await createNoteAuditLog(profile, {
     branch_id: data.branch_id,

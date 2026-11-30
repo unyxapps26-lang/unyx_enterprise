@@ -534,12 +534,15 @@ export interface OperationalNote {
   status: OperationalNoteStatus
   due_at: string | null
   resolved_at: string | null
+  resolved_by?: string | null
+  resolution_note?: string | null
   active: boolean
   created_at: string
   updated_at: string
   branches?: Pick<Branch, "name"> | null
   sectors?: Pick<Sector, "name"> | null
   user_profiles?: Pick<UserProfile, "name"> | null
+  resolver?: Pick<UserProfile, "name"> | null
 }
 
 export interface OperationalForm {

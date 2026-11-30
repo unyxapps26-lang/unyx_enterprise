@@ -122,6 +122,7 @@ import {
   listOperationalForms,
   listOperationalFormResponses,
   listOperationalNotes,
+  listNotesBoard,
   listScheduleRecords,
   applyScheduleChanges,
   reconcileSchedulesByScale,
@@ -965,6 +966,30 @@ export function useApproveChecklistRun() {
     onError: (error) => {
       toast.error(error.message)
     },
+  })
+}
+
+/** Quadro de anotações de uma filial (não arquivadas). Atualiza sozinho a cada 45 s. */
+export function useNotesBoard(branchId: string | null) {
+  const { profile } = useAuth()
+
+  return useQuery({
+    queryKey: ["operational-notes", "board", profile?.organization_id, branchId],
+    queryFn: () => listNotesBoard(branchId!, profile!.organization_id),
+    enabled: Boolean(profile && branchId),
+    refetchInterval: 45_000,
+  })
+}
+
+/** Arquivadas de uma filial, em páginas; só busca quando a coluna está aberta. */
+export function useArchivedNotes(branchId: string | null, limit: number, enabled: boolean) {
+  const { profile } = useAuth()
+
+  return useQuery({
+    queryKey: ["operational-notes", "archived", profile?.organization_id, branchId, limit],
+    queryFn: () => listOperationalNotes(branchId, "archived", profile!.organization_id, limit),
+    enabled: Boolean(profile && branchId && enabled),
+    placeholderData: (previous) => previous,
   })
 }
 
