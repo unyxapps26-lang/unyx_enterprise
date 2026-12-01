@@ -10,13 +10,8 @@ import {
   Bold,
   ChevronDown,
   Building2,
-  Cloud,
-  CloudOff,
-  MoreHorizontal,
-  Share2,
   ChevronUp,
   ListOrdered,
-  Pencil,
   Download,
   Copy,
   Eye,
@@ -42,7 +37,6 @@ import {
   RotateCcw,
   Wand2,
   Ruler,
-  Save,
   Square,
   Star,
   Trash2,
@@ -53,24 +47,20 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
-import type {
-  ChangeEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-  WheelEvent as ReactWheelEvent,
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
 } from "react"
 import { toast } from "sonner"
-
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-
-import { useConfirmDialog } from "@/components/shared/ConfirmDialog"
-import { useBranches } from "@/hooks/useUnyxData"
-import { branchDisplayLabel } from "@/lib/branchLabels"
-import { useAppStore } from "@/store/useAppStore"
-import { PageHeader } from "@/components/shared/PageHeader"
-import { Select } from "@/components/ui/select"
 import { useAuth } from "@/app/providers/auth-context"
+import { useConfirmDialog } from "@/components/shared/ConfirmDialog"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -80,6 +70,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Select } from "@/components/ui/select"
+import { TemplateCardMenu, SyncBadge } from "@/features/pos/PosterEditorWidgets"
+import { PosterProductPicker } from "@/features/pos/PosterProductPicker"
+import { PosterQueuePanel } from "@/features/pos/PosterQueuePanel"
+import { PosterVersionsPanel } from "@/features/pos/PosterVersionsPanel"
+import { StyleGroup, StyleSlider } from "@/features/pos/StyleSlider"
+import { colorLabel, colorName } from "@/features/pos/colorNames"
+import {
+  AssetStorageUnavailableError,
+  createAssetCache,
+  supabaseAssetStore,
+} from "@/features/pos/posterAssets"
+import { analyzeTemplateImage, type AutoLayoutPreset } from "@/features/pos/posterAutoLayout"
 import {
   DEFAULT_DOCUMENT_SETTINGS,
   documentGeometry,
@@ -89,27 +92,64 @@ import {
   ptToLogicalPx,
   rasterDimensions,
   writeSyncMarker,
+  type PosterDocumentSettings,
+  type PosterSyncMarker,
 } from "@/features/pos/posterEditorCore"
 import {
   barcodeDataUrl,
   brushPath,
   createCustomElement,
-  customElementSvg,
+  type CustomElementKind,
+  type PosterCustomElement,
 } from "@/features/pos/posterEditorElements"
-import type {
-  CustomElementKind,
-  PosterCustomElement,
-} from "@/features/pos/posterEditorElements"
-import type {
-  PosterDocumentSettings,
-  PosterGeometry,
-  PosterSyncMarker,
-} from "@/features/pos/posterEditorCore"
-import { StyleGroup, StyleSlider } from "@/features/pos/StyleSlider"
-import { colorLabel, colorName } from "@/features/pos/colorNames"
-import { posterFromProduct, postersFromRows, sheetTemplateCsv } from "@/features/pos/posterSheet"
-import type { SheetPoster } from "@/features/pos/posterSheet"
-import { PosterProductPicker } from "@/features/pos/PosterProductPicker"
+import {
+  FIELD_KEYS,
+  type PosterFieldKey,
+  type EditorTab,
+  type FontWeight,
+  type TextAlign,
+  type PosterFields,
+  type PosterFieldStyle,
+  type PosterStyles,
+  type EditorElementId,
+  type ElementBounds,
+  type ResizeCorner,
+  type TransformMode,
+  type TransformSession,
+  type SmartGuides,
+  type PosterTemplate,
+  EXPECTED_TEMPLATE_NAMES,
+  DEFAULT_CANVAS,
+  DEFAULT_FIELDS,
+  FIELD_META,
+  FONT_OPTIONS,
+  BRAND_COLORS,
+  DEFAULT_STYLES,
+  POSITION_MIN,
+  POSITION_MAX,
+  cloneStyles,
+  keepLockedStyles,
+  normalizeLayerOrders,
+  normalizeStylesByTemplate,
+  isPosterFieldKey,
+  type PosterSnapshot,
+  type PosterQueueItem,
+  type PosterWorkspaceSnapshot,
+  type SavedPosterVersion,
+  MAX_SAVED_VERSIONS,
+  VERSION_THUMBNAIL_WIDTH,
+  POSTER_DRAFT_STORAGE_KEY,
+  POSTER_VERSIONS_STORAGE_KEY,
+  POSTER_QUICK_COLORS_STORAGE_KEY,
+  POSTER_SYNC_STORAGE_KEY,
+  MAX_QUICK_COLORS,
+  readStoredValue,
+  roundTo,
+  deriveStyles,
+  deriveFields,
+  cloneSnapshot,
+} from "@/features/pos/posterModel"
+import { centsRuns, linkedCentsStyle } from "@/features/pos/posterPrice"
 import {
   createSharedTemplate,
   deleteSharedTemplate,
@@ -121,1094 +161,34 @@ import {
   updateSharedTemplateLayout,
   type SharedTemplateLayout,
 } from "@/features/pos/posterShared"
-import type { Product, UserProfile } from "@/types/domain"
-import { parseSpreadsheet } from "@/lib/spreadsheet"
-import { centsDisplay, centsRuns, linkedCentsStyle, reducedCentsSize } from "@/features/pos/posterPrice"
-import { measureTextWidth } from "@/features/pos/textMetrics"
-import { analyzeTemplateImage, type AutoLayoutPreset } from "@/features/pos/posterAutoLayout"
 import {
-  AssetStorageUnavailableError,
-  createAssetCache,
-  downscaledSize,
-  MAX_TEMPLATE_FILE_BYTES,
-  supabaseAssetStore,
-} from "@/features/pos/posterAssets"
-
-const FIELD_KEYS = [
-  "produto",
-  "descricao",
-  "preco_reais",
-  "preco_centavos",
-  "unidade",
-  "validade",
-  "observacao",
-] as const
-
-type PosterFieldKey = (typeof FIELD_KEYS)[number]
-type EditorTab = "fields" | "style" | "document" | "layers" | "queue"
-type FontWeight = "400" | "700" | "900"
-type FontStyle = "normal" | "italic"
-type TextAlign = "start" | "middle" | "end"
-
-type PosterFields = Record<PosterFieldKey, string>
-
-type PosterFieldStyle = {
-  x: number
-  y: number
-  fontSize: number
-  fontFamily: string
-  color: string
-  fontWeight: FontWeight
-  fontStyle: FontStyle
-  textAlign: TextAlign
-  letterSpacing: number
-  lineHeight: number
-  maxWidth: number
-  stroke: string
-  strokeWidth: number
-  shadowColor: string
-  shadowBlur: number
-  shadowX: number
-  shadowY: number
-  rotation: number
-  opacity: number
-  visible: boolean
-  locked: boolean
-}
-
-type PosterStyles = Record<PosterFieldKey, PosterFieldStyle>
-type EditorElementId = string
-
-type ElementBounds = {
-  id: EditorElementId
-  x: number
-  y: number
-  width: number
-  height: number
-  rotation: number
-  opacity: number
-  locked: boolean
-}
-
-// Cantos redimensionam proporcionalmente; "e"/"w" mudam só a largura (quebra de linha).
-type ResizeCorner = "nw" | "ne" | "se" | "sw" | "e" | "w"
-type TransformMode = "move" | "rotate" | ResizeCorner
-
-type TransformSession = {
-  mode: TransformMode
-  startX: number
-  startY: number
-  primaryId: EditorElementId
-  initial: Record<EditorElementId, ElementBounds>
-  fieldStyles: Partial<Record<PosterFieldKey, PosterFieldStyle>>
-  startAngle: number
-}
-
-type SmartGuides = { x?: number; y?: number }
-
-type PosterTemplate = {
-  id: string
-  name: string
-  dataUrl: string
-  width: number
-  height: number
-}
-
-type PosterTemplateManifestItem = {
-  file: string
-  name?: string
-}
-
-type PosterTemplateManifest = {
-  templates?: PosterTemplateManifestItem[]
-}
-
-const EXPECTED_TEMPLATE_NAMES = [
-  "Aproveite Agora",
-  "Proximo Vencimento",
-  "Super Dia",
-  "Super Oferta",
-]
-
-const DEFAULT_CANVAS = {
-  width: 800,
-  height: 1100,
-}
-
-const DEFAULT_FIELDS: PosterFields = {
-  produto: "ARROZ TIPO 1",
-  descricao: "PACOTE 5KG",
-  preco_reais: "24",
-  preco_centavos: "99",
-  unidade: "UNID",
-  validade: "OFERTA VÁLIDA ATÉ 25/05",
-  observacao: "ENQUANTO DURAREM OS ESTOQUES",
-}
-
-const FIELD_META: Record<PosterFieldKey, { label: string; hint: string }> = {
-  produto: { label: "Produto", hint: "Nome do produto" },
-  descricao: { label: "Descrição", hint: "Ex: PACOTE 5KG" },
-  preco_reais: { label: "R$ inteiro", hint: "Ex: 24" },
-  preco_centavos: { label: "Centavos", hint: "Ex: 99" },
-  unidade: { label: "Unidade", hint: "Ex: UNID / KG" },
-  validade: { label: "Validade", hint: "Período da oferta" },
-  observacao: { label: "Observação", hint: "Rodapé" },
-}
-
-const FONT_OPTIONS = [
-  "Arial Black",
-  "Arial",
-  "Verdana",
-  "Georgia",
-  "Impact",
-] as const
-
-const BRAND_COLORS = [
-  "#FFFFFF",
-  "#111827",
-  "#FFE000",
-  "#EF4444",
-  "#16A34A",
-  "#2563EB",
-  "#7C3AED",
-  "#F97316",
-]
-
-const COMMON_TEXT_STYLE = {
-  fontFamily: "Arial Black",
-  fontStyle: "normal" as FontStyle,
-  textAlign: "middle" as TextAlign,
-  letterSpacing: 0,
-  lineHeight: 1.1,
-  maxWidth: 90,
-  shadowColor: "#000000",
-  shadowBlur: 0,
-  shadowX: 0,
-  shadowY: 0,
-  rotation: 0,
-  opacity: 1,
-  locked: false,
-}
-
-const DEFAULT_STYLES: PosterStyles = {
-  produto: {
-    ...COMMON_TEXT_STYLE,
-    x: 50,
-    y: 36,
-    fontSize: 54,
-    color: "#FFFFFF",
-    fontWeight: "900",
-    stroke: "#000000",
-    strokeWidth: 2,
-    visible: true,
-  },
-  descricao: {
-    ...COMMON_TEXT_STYLE,
-    x: 50,
-    y: 45,
-    fontSize: 30,
-    color: "#FFE000",
-    fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
-    visible: true,
-  },
-  preco_reais: {
-    ...COMMON_TEXT_STYLE,
-    x: 36,
-    y: 63,
-    fontSize: 120,
-    color: "#FFE000",
-    fontWeight: "900",
-    stroke: "#000000",
-    strokeWidth: 3,
-    visible: true,
-  },
-  preco_centavos: {
-    ...COMMON_TEXT_STYLE,
-    x: 70,
-    y: 55,
-    fontSize: 54,
-    color: "#FFFFFF",
-    fontWeight: "900",
-    stroke: "#000000",
-    strokeWidth: 2,
-    visible: true,
-  },
-  unidade: {
-    ...COMMON_TEXT_STYLE,
-    x: 70,
-    y: 65,
-    fontSize: 26,
-    color: "#FFFFFF",
-    fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
-    visible: true,
-  },
-  validade: {
-    ...COMMON_TEXT_STYLE,
-    x: 50,
-    y: 79,
-    fontSize: 22,
-    color: "#FFFFFF",
-    fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
-    visible: true,
-  },
-  observacao: {
-    ...COMMON_TEXT_STYLE,
-    x: 50,
-    y: 87,
-    fontSize: 16,
-    color: "#CCCCCC",
-    fontWeight: "400",
-    stroke: "none",
-    strokeWidth: 0,
-    visible: true,
-  },
-}
-
-// Layout inicial de cada template da biblioteca: cada arte tem o cabeçalho e a pincelada em
-// lugares diferentes, então cada um recebe posições, tamanhos e cores próprios.
-// Templates importados (e qualquer outro) usam DEFAULT_STYLES.
-const PRICE_ON_BRUSH = {
-  preco_reais: { fontSize: 330, color: "#D90429", stroke: "#FFFFFF", strokeWidth: 5 },
-  preco_centavos: { fontSize: 130, color: "#D90429", stroke: "#FFFFFF", strokeWidth: 4 },
-  unidade: { fontSize: 46, color: "#111111", stroke: "none", strokeWidth: 0, fontWeight: "900" as FontWeight },
-}
-
-const TEXT_ON_WHITE = {
-  produto: { fontSize: 84, color: "#111111", stroke: "none", strokeWidth: 0 },
-  descricao: { fontSize: 42, color: "#374151", stroke: "none", strokeWidth: 0 },
-  validade: { fontSize: 30, color: "#111111", stroke: "none", strokeWidth: 0 },
-  observacao: { fontSize: 20, color: "#6B7280" },
-}
-
-type StylePreset = Partial<Record<PosterFieldKey, Partial<PosterFieldStyle>>>
-
-function layoutPreset(
-  rows: { produto: number; descricao: number; validade: number; observacao: number },
-  price: { reaisX: number; reaisY: number; centsX: number; centsY: number; unitY: number },
-  observationColor?: string
-): StylePreset {
-  return {
-    produto: { ...TEXT_ON_WHITE.produto, x: 50, y: rows.produto },
-    descricao: { ...TEXT_ON_WHITE.descricao, x: 50, y: rows.descricao },
-    validade: { ...TEXT_ON_WHITE.validade, x: 50, y: rows.validade },
-    observacao: {
-      ...TEXT_ON_WHITE.observacao,
-      x: 50,
-      y: rows.observacao,
-      ...(observationColor ? { color: observationColor } : {}),
-    },
-    preco_reais: { ...PRICE_ON_BRUSH.preco_reais, x: price.reaisX, y: price.reaisY },
-    preco_centavos: { ...PRICE_ON_BRUSH.preco_centavos, x: price.centsX, y: price.centsY },
-    unidade: { ...PRICE_ON_BRUSH.unidade, x: price.centsX, y: price.unitY },
-  }
-}
-
-const TEMPLATE_STYLE_PRESETS: Record<string, StylePreset> = {
-  "public:aproveite-agora.png": layoutPreset(
-    { produto: 33, descricao: 40, validade: 49, observacao: 96.5 },
-    { reaisX: 38, reaisY: 77, centsX: 67, centsY: 70, unitY: 83 }
-  ),
-  "public:proximo-vencimento.png": layoutPreset(
-    { produto: 33, descricao: 40, validade: 48, observacao: 95.5 },
-    { reaisX: 38, reaisY: 74, centsX: 67, centsY: 68, unitY: 81 },
-    "#111111"
-  ),
-  "public:super-oferta.png": layoutPreset(
-    { produto: 28, descricao: 36, validade: 45, observacao: 86.5 },
-    { reaisX: 38, reaisY: 72, centsX: 67, centsY: 66, unitY: 79 }
-  ),
-  // Super Dia não tem pincelada: o preço fica direto sobre o fundo branco.
-  "public:super-dia.png": layoutPreset(
-    { produto: 37, descricao: 44, validade: 84, observacao: 94 },
-    { reaisX: 38, reaisY: 66, centsX: 67, centsY: 60, unitY: 73 }
-  ),
-}
-
-// Limites da posição (em % do cartaz): permite arrastar elementos para fora da folha.
-const POSITION_MIN = -50
-const POSITION_MAX = 150
-
-// Converte o layout detectado na imagem do template em um preset de estilos.
-function autoLayoutPreset(auto: AutoLayoutPreset): StylePreset {
-  const price = auto.preco_reais
-  return {
-    produto: { ...auto.produto, fontWeight: "900" },
-    descricao: { ...auto.descricao },
-    preco_reais: { ...price, fontWeight: "900" },
-    preco_centavos: { color: price.color, stroke: "none", strokeWidth: 0 },
-    unidade: {
-      fontSize: Math.min(60, Math.max(28, Math.round(price.fontSize * 0.12))),
-      color: price.color,
-      stroke: "none",
-      strokeWidth: 0,
-      fontWeight: "900",
-    },
-    validade: { ...auto.validade },
-    observacao: { ...auto.observacao },
-  }
-}
-
-function cloneStyles(templateId?: string, auto?: AutoLayoutPreset | null): PosterStyles {
-  const preset = auto
-    ? autoLayoutPreset(auto)
-    : templateId
-      ? TEMPLATE_STYLE_PRESETS[templateId]
-      : undefined
-  const styles = FIELD_KEYS.reduce((next, key) => {
-    next[key] = { ...DEFAULT_STYLES[key], ...preset?.[key] }
-    return next
-  }, {} as PosterStyles)
-  // Centavos nascem a 50%, ao lado do "R$ inteiro"; depois podem ser movidos livremente.
-  const geometry = documentGeometry(DEFAULT_DOCUMENT_SETTINGS)
-  if (auto) {
-    // Centraliza o grupo "inteiro + centavos" na pincelada, não só o inteiro.
-    const reais = styles.preco_reais
-    const centsFont = Math.max(8, reais.fontSize * 0.5)
-    const reaisWidth = Math.min(
-      measureTextWidth(DEFAULT_FIELDS.preco_reais, reais.fontSize, reais),
-      (reais.maxWidth / 100) * geometry.logicalWidth
-    )
-    const centsWidth = measureTextWidth(DEFAULT_FIELDS.preco_centavos, centsFont, reais)
-    const gap = reais.fontSize * 0.012
-    const shiftPct = ((reaisWidth + gap + centsWidth) / 2 - reaisWidth / 2) / geometry.logicalWidth * 100
-    styles.preco_reais = { ...reais, x: auto.priceCenterX - shiftPct }
-  }
-  const placed = linkedCentsStyle(
-    styles.preco_reais,
-    DEFAULT_FIELDS.preco_reais,
-    geometry.logicalWidth,
-    geometry.logicalHeight,
-    true
-  )
-  styles.preco_centavos = { ...styles.preco_centavos, ...placed, color: styles.preco_centavos.color }
-  if (auto) {
-    // Unidade logo abaixo dos centavos.
-    const cents = styles.preco_centavos
-    const below = (cents.fontSize * 0.9 / geometry.logicalHeight) * 100
-    const centsHalfWidth =
-      measureTextWidth(DEFAULT_FIELDS.preco_centavos, cents.fontSize, cents) / 2
-    styles.unidade = {
-      ...styles.unidade,
-      x: cents.x + (centsHalfWidth / geometry.logicalWidth) * 100,
-      y: Math.min(98, styles.preco_centavos.y + below),
-    }
-  }
-  return styles
-}
-
-// Campos travados na aba Camadas mantêm o estilo atual quando o layout é refeito.
-function keepLockedStyles(fresh: PosterStyles, previous: PosterStyles | undefined): PosterStyles {
-  if (!previous) return fresh
-  return FIELD_KEYS.reduce((next, field) => {
-    next[field] = previous[field]?.locked ? previous[field] : fresh[field]
-    return next
-  }, {} as PosterStyles)
-}
-
-// A aba Camadas lista a ordem salva; garante que todo campo e elemento adicionado apareça nela
-// e que nenhum id que não existe mais fique sobrando (versões antigas ou incompletas).
-function normalizeLayerOrders(
-  orders: Record<string, EditorElementId[]> | undefined,
-  customElements: Record<string, PosterCustomElement[]> | undefined
-): Record<string, EditorElementId[]> {
-  const templateIds = new Set([...Object.keys(orders ?? {}), ...Object.keys(customElements ?? {})])
-  return Object.fromEntries(
-    [...templateIds].map((templateId) => {
-      const valid = new Set<EditorElementId>([
-        ...FIELD_KEYS,
-        ...(customElements?.[templateId] ?? []).map((element) => element.id),
-      ])
-      const kept = [...new Set(orders?.[templateId] ?? [])].filter((id) => valid.has(id))
-      const missing = [...valid].filter((id) => !kept.includes(id))
-      return [templateId, [...kept, ...missing]]
-    })
-  )
-}
-
-function normalizeStylesByTemplate(
-  value: Record<string, PosterStyles> | undefined
-): Record<string, PosterStyles> {
-  if (!value) return {}
-  return Object.fromEntries(
-    Object.entries(value).map(([templateId, templateStyles]) => [
-      templateId,
-      FIELD_KEYS.reduce((next, field) => {
-        next[field] = { ...DEFAULT_STYLES[field], ...templateStyles?.[field] }
-        return next
-      }, {} as PosterStyles),
-    ])
-  )
-}
-
-function isPosterFieldKey(value: string): value is PosterFieldKey {
-  return FIELD_KEYS.includes(value as PosterFieldKey)
-}
-
-function xmlEscape(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-}
-
-function textLayout(value: string, style: PosterFieldStyle, canvasWidth: number) {
-  const anchorAvailableWidth =
-    style.textAlign === "start"
-      ? ((100 - style.x) / 100) * canvasWidth - 12
-      : style.textAlign === "end"
-        ? (style.x / 100) * canvasWidth - 12
-        : (Math.min(style.x, 100 - style.x) / 100) * canvasWidth * 2 - 20
-  const maximumWidth = Math.max(
-    canvasWidth * 0.08,
-    Math.min((style.maxWidth / 100) * canvasWidth, anchorAvailableWidth)
-  )
-  const words = value.replace(/\r/g, "").split(/(\s+|\n)/).filter(Boolean)
-  const longestWordWidth = words.reduce(
-    (maximum, word) =>
-      Math.max(maximum, measureTextWidth(word.trim(), style.fontSize, style)),
-    0
-  )
-  const scale = longestWordWidth > maximumWidth ? maximumWidth / longestWordWidth : 1
-  const fontSize = Math.max(8, style.fontSize * scale)
-  const lines: string[] = []
-  let currentLine = ""
-
-  for (const token of words) {
-    if (token === "\n" || token.includes("\n")) {
-      if (currentLine.trim()) lines.push(currentLine.trim())
-      currentLine = ""
-      continue
-    }
-    const candidate = `${currentLine}${token}`.trim()
-    if (
-      currentLine &&
-      measureTextWidth(candidate, fontSize, style) > maximumWidth
-    ) {
-      lines.push(currentLine.trim())
-      currentLine = token.trimStart()
-    } else {
-      currentLine += token
-    }
-  }
-  if (currentLine.trim()) lines.push(currentLine.trim())
-  if (lines.length === 0) lines.push("")
-
-  const lineHeight = fontSize * style.lineHeight
-  const width = Math.min(
-    maximumWidth,
-    lines.reduce(
-      (maximum, line) =>
-        Math.max(maximum, measureTextWidth(line, fontSize, style)),
-      0
-    )
-  )
-
-  return {
-    fontSize,
-    lines,
-    lineHeight,
-    width,
-    height: Math.max(fontSize * 1.35, lineHeight * lines.length),
-  }
-}
-
-// Maior tamanho de fonte (até o do estilo) em que o texto cabe em `maxLines` linhas.
-// Usado na importação em lote: nomes longos ("MANDIOCA DESCASCADA 1KG") encolhem em vez de
-// virar três linhas gigantes.
-function fitFontSize(value: string, style: PosterFieldStyle, canvasWidth: number, maxLines: number) {
-  let fontSize = style.fontSize
-  const minimum = style.fontSize * 0.45
-  while (fontSize > minimum) {
-    const layout = textLayout(value, { ...style, fontSize }, canvasWidth)
-    if (layout.lines.length <= maxLines && layout.fontSize >= fontSize - 0.01) return fontSize
-    fontSize = Math.round(fontSize * 0.94 * 10) / 10
-  }
-  return Math.max(minimum, fontSize)
-}
-
-// Em texto alinhado à esquerda/direita o âncora fica na borda do texto, não no centro:
-// a caixa de seleção precisa ser deslocada meia largura para acompanhar o texto desenhado.
-function anchorShiftPct(style: PosterFieldStyle, layoutWidth: number, canvasWidth: number) {
-  const half = (layoutWidth / canvasWidth) * 50
-  if (style.textAlign === "start") return half
-  if (style.textAlign === "end") return -half
-  return 0
-}
-
-function svgText(
-  field: PosterFieldKey,
-  value: string,
-  style: PosterFieldStyle,
-  width: number,
-  height: number
-) {
-  if (!style.visible || !value) return ""
-
-  const x = (style.x / 100) * width
-  const y = (style.y / 100) * height
-  const layout = textLayout(value, style, width)
-  const firstLineY = y - ((layout.lines.length - 1) * layout.lineHeight) / 2
-  const stroke =
-    style.stroke !== "none" && style.strokeWidth > 0
-      ? ` paint-order="stroke fill" stroke="${xmlEscape(style.stroke)}" stroke-width="${
-          style.strokeWidth
-        }" stroke-linejoin="round"`
-      : ""
-
-  // Centavos: vírgula com metade do tamanho, apoiada na linha de base dos algarismos.
-  const runs =
-    field === "preco_centavos" && layout.lines.length === 1
-      ? centsRuns(layout.lines[0], style, layout.fontSize, x, firstLineY)
-      : null
-  const tspans = runs
-    ? runs
-        .map(
-          (run) =>
-            `<tspan x="${run.x}" y="${run.y}" text-anchor="start" font-size="${run.fontSize}">${xmlEscape(
-              run.text
-            )}</tspan>`
-        )
-        .join("")
-    : layout.lines
-        .map(
-          (line, index) =>
-            `<tspan x="${x}" y="${firstLineY + index * layout.lineHeight}">${xmlEscape(
-              line
-            )}</tspan>`
-        )
-        .join("")
-  const shared = `text-anchor="${style.textAlign}" dominant-baseline="middle" font-family="${xmlEscape(
-    style.fontFamily
-  )}" font-size="${layout.fontSize}" font-weight="${style.fontWeight}" font-style="${
-    style.fontStyle
-  }" letter-spacing="${style.letterSpacing}"`
-  const shadow =
-    style.shadowBlur > 0 || style.shadowX !== 0 || style.shadowY !== 0
-      ? `<text ${shared} fill="${xmlEscape(style.shadowColor)}" opacity="0.65" transform="translate(${
-          style.shadowX
-        } ${style.shadowY})" filter="url(#shadow-${field})">${tspans}</text>`
-      : ""
-
-  return `<g transform="rotate(${style.rotation} ${x} ${y})" opacity="${style.opacity}">${shadow}<text ${shared} fill="${xmlEscape(style.color)}"${stroke}>${tspans}</text></g>`
-}
-
-function buildPosterSvg(
-  templateDataUrl: string,
-  fields: PosterFields,
-  styles: PosterStyles,
-  customElements: PosterCustomElement[],
-  layerOrder: EditorElementId[],
-  geometry: PosterGeometry,
-  settings: PosterDocumentSettings
-) {
-  const width = geometry.logicalWidth
-  const height = geometry.logicalHeight
-  const preserveAspectRatio =
-    settings.backgroundFit === "stretch"
-      ? "none"
-      : settings.backgroundFit === "contain"
-        ? "xMidYMid meet"
-        : "xMidYMid slice"
-  const backgroundScale = settings.backgroundScale ?? 1
-  const backgroundWidth = width * backgroundScale
-  const backgroundHeight = height * backgroundScale
-  const backgroundX = (width - backgroundWidth) / 2 + ((settings.backgroundOffsetX ?? 0) / 100) * width
-  const backgroundY = (height - backgroundHeight) / 2 + ((settings.backgroundOffsetY ?? 0) / 100) * height
-  const template = `<image href="${xmlEscape(
-    templateDataUrl
-  )}" x="${backgroundX}" y="${backgroundY}" width="${backgroundWidth}" height="${backgroundHeight}" preserveAspectRatio="${preserveAspectRatio}" opacity="${settings.backgroundOpacity ?? 1}" filter="url(#background-controls)"/>`
-  const filters = layerOrder
-    .filter(isPosterFieldKey)
-    .filter((key) => {
-      const style = styles[key]
-      return style.shadowBlur > 0 || style.shadowX !== 0 || style.shadowY !== 0
-    })
-    .map(
-      (key) =>
-        `<filter id="shadow-${key}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${
-          styles[key].shadowBlur
-        }"/></filter>`
-    )
-    .join("")
-  const elementsSvg = layerOrder
-    .map((id) => {
-      if (isPosterFieldKey(id)) return svgText(id, fields[id], styles[id], width, height)
-      const customElement = customElements.find((element) => element.id === id)
-      return customElement ? customElementSvg(customElement, width, height) : ""
-    })
-    .join("\n")
-  const cropLength = Math.max(1, geometry.mmToLogical * Math.min(2.5, settings.bleedMm))
-  const cropMarks = settings.includeCropMarks
-    ? [
-        [geometry.trimX - cropLength, geometry.trimY, geometry.trimX, geometry.trimY],
-        [geometry.trimX, geometry.trimY - cropLength, geometry.trimX, geometry.trimY],
-        [geometry.trimX + geometry.trimWidth, geometry.trimY, geometry.trimX + geometry.trimWidth + cropLength, geometry.trimY],
-        [geometry.trimX + geometry.trimWidth, geometry.trimY - cropLength, geometry.trimX + geometry.trimWidth, geometry.trimY],
-        [geometry.trimX - cropLength, geometry.trimY + geometry.trimHeight, geometry.trimX, geometry.trimY + geometry.trimHeight],
-        [geometry.trimX, geometry.trimY + geometry.trimHeight, geometry.trimX, geometry.trimY + geometry.trimHeight + cropLength],
-        [geometry.trimX + geometry.trimWidth, geometry.trimY + geometry.trimHeight, geometry.trimX + geometry.trimWidth + cropLength, geometry.trimY + geometry.trimHeight],
-        [geometry.trimX + geometry.trimWidth, geometry.trimY + geometry.trimHeight, geometry.trimX + geometry.trimWidth, geometry.trimY + geometry.trimHeight + cropLength],
-      ]
-        .map(
-          ([x1, y1, x2, y2]) =>
-            `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111827" stroke-width="1"/>`
-        )
-        .join("")
-    : ""
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
-<defs>
-${filters}
-<filter id="background-controls" color-interpolation-filters="sRGB">
-  <feComponentTransfer result="contrast">
-    <feFuncR type="linear" slope="${settings.backgroundContrast ?? 1}" intercept="${0.5 - 0.5 * (settings.backgroundContrast ?? 1)}"/>
-    <feFuncG type="linear" slope="${settings.backgroundContrast ?? 1}" intercept="${0.5 - 0.5 * (settings.backgroundContrast ?? 1)}"/>
-    <feFuncB type="linear" slope="${settings.backgroundContrast ?? 1}" intercept="${0.5 - 0.5 * (settings.backgroundContrast ?? 1)}"/>
-  </feComponentTransfer>
-  <feComponentTransfer in="contrast">
-    <feFuncR type="linear" slope="${settings.backgroundBrightness ?? 1}"/>
-    <feFuncG type="linear" slope="${settings.backgroundBrightness ?? 1}"/>
-    <feFuncB type="linear" slope="${settings.backgroundBrightness ?? 1}"/>
-  </feComponentTransfer>
-</filter>
-</defs>
-${template}
-${elementsSvg}
-${cropMarks}
-</svg>`
-}
-
-function readDimension(rawValue: string | null) {
-  if (!rawValue) return null
-  const value = Number.parseFloat(rawValue)
-  return Number.isFinite(value) && value > 0 ? value : null
-}
-
-function readSvgSize(markup: string) {
-  const document = new DOMParser().parseFromString(markup, "image/svg+xml")
-  if (document.querySelector("parsererror")) {
-    throw new Error("SVG inválido.")
-  }
-
-  const svg = document.documentElement
-  if (svg.localName !== "svg") {
-    throw new Error("Arquivo sem raiz SVG.")
-  }
-
-  const viewBox = svg
-    .getAttribute("viewBox")
-    ?.trim()
-    .split(/[\s,]+/)
-    .map(Number)
-
-  if (
-    viewBox?.length === 4 &&
-    Number.isFinite(viewBox[2]) &&
-    Number.isFinite(viewBox[3]) &&
-    viewBox[2] > 0 &&
-    viewBox[3] > 0
-  ) {
-    return {
-      width: viewBox[2],
-      height: viewBox[3],
-    }
-  }
-
-  const width = readDimension(svg.getAttribute("width"))
-  const height = readDimension(svg.getAttribute("height"))
-  return width && height ? { width, height } : DEFAULT_CANVAS
-}
-
-function readFileDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error(`Falha ao ler ${file.name}.`))
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        reject(new Error(`Falha ao preparar ${file.name}.`))
-        return
-      }
-      resolve(reader.result)
-    }
-    reader.readAsDataURL(file)
-  })
-}
-
-function readImageSize(dataUrl: string, fileName: string) {
-  return new Promise<{ width: number; height: number }>((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => {
-      if (!image.naturalWidth || !image.naturalHeight) {
-        reject(new Error(`Imagem ${fileName} sem dimensões válidas.`))
-        return
-      }
-      resolve({ width: image.naturalWidth, height: image.naturalHeight })
-    }
-    image.onerror = () => reject(new Error(`Falha ao abrir ${fileName}.`))
-    image.src = dataUrl
-  })
-}
-
-function cleanTemplateName(fileName: string) {
-  return fileName.replace(/\.(svg|png|jpe?g|webp)$/i, "").replace(/[_-]+/g, " ").trim()
-}
-
-function uploadTemplateId(fileName: string) {
-  return `upload:${fileName.trim().toLocaleLowerCase()}`
-}
-
-// Imagens enormes (foto de celular, arte em 8K) pesam no salvamento sem melhorar a impressão.
-async function downscaleRaster(dataUrl: string, size: { width: number; height: number }, mime: string) {
-  const target = downscaledSize(size.width, size.height)
-  if (!target.scaled) return { dataUrl, ...size }
-  const image = await imageFromUrl(dataUrl)
-  const canvas = document.createElement("canvas")
-  canvas.width = target.width
-  canvas.height = target.height
-  const context = canvas.getContext("2d")
-  if (!context) return { dataUrl, ...size }
-  context.imageSmoothingQuality = "high"
-  context.drawImage(image, 0, 0, target.width, target.height)
-  const type = mime === "image/png" ? "image/png" : "image/jpeg"
-  return { dataUrl: canvas.toDataURL(type, 0.92), width: target.width, height: target.height }
-}
-
-async function templateFromFile(file: File): Promise<PosterTemplate> {
-  const normalizedName = file.name.trim().toLocaleLowerCase()
-  const isSvg = normalizedName.endsWith(".svg")
-  const isRaster = /\.(png|jpe?g|webp)$/.test(normalizedName)
-  if (!isSvg && !isRaster) {
-    throw new Error(`Formato de ${file.name} não suportado. Use PNG, JPG, WebP ou SVG.`)
-  }
-  if (file.size > MAX_TEMPLATE_FILE_BYTES) {
-    throw new Error(`${file.name} tem mais de 25 MB. Salve a arte em JPG ou PNG menor e importe de novo.`)
-  }
-
-  const original = await readFileDataUrl(file)
-  const read = isSvg
-    ? { dataUrl: original, ...readSvgSize(await file.text()) }
-    : await downscaleRaster(original, await readImageSize(original, file.name), file.type)
-  const { dataUrl, ...size } = read
-
-  return {
-    id: uploadTemplateId(file.name),
-    name: cleanTemplateName(file.name) || "Template",
-    dataUrl,
-    ...size,
-  }
-}
-
-function publicTemplateUrl(fileName: string) {
-  const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "")
-  return `${baseUrl}/templates/cartazes/${encodeURIComponent(fileName)}`
-}
-
-function publicTemplateId(fileName: string) {
-  return `public:${fileName.trim().toLocaleLowerCase()}`
-}
-
-function readManifestItems(value: unknown): PosterTemplateManifestItem[] {
-  const manifest = value as PosterTemplateManifest
-  if (!Array.isArray(manifest.templates)) return []
-
-  return manifest.templates.filter(
-    (template): template is PosterTemplateManifestItem =>
-      typeof template?.file === "string" &&
-      /\.(svg|png|jpe?g|webp)$/i.test(template.file.trim())
-  )
-}
-
-async function templateFromManifest(item: PosterTemplateManifestItem): Promise<PosterTemplate> {
-  const response = await fetch(publicTemplateUrl(item.file))
-  if (!response.ok) {
-    throw new Error(`Template ${item.file} não encontrado.`)
-  }
-
-  const blob = await response.blob()
-  const loaded = await templateFromFile(
-    new File([blob], item.file, { type: blob.type || undefined })
-  )
-
-  return {
-    ...loaded,
-    id: publicTemplateId(item.file),
-    name: item.name?.trim() || cleanTemplateName(item.file) || "Template",
-  }
-}
-
-async function loadPublicTemplates() {
-  const response = await fetch(publicTemplateUrl("manifest.json"))
-  if (!response.ok) return []
-
-  const items = readManifestItems(await response.json())
-  if (items.length === 0) return []
-
-  const results = await Promise.allSettled(items.map(templateFromManifest))
-  const loaded = results.flatMap((result) =>
-    result.status === "fulfilled" ? [result.value] : []
-  )
-
-  for (const result of results) {
-    if (result.status === "rejected") {
-      toast.error(result.reason instanceof Error ? result.reason.message : "Falha no template.")
-    }
-  }
-
-  return loaded
-}
-
-function fileSegment(value: string) {
-  const cleanValue = value
-    .trim()
-    .replace(/\s+/g, "_")
-    .replace(/[\\/:*?"<>|]+/g, "")
-    .slice(0, 80)
-
-  return cleanValue || "cartaz"
-}
-
-type PosterSnapshot = {
-  fields: PosterFields
-  stylesByTemplate: Record<string, PosterStyles>
-  customElementsByTemplate: Record<string, PosterCustomElement[]>
-  layerOrderByTemplate: Record<string, EditorElementId[]>
-  documentSettings: PosterDocumentSettings
-  activeTemplateId?: string | null
-  uploadedTemplates?: PosterTemplate[]
-}
-
-// Cartaz guardado na fila (uma página no PDF). Guarda o estado completo do cartaz.
-type PosterQueueItem = {
-  id: string
-  templateId: string
-  fields: PosterFields
-  styles: PosterStyles
-  customElements: PosterCustomElement[]
-  layerOrder: EditorElementId[]
-  priceCentsReduced: boolean
-  createdAt: string
-}
-
-type PosterWorkspaceSnapshot = PosterSnapshot & {
-  queue?: PosterQueueItem[]
-  activeTemplateId: string | null
-  uploadedTemplates: Array<Omit<PosterTemplate, "dataUrl"> & { dataUrl: string }>
-  quickColors?: string[]
-  versions?: SavedPosterVersion[]
-}
-
-type SavedPosterVersion = {
-  id: string
-  createdAt: string
-  snapshot: PosterSnapshot
-  name?: string
-  // Miniatura em JPEG (data URL) para reconhecer a versão na lista.
-  thumbnail?: string
-}
-
-const MAX_SAVED_VERSIONS = 30
-const VERSION_THUMBNAIL_WIDTH = 160
-
-const POSTER_DRAFT_STORAGE_KEY = "unyx-poster-editor-draft-v2"
-const POSTER_VERSIONS_STORAGE_KEY = "unyx-poster-editor-versions-v2"
-const POSTER_QUICK_COLORS_STORAGE_KEY = "unyx-poster-editor-quick-colors-v1"
-// Marca se o rascunho deste navegador tem alterações que ainda não chegaram à nuvem.
-const POSTER_SYNC_STORAGE_KEY = "unyx-poster-editor-sync-v1"
-const MAX_QUICK_COLORS = 24
-
-function readStoredValue<Value>(key: string): Value | null {
-  try {
-    const value = window.localStorage.getItem(key)
-    return value ? (JSON.parse(value) as Value) : null
-  } catch {
-    return null
-  }
-}
-
-// Arredonda para evitar valores como 78.95506290464955 vindos de redimensionamento/arraste.
-function roundTo(value: number, decimals = 1) {
-  const factor = 10 ** decimals
-  return Math.round(value * factor) / factor
-}
-
-// Estilos/textos exibidos a partir dos salvos: com "Centavos a 50%" ligado, o tamanho dos
-// centavos segue o R$ inteiro; os centavos aparecem com a vírgula na frente.
-// Centavos travados na aba Camadas mantêm o tamanho salvo, mesmo com o "50%" ligado.
-function deriveStyles(base: PosterStyles, centsLinked: boolean): PosterStyles {
-  return centsLinked && !base.preco_centavos.locked
-    ? {
-        ...base,
-        preco_centavos: { ...base.preco_centavos, ...reducedCentsSize(base.preco_reais) },
-      }
-    : base
-}
-
-function deriveFields(fields: PosterFields): PosterFields {
-  return { ...fields, preco_centavos: centsDisplay(fields.preco_centavos) }
-}
-
-function cloneSnapshot(snapshot: PosterSnapshot): PosterSnapshot {
-  // Os templates importados (imagens em base64) nunca são alterados no lugar, só
-  // substituídos; compartilhar a referência evita copiar megabytes a cada ponto de histórico.
-  const { uploadedTemplates, ...rest } = snapshot
-  return { ...structuredClone(rest), uploadedTemplates }
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = fileName
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
-}
-
-function imageFromUrl(url: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error("Falha ao rasterizar o cartaz."))
-    image.src = url
-  })
-}
-
-async function rasterizeSvg(svgMarkup: string, width: number, height: number) {
-  const url = URL.createObjectURL(new Blob([svgMarkup], { type: "image/svg+xml" }))
-  try {
-    const image = await imageFromUrl(url)
-    const canvas = document.createElement("canvas")
-    canvas.width = width
-    canvas.height = height
-    const context = canvas.getContext("2d")
-    if (!context) throw new Error("Canvas indisponível para exportação.")
-    context.fillStyle = "#ffffff"
-    context.fillRect(0, 0, width, height)
-    context.drawImage(image, 0, 0, width, height)
-    return canvas
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
-// Ações do cartão de template ("…"). Só aparece quando há alguma ação permitida.
-function TemplateCardMenu({
-  templateName,
-  canDelete,
-  canShare,
-  canManageShared,
-  onDelete,
-  onShare,
-  onSaveShared,
-  onRemoveShared,
-}: {
-  templateName: string
-  canDelete: boolean
-  canShare: boolean
-  canManageShared: boolean
-  onDelete: () => void
-  onShare: () => void
-  onSaveShared: () => void
-  onRemoveShared: () => void
-}) {
-  if (!canDelete && !canShare && !canManageShared) return null
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          title={`Ações do template ${templateName}`}
-          aria-label={`Ações do template ${templateName}`}
-          className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-md border border-slate-700 bg-slate-950/90 text-slate-100 shadow hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <MoreHorizontal className="size-3.5" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-56 [&_[role=menuitem]]:gap-2.5 [&_[role=menuitem]_svg]:size-4 [&_[role=menuitem]_svg]:shrink-0"
-      >
-        {canShare ? (
-          <DropdownMenuItem onSelect={onShare}>
-            <Share2 />
-            Compartilhar com a filial
-          </DropdownMenuItem>
-        ) : null}
-        {canManageShared ? (
-          <>
-            <DropdownMenuItem onSelect={onSaveShared}>
-              <Save />
-              Salvar layout atual na filial
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onRemoveShared} className="text-destructive">
-              <Trash2 />
-              Excluir da filial
-            </DropdownMenuItem>
-          </>
-        ) : null}
-        {canDelete ? (
-          <DropdownMenuItem onSelect={onDelete} className="text-destructive">
-            <Trash2 />
-            Excluir template
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-// Situação do salvamento, sempre à vista na barra do cartaz.
-function SyncBadge({
-  status,
-  saving,
-  failed,
-  detail,
-  onRetry,
-}: {
-  status: "loading" | "ready" | "error" | "local"
-  saving: boolean
-  failed: boolean
-  detail: string | null
-  onRetry: () => void
-}) {
-  const base = "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[0.7rem] font-medium"
-  if (status === "error") {
-    return (
-      <button
-        type="button"
-        onClick={onRetry}
-        title={`A nuvem não respondeu${detail ? ` (${detail})` : ""}. As alterações ficam neste navegador. Clique para tentar de novo.`}
-        className={`${base} border-amber-500/60 text-slate-300 hover:bg-slate-800`}
-      >
-        <CloudOff className="size-3.5 text-amber-500" />
-        Sem nuvem · tentar
-      </button>
-    )
-  }
-  // Texto em slate (o painel segue o tema claro/escuro); a cor de estado fica no ícone e na borda.
-  const [label, title, tone, Icon] =
-    status === "loading"
-      ? ["Carregando", "Carregando seus cartazes da nuvem", "border-slate-700 text-slate-300", LoaderCircle]
-      : status === "local"
-        ? ["Neste navegador", "Sem conta da empresa: o rascunho fica só neste navegador", "border-slate-700 text-slate-300", Save]
-        : saving
-          ? ["Salvando", "Enviando as alterações para a nuvem", "border-slate-700 text-slate-300", LoaderCircle]
-          : failed
-            ? ["Falha ao salvar", `Não foi possível salvar na nuvem${detail ? ` (${detail})` : ""}. O rascunho segue neste navegador e é reenviado na próxima alteração.`, "border-amber-500/60 text-slate-300", CloudOff]
-            : ["Salvo", "Alterações salvas na nuvem", "border-emerald-500/60 text-slate-300", Cloud]
-  return (
-    <span role="status" title={title} className={`${base} ${tone}`}>
-      <Icon className={`size-3.5 ${Icon === LoaderCircle ? "animate-spin" : Icon === Cloud ? "text-emerald-500" : Icon === CloudOff ? "text-amber-500" : ""}`} />
-      {label}
-    </span>
-  )
-}
+  posterFromProduct,
+  postersFromRows,
+  sheetTemplateCsv,
+  type SheetPoster,
+} from "@/features/pos/posterSheet"
+import {
+  textLayout,
+  fitFontSize,
+  anchorShiftPct,
+  buildPosterSvg,
+  downloadBlob,
+  rasterizeSvg,
+} from "@/features/pos/posterSvg"
+import {
+  readFileDataUrl,
+  readImageSize,
+  cleanTemplateName,
+  templateFromFile,
+  loadPublicTemplates,
+  fileSegment,
+} from "@/features/pos/posterTemplates"
+import { useBranches } from "@/hooks/useUnyxData"
+import { branchDisplayLabel } from "@/lib/branchLabels"
+import { parseSpreadsheet } from "@/lib/spreadsheet"
+import { useAppStore } from "@/store/useAppStore"
+import type { Product, UserProfile } from "@/types/domain"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 export function PosterEditorPage() {
   const { session, profile } = useAuth()
@@ -1322,9 +302,6 @@ function PosterEditorWorkspace({
   )
   // Libera as travas só para organizar: não altera o cadeado de cada elemento.
   const [locksReleased, setLocksReleased] = useState(false)
-  const [versionName, setVersionName] = useState("")
-  const [renamingVersionId, setRenamingVersionId] = useState<string | null>(null)
-  const [renameValue, setRenameValue] = useState("")
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [historyState, setHistoryState] = useState({ undo: 0, redo: 0 })
   const [exporting, setExporting] = useState<"png" | "pdf" | null>(null)
@@ -2525,6 +1502,20 @@ function PosterEditorWorkspace({
     })
   }
 
+  const clearQueue = async () => {
+    const total = queue.length
+    const confirmed = await confirm({
+      title: "Limpar a fila inteira?",
+      description: `Os ${total} ${total === 1 ? "cartaz sai" : "cartazes saem"} da fila. Esta ação não pode ser desfeita.`,
+      confirmLabel: "Limpar fila",
+      destructive: true,
+    })
+    if (!confirmed) return
+    setQueue([])
+    setEditingQueueId(null)
+    toast.success("Fila limpa.")
+  }
+
   const exportQueuePdf = async () => {
     if (queue.length === 0) return
     setExporting("pdf")
@@ -2609,7 +1600,7 @@ function PosterEditorWorkspace({
     }
   }
 
-  const saveVersion = async () => {
+  const saveVersion = async (name: string | undefined) => {
     const isFull = savedVersions.length >= MAX_SAVED_VERSIONS
     if (
       isFull &&
@@ -2624,21 +1615,17 @@ function PosterEditorWorkspace({
     const version: SavedPosterVersion = {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
-      name: versionName.trim().slice(0, 60) || undefined,
+      name,
       thumbnail: await versionThumbnail(),
       // Os templates importados já estão no espaço de trabalho; não se repetem em cada versão.
       snapshot: { ...cloneSnapshot(currentSnapshot), uploadedTemplates: undefined } as unknown as PosterSnapshot,
     }
     persistVersions([version, ...savedVersions].slice(0, MAX_SAVED_VERSIONS))
-    setVersionName("")
     toast.success("Versão salva.")
   }
 
-  const commitRenameVersion = () => {
-    if (!renamingVersionId) return
-    const name = renameValue.trim().slice(0, 60) || undefined
-    persistVersions(savedVersions.map((item) => (item.id === renamingVersionId ? { ...item, name } : item)))
-    setRenamingVersionId(null)
+  const renameVersion = (versionId: string, name: string | undefined) => {
+    persistVersions(savedVersions.map((item) => (item.id === versionId ? { ...item, name } : item)))
   }
 
   const deleteVersion = async (version: SavedPosterVersion) => {
@@ -5063,216 +4050,27 @@ function PosterEditorWorkspace({
                   </section>
                 </>
               ) : tab === "queue" ? (
-                <div className="space-y-3">
-                  <section className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3">
-                    <p className="text-xs font-semibold text-slate-100">Fila de cartazes</p>
-                    <p className="text-[0.65rem] leading-4 text-slate-400">
-                      Monte vários cartazes e gere um único PDF, com um cartaz por página.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={!activeTemplate}
-                      onClick={addToQueue}
-                      className="flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary text-xs font-medium text-primary-foreground disabled:opacity-40"
-                    >
-                      <Plus className="size-4" />
-                      {editingQueueId ? "Salvar alterações na fila" : "Adicionar cartaz atual à fila"}
-                    </button>
-                    {editingQueueId ? (
-                      <button
-                        type="button"
-                        onClick={() => setEditingQueueId(null)}
-                        className="flex h-8 w-full items-center justify-center rounded-md border border-slate-700 text-xs text-slate-300 hover:bg-slate-800"
-                      >
-                        Cancelar edição (voltar a adicionar novo)
-                      </button>
-                    ) : null}
-                  </section>
-
-                  <section className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3">
-                    <p className="text-xs font-semibold text-slate-100">Produtos do cadastro</p>
-                    <p className="text-[0.65rem] leading-4 text-slate-400">
-                      Marque os produtos: cada um vira um cartaz na fila, no template aberto, com preço do cadastro.
-                    </p>
-                    {activeTemplate ? (
-                      <PosterProductPicker mode="multi" onPick={addProductsToQueue} />
-                    ) : (
-                      <p className="text-xs text-slate-400">Escolha um template primeiro.</p>
-                    )}
-                  </section>
-
-                  <section className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3">
-                    <p className="text-xs font-semibold text-slate-100">Importar planilha</p>
-                    <p className="text-[0.65rem] leading-4 text-slate-400">
-                      Cada linha vira um cartaz na fila, com o mesmo template. Colunas: Produto,
-                      Descrição, Preço, Unidade, Validade e Observação. Depois você edita cada um.
-                    </p>
-                    <div>
-                      <span className="text-[0.65rem] text-slate-400">Template dos cartazes</span>
-                      <Select
-                        tone="dark"
-                        className="mt-1 h-8 text-xs"
-                        aria-label="Template dos cartazes da planilha"
-                        value={sheetTemplateId || activeTemplate?.id || templates[0]?.id || ""}
-                        onValueChange={setSheetTemplateId}
-                        placeholder="Escolha o template"
-                        options={templates.map((template) => ({ value: template.id, label: template.name }))}
-                      />
-                    </div>
-                    <label
-                      className={`flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-700 text-xs font-medium text-slate-100 hover:bg-slate-800 ${
-                        importingSheet || templates.length === 0 ? "pointer-events-none opacity-40" : ""
-                      }`}
-                    >
-                      {importingSheet ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
-                      Importar planilha (.xlsx ou .csv)
-                      <input
-                        type="file"
-                        accept=".xlsx,.csv"
-                        className="sr-only"
-                        aria-label="Arquivo da planilha de cartazes"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0]
-                          event.target.value = ""
-                          if (file) void importSheetToQueue(file)
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={downloadSheetTemplate}
-                      className="text-[0.65rem] text-slate-500 underline hover:text-slate-300"
-                    >
-                      Baixar planilha modelo
-                    </button>
-                  </section>
-
-                  {queue.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-slate-700 px-3 py-6 text-center text-xs text-slate-400">
-                      Nenhum cartaz na fila. Monte um cartaz e clique em adicionar.
-                    </p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {queue.map((item, index) => {
-                        const template = templates.find((entry) => entry.id === item.templateId)
-                        const price = item.fields.preco_reais
-                          ? `R$ ${item.fields.preco_reais}${item.fields.preco_centavos ? `,${item.fields.preco_centavos}` : ""}`
-                          : ""
-                        return (
-                          <div
-                            key={item.id}
-                            className={`rounded-md border p-2 ${
-                              editingQueueId === item.id
-                                ? "border-primary bg-primary/10"
-                                : "border-slate-800 bg-slate-900"
-                            }`}
-                          >
-                            <div className="flex items-start gap-2">
-                              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300">
-                                {index + 1}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-semibold text-slate-100">
-                                  {item.fields.produto || "Sem nome"}
-                                </p>
-                                <p className="truncate text-[0.65rem] text-slate-400">
-                                  {template?.name ?? "Template removido"}
-                                  {price ? ` · ${price}` : ""}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="mt-1.5 flex items-center justify-end gap-1">
-                              <button
-                                type="button"
-                                title="Editar este cartaz"
-                                aria-label={`Editar cartaz ${index + 1}`}
-                                disabled={!template}
-                                onClick={() => loadQueueItem(item)}
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
-                              >
-                                <Pencil className="size-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                title="Duplicar"
-                                aria-label={`Duplicar cartaz ${index + 1}`}
-                                onClick={() => duplicateQueueItem(item)}
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-slate-700 text-slate-300 hover:bg-slate-800"
-                              >
-                                <Copy className="size-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                title="Mover para cima"
-                                aria-label={`Mover cartaz ${index + 1} para cima`}
-                                disabled={index === 0}
-                                onClick={() => moveQueueItem(item.id, -1)}
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
-                              >
-                                <ChevronUp className="size-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                title="Mover para baixo"
-                                aria-label={`Mover cartaz ${index + 1} para baixo`}
-                                disabled={index === queue.length - 1}
-                                onClick={() => moveQueueItem(item.id, 1)}
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
-                              >
-                                <ChevronDown className="size-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                title="Remover da fila"
-                                aria-label={`Remover cartaz ${index + 1} da fila`}
-                                onClick={() => removeQueueItem(item.id)}
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-red-400/40 text-red-300 hover:bg-red-950/40"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={queue.length === 0 || exporting !== null}
-                    onClick={() => void exportQueuePdf()}
-                    className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-primary text-xs font-medium text-white hover:bg-primary/20 disabled:opacity-40"
-                  >
-                    {exporting === "pdf" ? (
-                      <LoaderCircle className="size-4 animate-spin" />
-                    ) : (
-                      <FileDown className="size-4" />
-                    )}
-                    Exportar PDF da fila ({queue.length} {queue.length === 1 ? "página" : "páginas"})
-                  </button>
-                  {queue.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const total = queue.length
-                        const confirmed = await confirm({
-                          title: "Limpar a fila inteira?",
-                          description: `Os ${total} ${total === 1 ? "cartaz sai" : "cartazes saem"} da fila. Esta ação não pode ser desfeita.`,
-                          confirmLabel: "Limpar fila",
-                          destructive: true,
-                        })
-                        if (!confirmed) return
-                        setQueue([])
-                        setEditingQueueId(null)
-                        toast.success("Fila limpa.")
-                      }}
-                      className="flex h-8 w-full items-center justify-center gap-2 rounded-md border border-red-500/40 text-xs font-medium text-red-300 hover:bg-red-500/10"
-                    >
-                      <Trash2 className="size-4" />
-                      Limpar fila inteira ({queue.length})
-                    </button>
-                  ) : null}
-                </div>
+                <PosterQueuePanel
+                  queue={queue}
+                  templates={templates}
+                  activeTemplateId={activeTemplate?.id ?? null}
+                  editingQueueId={editingQueueId}
+                  exporting={exporting}
+                  importingSheet={importingSheet}
+                  sheetTemplateId={sheetTemplateId}
+                  onAddCurrent={addToQueue}
+                  onCancelEditing={() => setEditingQueueId(null)}
+                  onAddProducts={addProductsToQueue}
+                  onSheetTemplateChange={setSheetTemplateId}
+                  onImportSheet={(file) => void importSheetToQueue(file)}
+                  onDownloadSheetTemplate={downloadSheetTemplate}
+                  onEdit={loadQueueItem}
+                  onDuplicate={duplicateQueueItem}
+                  onMove={moveQueueItem}
+                  onRemove={removeQueueItem}
+                  onExport={() => void exportQueuePdf()}
+                  onClear={() => void clearQueue()}
+                />
               ) : tab === "document" ? (
                 <>
                   <section className="space-y-4 rounded-lg border border-slate-800 bg-slate-900 p-3.5">
@@ -5953,135 +4751,21 @@ function PosterEditorWorkspace({
                     </div>
                   </section>
 
-                  <section className="rounded-lg border border-slate-800 bg-slate-900 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-slate-100">{cloudStatus === "ready" ? "Sincronização na nuvem" : cloudStatus === "error" ? "Rascunho local" : "Rascunho"}</p>
-                        <p className="text-[0.65rem] text-slate-500">
-                          {cloudStatus === "error" ? "A nuvem não respondeu; as alterações ficam neste navegador e sobem quando ela voltar" : cloudMessage ? "Falha na nuvem; rascunho mantido neste dispositivo e reenviado na próxima alteração" : cloudStatus === "loading" ? "Carregando dados da nuvem" : cloudStatus === "ready" ? "Sincronização automática ativa" : lastSavedAt
-                            ? `Salvo as ${new Date(lastSavedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
-                            : "Preparando salvamento"}
-                        </p>
-                      </div>
-                      {cloudStatus === "error" ? (
-                        <button
-                          type="button"
-                          title={cloudMessage ?? undefined}
-                          onClick={() => {
-                            setCloudMessage(null)
-                            setCloudStatus("loading")
-                          }}
-                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-700 px-2 text-[0.65rem] font-medium text-slate-200 hover:bg-slate-800"
-                        >
-                          <RotateCcw className="size-3" />
-                          Tentar de novo
-                        </button>
-                      ) : (
-                        <Save className={`size-4 ${cloudMessage ? "text-amber-400" : "text-emerald-400"}`} />
-                      )}
-                    </div>
-                    <input
-                      type="text"
-                      value={versionName}
-                      maxLength={60}
-                      onChange={(event) => setVersionName(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") void saveVersion()
-                      }}
-                      placeholder="Nome da versão (opcional)"
-                      aria-label="Nome da versão"
-                      className="mt-3 w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="mt-2 w-full border-slate-700 bg-slate-950"
-                      onClick={() => void saveVersion()}
-                      disabled={!activeTemplate}
-                    >
-                      <Save data-icon="inline-start" />
-                      Salvar versão
-                    </Button>
-                  </section>
-
-                  {savedVersions.length > 0 ? (
-                    <section className="rounded-lg border border-slate-800 bg-slate-900 p-3">
-                      <p className="mb-2 text-xs font-semibold text-slate-100">
-                        Versões salvas <span className="font-normal text-slate-500">({savedVersions.length}/{MAX_SAVED_VERSIONS})</span>
-                      </p>
-                      <div className="space-y-1.5">
-                        {savedVersions.map((version) => (
-                          <div key={version.id} className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => void restoreVersion(version)}
-                              className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-800 bg-slate-950 px-2 py-2 text-left text-xs text-slate-300 hover:border-slate-600"
-                            >
-                              {version.thumbnail ? (
-                                <img
-                                  src={version.thumbnail}
-                                  alt=""
-                                  className="h-12 w-9 shrink-0 rounded-sm border border-slate-800 bg-white object-contain"
-                                />
-                              ) : null}
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium text-slate-200">
-                                  {version.name ?? new Date(version.createdAt).toLocaleDateString("pt-BR")}
-                                </span>
-                                <span className="block text-slate-500">
-                                  {new Date(version.createdAt).toLocaleDateString("pt-BR")}{" "}
-                                  {new Date(version.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                                </span>
-                              </span>
-                            </button>
-                            {renamingVersionId === version.id ? (
-                              <input
-                                autoFocus
-                                type="text"
-                                value={renameValue}
-                                maxLength={60}
-                                aria-label="Novo nome da versão"
-                                onChange={(event) => setRenameValue(event.target.value)}
-                                onBlur={commitRenameVersion}
-                                onKeyDown={(event) => {
-                                  if (event.key === "Enter") commitRenameVersion()
-                                  if (event.key === "Escape") setRenamingVersionId(null)
-                                }}
-                                className="w-28 rounded-md border border-slate-600 bg-slate-950 px-2 py-1.5 text-xs text-slate-100"
-                              />
-                            ) : null}
-                            <button
-                              type="button"
-                              title="Renomear versão"
-                              aria-label="Renomear versão salva"
-                              onMouseDown={(event) => event.preventDefault()}
-                              onClick={() => {
-                                if (renamingVersionId === version.id) {
-                                  commitRenameVersion()
-                                } else {
-                                  setRenameValue(version.name ?? "")
-                                  setRenamingVersionId(version.id)
-                                }
-                              }}
-                              className="rounded-md border border-slate-800 bg-slate-950 p-2 text-slate-400 hover:border-slate-600 hover:text-slate-200"
-                            >
-                              <Pencil className="size-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Excluir versão"
-                              aria-label="Excluir versão salva"
-                              onClick={() => void deleteVersion(version)}
-                              className="rounded-md border border-slate-800 bg-slate-950 p-2 text-slate-400 hover:border-red-500/60 hover:text-red-400"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  ) : null}
+                  <PosterVersionsPanel
+                    cloudStatus={cloudStatus}
+                    cloudMessage={cloudMessage}
+                    lastSavedAt={lastSavedAt}
+                    versions={savedVersions}
+                    canSave={Boolean(activeTemplate)}
+                    onRetryCloud={() => {
+                      setCloudMessage(null)
+                      setCloudStatus("loading")
+                    }}
+                    onSave={(name) => void saveVersion(name)}
+                    onRename={renameVersion}
+                    onRestore={(version) => void restoreVersion(version)}
+                    onDelete={(version) => void deleteVersion(version)}
+                  />
                 </>
               )}
             </div>

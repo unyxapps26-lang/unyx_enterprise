@@ -86,6 +86,19 @@ Arquivo: `src/components/shared/ErrorBoundary.tsx`
 - Quadro carrega todas as nao arquivadas e atualiza a cada 45 s; arquivadas sob demanda.
 - Ordem nas colunas: atrasadas, urgencia, prazo. Resolver pede "o que foi feito".
 
+## Cartazes (comportamento)
+
+- Arquivos: `PosterEditorPage.tsx` (estado e tela), `posterModel.ts` (tipos, estilos, presets),
+  `posterSvg.ts` (desenho e rasterização), `posterTemplates.ts` (leitura de templates),
+  `PosterQueuePanel.tsx`, `PosterVersionsPanel.tsx`, `PosterProductPicker.tsx`,
+  `posterAssets.ts` (imagens no Storage), `posterShared.ts` (templates da filial).
+- Espaço de trabalho por usuário (rascunho local + nuvem). Alterações que não chegaram à nuvem
+  ficam marcadas; ao reabrir, só uma cópia mais nova da nuvem substitui o rascunho.
+- Imagens grandes vão para o bucket `poster-assets` (nome = hash); o jsonb guarda a referência.
+- Templates da filial (`supabase/poster_assets_and_shared_templates.sql`): uma filial por vez;
+  admin em qualquer filial, gerente/supervisor só na própria compartilham, salvam layout e excluem.
+- Confirmações usam `useConfirmDialog` (`components/shared/ConfirmDialog.tsx`), não `window.confirm`.
+
 ## Ambiente
 
 12. `.env.local` nao pode ter BOM (UTF-8 com marca). O BOM vira parte do nome da
