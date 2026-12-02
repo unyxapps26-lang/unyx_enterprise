@@ -97,6 +97,8 @@ Arquivo: `src/components/shared/ErrorBoundary.tsx`
 - Imagens grandes vão para o bucket `poster-assets` (nome = hash); o jsonb guarda a referência.
 - Templates da filial (`supabase/poster_assets_and_shared_templates.sql`): uma filial por vez;
   admin em qualquer filial, gerente/supervisor só na própria compartilham, salvam layout e excluem.
+- PDF: janela "Gerar PDF" (`PosterPdfDialog.tsx`, `posterPdf.ts`) com tamanho do cartaz (A6–A1) e folha
+  da impressora (uma página por cartaz, ou vários por folha A4/A3 com marcas de corte, reduzindo até 90%).
 - Confirmações usam `useConfirmDialog` (`components/shared/ConfirmDialog.tsx`), não `window.confirm`.
 
 ## Ambiente

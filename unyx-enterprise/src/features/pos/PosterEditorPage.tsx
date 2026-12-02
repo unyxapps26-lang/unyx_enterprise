@@ -74,6 +74,8 @@ import { Select } from "@/components/ui/select"
 import { TemplateCardMenu, SyncBadge } from "@/features/pos/PosterEditorWidgets"
 import { PosterProductPicker } from "@/features/pos/PosterProductPicker"
 import { PosterQueuePanel } from "@/features/pos/PosterQueuePanel"
+import { PosterPdfDialog } from "@/features/pos/PosterPdfDialog"
+import { buildPrintPdf, paperSizeMm, sheetImposition, type PdfOptions } from "@/features/pos/posterPdf"
 import { PosterVersionsPanel } from "@/features/pos/PosterVersionsPanel"
 import { StyleGroup, StyleSlider } from "@/features/pos/StyleSlider"
 import { colorLabel, colorName } from "@/features/pos/colorNames"
@@ -93,6 +95,7 @@ import {
   rasterDimensions,
   writeSyncMarker,
   type PosterDocumentSettings,
+  type PosterGeometry,
   type PosterSyncMarker,
 } from "@/features/pos/posterEditorCore"
 import {
@@ -1192,53 +1195,118 @@ function PosterEditorWorkspace({
     }
   }
 
-  // PDF a partir da imagem do cartaz renderizada pelo navegador: mantém exatamente as fontes,
-  // posições e quebras de linha do editor (o PDF vetorial troca fontes que não são padrão).
-  const pdfPageImage = async (markup: string) => {
-    const maxPixels = 90_000_000
-    const scale = Math.min(1, Math.sqrt(maxPixels / (outputSize.width * outputSize.height)))
-    const canvas = await rasterizeSvg(
-      markup,
-      Math.round(outputSize.width * scale),
-      Math.round(outputSize.height * scale)
-    )
-    return canvas.toDataURL("image/jpeg", 0.95)
+  // ---- PDF: janela com tamanho do cartaz e folha da impressora (vários por folha) ----
+  const [pdfDialog, setPdfDialog] = useState<PdfOptions | null>(null)
+  const [lastPdfOptions, setLastPdfOptions] = useState<PdfOptions | null>(null)
+
+  const openPdfDialog = (source: PdfOptions["source"]) => {
+    setPdfDialog({
+      source,
+      paper: lastPdfOptions?.paper ?? documentSettings.paper,
+      sheet: lastPdfOptions?.sheet ?? "same",
+      fillSheet: lastPdfOptions?.fillSheet ?? true,
+      quality: lastPdfOptions?.quality ?? "print",
+    })
   }
 
-  const exportPdf = async () => {
-    const markup = posterSvgMarkup()
-    if (!markup) return
-    setExporting("pdf")
-    try {
-      const { jsPDF } = await import("jspdf")
-      const widthPt = (geometry.totalWidthMm / 25.4) * 72
-      const heightPt = (geometry.totalHeightMm / 25.4) * 72
-      const pdf = new jsPDF({ orientation: widthPt > heightPt ? "landscape" : "portrait", unit: "pt", format: [widthPt, heightPt], compress: true })
-      pdf.addImage(await pdfPageImage(markup), "JPEG", 0, 0, widthPt, heightPt, undefined, "FAST")
-      downloadBlob(pdf.output("blob"), `${posterFileName()}.pdf`)
-      toast.success(`PDF para impressão exportado em ${documentSettings.dpi} DPI.`)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Falha ao exportar PDF.")
-    } finally {
-      setExporting(null)
+  const exportVectorPdf = async (markup: string, pdfGeometry: PosterGeometry) => {
+    const [{ jsPDF }] = await Promise.all([import("jspdf"), import("svg2pdf.js")])
+    const parsed = new DOMParser().parseFromString(markup, "image/svg+xml")
+    const svg = parsed.documentElement
+    if (parsed.querySelector("parsererror") || svg.localName !== "svg") throw new Error("SVG do cartaz inválido.")
+    const widthPt = (pdfGeometry.totalWidthMm / 25.4) * 72
+    const heightPt = (pdfGeometry.totalHeightMm / 25.4) * 72
+    const pdf = new jsPDF({ orientation: widthPt > heightPt ? "landscape" : "portrait", unit: "pt", format: [widthPt, heightPt], compress: true })
+    await pdf.svg(svg, { x: 0, y: 0, width: widthPt, height: heightPt })
+    return pdf.output("blob")
+  }
+
+  const generatePdf = async (options: PdfOptions) => {
+    // O layout é guardado em % da folha: o mesmo cartaz serve para qualquer tamanho A.
+    const imposition =
+      options.sheet === "same"
+        ? null
+        : sheetImposition(paperSizeMm(options.paper, documentSettings.orientation), options.sheet)
+    const pdfSettings: PosterDocumentSettings = {
+      ...documentSettings,
+      paper: options.paper,
+      // Na folha com vários cartazes a sangria é recortada e as marcas vão na margem da folha.
+      includeCropMarks: imposition ? false : documentSettings.includeCropMarks,
     }
-  }
+    const pdfGeometry = documentGeometry(pdfSettings, DEFAULT_CANVAS.width)
+    const paperLabel = PAPER_SIZES_MM[options.paper].label
 
-  const exportPdfVector = async () => {
-    const markup = posterSvgMarkup()
-    if (!markup) return
+    let markups: string[] = []
+    let missing = 0
+    if (options.source === "current") {
+      if (!activeTemplate) return
+      const markup = buildPosterSvg(
+        activeTemplate.dataUrl,
+        displayFields,
+        styles,
+        customElements,
+        layerOrder,
+        pdfGeometry,
+        pdfSettings
+      )
+      markups = Array.from({ length: options.fillSheet && imposition ? imposition.perSheet : 1 }, () => markup)
+    } else {
+      for (const item of queue) {
+        const template = templates.find((entry) => entry.id === item.templateId)
+        if (!template) {
+          missing += 1
+          continue
+        }
+        markups.push(
+          buildPosterSvg(
+            template.dataUrl,
+            deriveFields(item.fields),
+            deriveStyles(item.styles, item.priceCentsReduced),
+            item.customElements,
+            item.layerOrder,
+            pdfGeometry,
+            pdfSettings
+          )
+        )
+      }
+    }
+    if (markups.length === 0) {
+      toast.error("Nenhum cartaz da fila tem template disponível.")
+      return
+    }
+
     setExporting("pdf")
     try {
-      const [{ jsPDF }] = await Promise.all([import("jspdf"), import("svg2pdf.js")])
-      const parsed = new DOMParser().parseFromString(markup, "image/svg+xml")
-      const svg = parsed.documentElement
-      if (parsed.querySelector("parsererror") || svg.localName !== "svg") throw new Error("SVG do cartaz inválido.")
-      const widthPt = (geometry.totalWidthMm / 25.4) * 72
-      const heightPt = (geometry.totalHeightMm / 25.4) * 72
-      const pdf = new jsPDF({ orientation: widthPt > heightPt ? "landscape" : "portrait", unit: "pt", format: [widthPt, heightPt], compress: true })
-      await pdf.svg(svg, { x: 0, y: 0, width: widthPt, height: heightPt })
-      downloadBlob(pdf.output("blob"), `${posterFileName()}.pdf`)
-      toast.success("PDF vetorial para impressão exportado.")
+      if (options.quality === "vector" && !imposition && options.source === "current") {
+        downloadBlob(await exportVectorPdf(markups[0], pdfGeometry), `${posterFileName()}_${paperLabel}.pdf`)
+        toast.success(`PDF vetorial ${paperLabel} exportado.`)
+      } else {
+        const { blob, pages } = await buildPrintPdf({
+          markups,
+          paperWidthMm: pdfGeometry.paperWidthMm,
+          paperHeightMm: pdfGeometry.paperHeightMm,
+          bleedMm: pdfSettings.bleedMm,
+          dpi: pdfSettings.dpi,
+          imposition,
+        })
+        downloadBlob(
+          blob,
+          options.source === "queue" ? `cartazes_${pages}_paginas.pdf` : `${posterFileName()}_${paperLabel}.pdf`
+        )
+        toast.success(
+          `PDF com ${markups.length} ${markups.length === 1 ? "cartaz" : "cartazes"} ${paperLabel} em ${pages} ${
+            pages === 1 ? "página" : "páginas"
+          }.`,
+          {
+            description:
+              missing > 0
+                ? `${missing} ${missing === 1 ? "cartaz ficou" : "cartazes ficaram"} de fora porque o template foi removido.`
+                : undefined,
+          }
+        )
+      }
+      setLastPdfOptions(options)
+      setPdfDialog(null)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Falha ao exportar PDF.")
     } finally {
@@ -1514,47 +1582,6 @@ function PosterEditorWorkspace({
     setQueue([])
     setEditingQueueId(null)
     toast.success("Fila limpa.")
-  }
-
-  const exportQueuePdf = async () => {
-    if (queue.length === 0) return
-    setExporting("pdf")
-    try {
-      const { jsPDF } = await import("jspdf")
-      const widthPt = (geometry.totalWidthMm / 25.4) * 72
-      const heightPt = (geometry.totalHeightMm / 25.4) * 72
-      const pdf = new jsPDF({ orientation: widthPt > heightPt ? "landscape" : "portrait", unit: "pt", format: [widthPt, heightPt], compress: true })
-      let pages = 0
-      for (const item of queue) {
-        const template = templates.find((entry) => entry.id === item.templateId)
-        if (!template) continue
-        const markup = buildPosterSvg(
-          template.dataUrl,
-          deriveFields(item.fields),
-          deriveStyles(item.styles, item.priceCentsReduced),
-          item.customElements,
-          item.layerOrder,
-          geometry,
-          documentSettings
-        )
-        if (pages > 0) pdf.addPage([widthPt, heightPt], widthPt > heightPt ? "landscape" : "portrait")
-        pdf.addImage(await pdfPageImage(markup), "JPEG", 0, 0, widthPt, heightPt, undefined, "FAST")
-        pages += 1
-      }
-      if (pages === 0) throw new Error("Nenhum cartaz da fila tem template disponível.")
-      downloadBlob(pdf.output("blob"), `cartazes_${pages}_paginas.pdf`)
-      const missing = queue.length - pages
-      toast.success(`PDF com ${pages} ${pages === 1 ? "cartaz" : "cartazes"} exportado.`, {
-        description:
-          missing > 0
-            ? `${missing} ${missing === 1 ? "cartaz ficou" : "cartazes ficaram"} de fora porque o template foi removido.`
-            : undefined,
-      })
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Falha ao exportar PDF.")
-    } finally {
-      setExporting(null)
-    }
   }
 
   const updateDocument = <Key extends keyof PosterDocumentSettings>(
@@ -2466,6 +2493,17 @@ function PosterEditorWorkspace({
   return (
     <>
       {confirmDialog}
+      {pdfDialog ? (
+        <PosterPdfDialog
+          initial={pdfDialog}
+          queueCount={queue.length}
+          orientation={documentSettings.orientation}
+          dpi={documentSettings.dpi}
+          busy={exporting === "pdf"}
+          onClose={() => setPdfDialog(null)}
+          onGenerate={(options) => void generatePdf(options)}
+        />
+      ) : null}
       <input
         id="poster-template-upload"
         className="sr-only"
@@ -2562,21 +2600,16 @@ function PosterEditorWorkspace({
                   <ImageDown />
                   PNG em {documentSettings.dpi} DPI
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void exportPdf()}>
+                <DropdownMenuItem onSelect={() => openPdfDialog("current")}>
                   <FileDown />
-                  PDF para impressão
+                  PDF para impressão…
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void exportPdfVector()}>
-                  <FileDown />
-                  PDF vetorial (fontes padrão)
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={queue.length === 0}
-                  onSelect={() => void exportQueuePdf()}
-                >
-                  <FileDown />
-                  PDF da fila ({queue.length})
-                </DropdownMenuItem>
+                {queue.length > 0 ? (
+                  <DropdownMenuItem onSelect={() => openPdfDialog("queue")}>
+                    <FileDown />
+                    PDF da fila ({queue.length})…
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem onSelect={exportSvg}>
                   <Download />
                   SVG editável
@@ -4068,7 +4101,7 @@ function PosterEditorWorkspace({
                   onDuplicate={duplicateQueueItem}
                   onMove={moveQueueItem}
                   onRemove={removeQueueItem}
-                  onExport={() => void exportQueuePdf()}
+                  onExport={() => openPdfDialog("queue")}
                   onClear={() => void clearQueue()}
                 />
               ) : tab === "document" ? (

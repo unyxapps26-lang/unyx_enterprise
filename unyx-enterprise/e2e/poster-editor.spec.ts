@@ -56,6 +56,7 @@ test("imports template, edits text, saves locally and in cloud, exports vector P
   await page.getByRole("button", { name: "Exportar" }).click()
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("menuitem", { name: "PDF para impressão" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Gerar PDF" }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(/\.pdf$/)
 })
@@ -82,12 +83,39 @@ test("builds several posters in a queue and exports one PDF with one page each",
 
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "Exportar PDF da fila (3 páginas)" }).click()
+  await expect(page.getByRole("dialog").getByRole("radio", { name: "Fila (3)" })).toHaveAttribute("aria-checked", "true")
+  await page.getByRole("dialog").getByRole("button", { name: "Gerar PDF" }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe("cartazes_3_paginas.pdf")
   const path = await download.path()
   const { readFileSync } = await import("node:fs")
   const pdf = readFileSync(path).toString("latin1")
   expect((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(3)
+})
+
+test("prints 4 A6 posters on one A4 sheet with crop marks", async ({ page }) => {
+  await page.locator("aside button", { hasText: "Aproveite Agora" }).first().click()
+  await page.getByRole("button", { name: "Exportar" }).click()
+  await page.getByRole("menuitem", { name: "PDF para impressão" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("combobox", { name: "Tamanho do cartaz" }).click()
+  await page.getByRole("option", { name: /^A6/ }).click()
+  await dialog.getByRole("combobox", { name: "Folha da impressora" }).click()
+  await page.getByRole("option", { name: "Folha A4 · 4 por folha" }).click()
+  await expect(dialog.getByRole("status")).toContainText("4 cartazes A6 em 1 folha A4")
+
+  const downloadPromise = page.waitForEvent("download")
+  await dialog.getByRole("button", { name: "Gerar PDF" }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/_A6\.pdf$/)
+  // Para conferir o PDF à mão: POSTER_PDF_OUT=caminho/arquivo.pdf
+  if (process.env.POSTER_PDF_OUT) await download.saveAs(process.env.POSTER_PDF_OUT)
+  const { readFileSync } = await import("node:fs")
+  const pdf = readFileSync(await download.path()).toString("latin1")
+  expect((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1)
+  // Folha A4 em pé: 595,28 x 841,89 pt.
+  expect(pdf).toMatch(/\/MediaBox \[0 0 595\.2\d+ 841\.8\d+\]/)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
 })
 
 test("creates one queued poster per spreadsheet row", async ({ page }) => {
