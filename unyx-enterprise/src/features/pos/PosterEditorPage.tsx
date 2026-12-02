@@ -46,6 +46,10 @@ import {
   Upload,
   ZoomIn,
   ZoomOut,
+  MoreHorizontal,
+  Grid3x3,
+  CopyPlus,
+  ClipboardPaste,
 } from "lucide-react"
 import {
   useEffect,
@@ -1595,6 +1599,8 @@ function PosterEditorWorkspace({
     toast.success("Fila limpa.")
   }
 
+  const guidesVisible = documentSettings.showGuides || documentSettings.showRulers || documentSettings.showGrid
+
   const updateDocument = <Key extends keyof PosterDocumentSettings>(
     key: Key,
     value: PosterDocumentSettings[Key],
@@ -2536,13 +2542,41 @@ function PosterEditorWorkspace({
         description="Monte ofertas e avisos prontos para impressão."
         action={
           <>
-            <Button asChild variant="outline">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="md:hidden" aria-label="Mais ações" title="Mais ações">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="w-60 [&_[role=menuitem]]:gap-2.5 [&_[role=menuitem]_svg]:size-4 [&_[role=menuitem]_svg]:shrink-0"
+              >
+                <DropdownMenuItem onSelect={() => document.getElementById("poster-template-upload")?.click()}>
+                  <Upload />
+                  Importar template
+                </DropdownMenuItem>
+                {activeTemplate ? (
+                  <>
+                    <DropdownMenuItem onSelect={resetStyles}>
+                      <RotateCcw />
+                      Restaurar layout
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void autoLayoutActiveTemplate()}>
+                      <Wand2 />
+                      Ajuste automático à arte
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button asChild variant="outline" className="max-md:hidden">
               <label htmlFor="poster-template-upload" className="cursor-pointer">
                 <Upload data-icon="inline-start" />
                 Importar template
               </label>
             </Button>
-            <Button variant="outline" onClick={resetStyles} disabled={!activeTemplate}>
+            <Button variant="outline" className="max-md:hidden" onClick={resetStyles} disabled={!activeTemplate}>
               <RotateCcw data-icon="inline-start" />
               Restaurar layout
             </Button>
@@ -2550,6 +2584,7 @@ function PosterEditorWorkspace({
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="outline"
+                  className="max-md:hidden"
                   disabled={!activeTemplate}
                   title="Escolha uma versão salva ou o ajuste automático à arte do template"
                 >
@@ -2632,7 +2667,7 @@ function PosterEditorWorkspace({
       />
 
       <div className="p-1.5 md:p-2">
-        <div className={`poster-editor-workspace poster-surface grid min-h-[42rem] overflow-hidden rounded-lg border bg-slate-950 text-slate-100 shadow-sm lg:min-h-[34rem] ${templatesPanelVisible ? "lg:grid-cols-[15rem_minmax(0,1fr)_22rem]" : "lg:grid-cols-[minmax(0,1fr)_22rem]"}`}>
+        <div className={`poster-editor-workspace poster-surface grid min-h-[42rem] overflow-hidden rounded-lg border bg-slate-950 text-slate-100 shadow-sm lg:h-[calc(100dvh-9rem)] lg:min-h-[34rem] ${templatesPanelVisible ? "lg:grid-cols-[15rem_minmax(0,1fr)_22rem]" : "lg:grid-cols-[minmax(0,1fr)_22rem]"}`}>
           {templatesPanelVisible ? (
           <aside className="flex min-h-0 flex-col border-b border-slate-800 bg-slate-900/80 lg:border-b-0 lg:border-r">
             <div className="flex min-h-11 items-center justify-between border-b border-slate-800 px-3 py-2">
@@ -2977,6 +3012,28 @@ function PosterEditorWorkspace({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-2 text-xs transition-colors ${
+                    guidesVisible
+                      ? "border-primary bg-primary/10 text-slate-100"
+                      : "border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-300"
+                  }`}
+                  onClick={() =>
+                    // Só muda a visualização no editor: nada disso sai no PNG/PDF.
+                    setDocumentSettings((current) =>
+                      guidesVisible
+                        ? { ...current, showGuides: false, showRulers: false, showGrid: false }
+                        : { ...current, showGuides: true, showRulers: true }
+                    )
+                  }
+                  aria-pressed={guidesVisible}
+                  aria-label="Mostrar guias de corte, margem e réguas"
+                  title={guidesVisible ? "Ocultar guias e réguas (não saem na impressão)" : "Mostrar guias de corte, margem segura e réguas"}
+                >
+                  <Grid3x3 className="size-4" />
+                  <span className="max-sm:hidden">Guias</span>
+                </button>
+                <button
+                  type="button"
                   className="inline-flex size-8 items-center justify-center rounded-md border border-slate-700 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-300"
                   onClick={zoomOut}
                   aria-label="Diminuir zoom"
@@ -3018,7 +3075,11 @@ function PosterEditorWorkspace({
               onPointerCancel={stopPanning}
               onWheel={handleViewportWheel}
             >
-              <div className="flex min-h-full min-w-full items-center justify-center p-3 sm:p-4">
+              <div
+                className={`flex items-center justify-center p-3 sm:p-4 ${
+                  zoomPercent === 0 ? "h-full w-full" : "min-h-full min-w-full"
+                }`}
+              >
               <svg
                 ref={svgRef}
                 tabIndex={0}
@@ -4373,90 +4434,91 @@ function PosterEditorWorkspace({
                             </button>
                           ))}
                         </div>
-                        <div className="mt-1 grid grid-cols-3 gap-1">
-                          <button
-                            type="button"
-                            disabled={selectedBounds.length < 3}
-                            onClick={() => distributeSelectedElements("horizontal")}
-                            className="h-8 rounded-md bg-slate-800 text-[0.65rem] text-slate-300 disabled:opacity-30"
-                          >
-                            Distribuir H
-                          </button>
-                          <button
-                            type="button"
-                            disabled={selectedBounds.length < 3}
-                            onClick={() => distributeSelectedElements("vertical")}
-                            className="h-8 rounded-md bg-slate-800 text-[0.65rem] text-slate-300 disabled:opacity-30"
-                          >
-                            Distribuir V
-                          </button>
+                        {/* Distribuir só aparece com 3 ou mais: no lugar, a dica de como liberar. */}
+                        <div className={`mt-1 grid gap-1 ${selectedBounds.length >= 3 ? "grid-cols-3" : "grid-cols-1"}`}>
+                          {selectedBounds.length >= 3 ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => distributeSelectedElements("horizontal")}
+                                title="Espaçamento igual na horizontal"
+                                className="h-8 rounded-md bg-slate-800 text-xs text-slate-300 hover:bg-slate-700"
+                              >
+                                Distribuir H
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => distributeSelectedElements("vertical")}
+                                title="Espaçamento igual na vertical"
+                                className="h-8 rounded-md bg-slate-800 text-xs text-slate-300 hover:bg-slate-700"
+                              >
+                                Distribuir V
+                              </button>
+                            </>
+                          ) : null}
                           <button
                             type="button"
                             onClick={centerSelectionOnCanvas}
-                            className="h-8 rounded-md bg-slate-800 text-[0.65rem] text-slate-300"
+                            title="Centralizar a seleção no cartaz"
+                            className="h-8 rounded-md bg-slate-800 text-xs text-slate-300 hover:bg-slate-700"
                           >
-                            Simetria
+                            Centralizar no cartaz
                           </button>
                         </div>
+                        {selectedBounds.length < 3 ? (
+                          <p className="mt-1 text-[0.7rem] text-slate-400">
+                            Selecione 3 ou mais (Shift + clique) para distribuir com espaço igual.
+                          </p>
+                        ) : null}
                       </div>
 
-                      <div className="grid grid-cols-4 gap-1 border-t border-slate-800 pt-3">
-                        <button
-                          type="button"
-                          title="Copiar"
-                          aria-label="Copiar"
-                          onClick={copySelected}
-                          className="inline-flex h-8 items-center justify-center rounded-md bg-slate-800 text-slate-300"
-                        >
-                          <Copy className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Colar"
-                          aria-label="Colar"
-                          disabled={clipboardCount === 0}
-                          onClick={pasteSelected}
-                          className="inline-flex h-8 items-center justify-center rounded-md bg-slate-800 text-slate-300 disabled:opacity-30"
-                        >
-                          <Plus className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Duplicar"
-                          aria-label="Duplicar"
-                          onClick={duplicateSelected}
-                          className="inline-flex h-8 items-center justify-center rounded-md bg-slate-800 text-slate-300"
-                        >
-                          <Copy className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Excluir"
-                          aria-label="Excluir"
-                          onClick={deleteSelected}
-                          className="inline-flex h-8 items-center justify-center rounded-md bg-red-500/15 text-red-300"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
+                      <div className="grid grid-cols-2 gap-1 border-t border-slate-800 pt-3">
+                        {(
+                          [
+                            ["copy", "Copiar", Copy],
+                            ["duplicate", "Duplicar", CopyPlus],
+                            ...(clipboardCount > 0 ? [["paste", `Colar (${clipboardCount})`, ClipboardPaste]] : []),
+                            ["delete", "Excluir", Trash2],
+                          ] as Array<["copy" | "duplicate" | "paste" | "delete", string, typeof Copy]>
+                        ).map(([action, label, Icon]) => (
+                          <button
+                            key={action}
+                            type="button"
+                            onClick={() => {
+                              if (action === "copy") copySelected()
+                              else if (action === "duplicate") duplicateSelected()
+                              else if (action === "paste") pasteSelected()
+                              else deleteSelected()
+                            }}
+                            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-xs ${
+                              action === "delete" ? "bg-red-500/15 text-red-300 hover:bg-red-500/25" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                            }`}
+                          >
+                            <Icon className="size-3.5" />
+                            {label}
+                          </button>
+                        ))}
                       </div>
 
                       {isPosterFieldKey(primarySelectedId) ? (
-                        <div className="grid grid-cols-2 gap-1">
+                        <div className={`grid gap-1 ${copiedStyle ? "grid-cols-2" : "grid-cols-1"}`}>
                           <button
                             type="button"
                             onClick={copySelectedStyle}
-                            className="h-8 rounded-md border border-slate-700 text-[0.65rem] text-slate-300"
+                            title="Copia fonte, tamanho e cores para aplicar em outro texto"
+                            className="h-8 rounded-md border border-slate-700 text-xs text-slate-300 hover:bg-slate-800"
                           >
                             Copiar estilo
                           </button>
-                          <button
-                            type="button"
-                            disabled={!copiedStyle}
-                            onClick={pasteSelectedStyle}
-                            className="h-8 rounded-md border border-slate-700 text-[0.65rem] text-slate-300 disabled:opacity-30"
-                          >
-                            Aplicar estilo
-                          </button>
+                          {copiedStyle ? (
+                            <button
+                              type="button"
+                              onClick={pasteSelectedStyle}
+                              className="h-8 rounded-md border border-slate-700 text-xs text-slate-300 hover:bg-slate-800"
+                            >
+                              Aplicar estilo
+                            </button>
+                          ) : null}
                         </div>
                       ) : null}
                     </section>
@@ -4545,7 +4607,8 @@ function PosterEditorWorkspace({
                               }
                               className="inline-flex h-8 items-center justify-center rounded-md bg-slate-800 text-slate-300"
                             >
-                              <Bold className="size-3.5" />
+                              <Bold className="size-3.5" aria-hidden />
+                              <span className="sr-only">Negrito</span>
                             </button>
                             <button
                               type="button"
@@ -4556,7 +4619,8 @@ function PosterEditorWorkspace({
                               }
                               className="inline-flex h-8 items-center justify-center rounded-md bg-slate-800 text-slate-300"
                             >
-                              <Italic className="size-3.5" />
+                              <Italic className="size-3.5" aria-hidden />
+                              <span className="sr-only">Itálico</span>
                             </button>
                             {(["start", "middle", "end"] as const).map((alignment, index) => {
                               const Icon = [AlignLeft, AlignCenter, AlignRight][index]

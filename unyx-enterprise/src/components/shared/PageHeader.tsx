@@ -14,7 +14,7 @@ export function PageHeader({
   if (large) {
     return (
       <div className="border-b border-[color:var(--border-soft)] bg-[color:var(--bg-surface)]/96 px-4 py-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur supports-[backdrop-filter]:bg-[color:var(--bg-surface)]/88 sm:px-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold tracking-tight text-[color:var(--text-primary)]">
               {title}
@@ -26,7 +26,7 @@ export function PageHeader({
             ) : null}
           </div>
           {action ? (
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:justify-end">
               {action}
             </div>
           ) : null}

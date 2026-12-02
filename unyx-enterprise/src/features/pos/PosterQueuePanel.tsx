@@ -15,6 +15,7 @@ import type { Product } from "@/types/domain"
 
 import type { PosterQueueItem, PosterTemplate } from "./posterModel"
 import { PosterProductPicker } from "./PosterProductPicker"
+import { SHEET_HEADERS } from "./posterSheet"
 
 // Aba Fila: cartazes montados (um por página no PDF), produtos do cadastro e planilha.
 export function PosterQueuePanel({
@@ -100,8 +101,8 @@ export function PosterQueuePanel({
       <section className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3">
         <p className="text-xs font-semibold text-slate-100">Importar planilha</p>
         <p className="text-[0.65rem] leading-4 text-slate-400">
-          Cada linha vira um cartaz na fila, com o mesmo template. Colunas: Produto,
-          Descrição, Preço, Unidade, Validade e Observação. Depois você edita cada um.
+          Cada linha vira um cartaz na fila, com o mesmo template. Colunas:{" "}
+          {SHEET_HEADERS.slice(0, -1).join(", ")} e {SHEET_HEADERS.at(-1)}. Depois você edita cada um.
         </p>
         <div>
           <span className="text-[0.65rem] text-slate-400">Template dos cartazes</span>
