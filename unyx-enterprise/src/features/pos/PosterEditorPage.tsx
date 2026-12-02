@@ -47,7 +47,6 @@ import {
   ZoomIn,
   ZoomOut,
   MoreHorizontal,
-  Grid3x3,
   CopyPlus,
   ClipboardPaste,
 } from "lucide-react"
@@ -1599,6 +1598,23 @@ function PosterEditorWorkspace({
     toast.success("Fila limpa.")
   }
 
+  // Sem template não há cartaz para mostrar/ocultar o campo: o botão nem aparece.
+  const fieldVisibilityToggle = (key: PosterFieldKey) =>
+    canEditStyle ? (
+    <button
+      type="button"
+      title={styles[key].visible ? `Ocultar ${FIELD_META[key].label} no cartaz` : `Mostrar ${FIELD_META[key].label} no cartaz`}
+      aria-label={styles[key].visible ? `Ocultar ${FIELD_META[key].label}` : `Mostrar ${FIELD_META[key].label}`}
+      aria-pressed={styles[key].visible}
+      onClick={() => updateStyle(key, "visible", !styles[key].visible)}
+      className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-slate-800 ${
+        styles[key].visible ? "text-slate-400" : "text-amber-400"
+      }`}
+    >
+      {styles[key].visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+    </button>
+    ) : null
+
   const guidesVisible = documentSettings.showGuides || documentSettings.showRulers || documentSettings.showGrid
 
   const updateDocument = <Key extends keyof PosterDocumentSettings>(
@@ -2986,7 +3002,7 @@ function PosterEditorWorkspace({
                   title="Libera todas as travas temporariamente para organizar; ao desligar, elas voltam"
                 >
                   {locksReleased ? <Unlock className="size-4" /> : <Lock className="size-4" />}
-                  {locksReleased ? "Travas liberadas" : "Liberar travas"}
+                  <span className="max-sm:hidden">{locksReleased ? "Travas liberadas" : "Liberar travas"}</span>
                 </button>
                 <button
                   type="button"
@@ -3029,7 +3045,7 @@ function PosterEditorWorkspace({
                   aria-label="Mostrar guias de corte, margem e réguas"
                   title={guidesVisible ? "Ocultar guias e réguas (não saem na impressão)" : "Mostrar guias de corte, margem segura e réguas"}
                 >
-                  <Grid3x3 className="size-4" />
+                  <Grid3X3 className="size-4" />
                   <span className="max-sm:hidden">Guias</span>
                 </button>
                 <button
@@ -3621,13 +3637,14 @@ function PosterEditorWorkspace({
                   key={tabId}
                   type="button"
                   onClick={() => setTab(tabId)}
-                  className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 text-[0.65rem] font-semibold transition-colors ${
+                  aria-current={tab === tabId ? "page" : undefined}
+                  className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 text-xs font-semibold transition-colors ${
                     tab === tabId
-                      ? "border-primary text-white"
-                      : "border-transparent text-slate-500 hover:text-slate-300"
+                      ? "border-primary bg-primary/10 text-slate-100"
+                      : "border-transparent text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                   }`}
                 >
-                  <Icon className="size-3.5" />
+                  <Icon className="size-4" />
                   <span className="truncate">{label}</span>
                 </button>
               ))}
@@ -3644,65 +3661,64 @@ function PosterEditorWorkspace({
                     <p className="text-xs text-slate-400">Escolha um template para preencher pelo cadastro.</p>
                   )}
                 </section>
-                {FIELD_KEYS.map((key) => (
-                  <section
-                    key={key}
-                    className={`rounded-lg border px-2.5 py-2 transition-colors ${
-                      selectedField === key
-                        ? "border-primary bg-primary/10"
-                        : "border-slate-800 bg-slate-900 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedField(key)
-                          setSelectedIds([key])
-                        }}
-                        className="truncate text-xs font-semibold text-slate-300"
-                      >
-                        {FIELD_META[key].label}
-                      </button>
-                      <button
-                        type="button"
-                        title={styles[key].visible ? "Ocultar campo" : "Mostrar campo"}
-                        aria-label={styles[key].visible ? "Ocultar campo" : "Mostrar campo"}
-                        aria-pressed={styles[key].visible}
-                        disabled={!canEditStyle}
-                        onClick={() => updateStyle(key, "visible", !styles[key].visible)}
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {styles[key].visible ? (
-                          <Eye className="size-3.5" />
-                        ) : (
-                          <EyeOff className="size-3.5" />
-                        )}
-                      </button>
+                {(
+                  [
+                    ["Textos", ["produto", "descricao", "complemento"], false],
+                    ["Preço", ["preco_reais", "preco_centavos", "unidade"], true],
+                    ["Rodapé", ["validade", "observacao"], false],
+                  ] satisfies Array<[string, PosterFieldKey[], boolean]>
+                ).map(([groupLabel, keys, columns]) => (
+                  <section key={groupLabel} className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2">
+                    <p className="mb-1.5 text-xs font-semibold text-slate-300">{groupLabel}</p>
+                    <div className={columns ? "grid grid-cols-3 gap-1.5" : "space-y-1"}>
+                      {keys.map((key) => (
+                        <div
+                          key={key}
+                          className={`rounded-md px-1 py-1 transition-colors ${
+                            selectedField === key ? "bg-primary/10 ring-1 ring-primary" : ""
+                          } ${columns ? "" : "flex items-center gap-1.5"}`}
+                        >
+                          <div className={`flex items-center justify-between gap-1 ${columns ? "mb-1" : "w-20 shrink-0"}`}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedField(key)
+                                setSelectedIds([key])
+                              }}
+                              className="min-w-0 truncate text-left text-xs text-slate-400 hover:text-slate-100"
+                              title={`Selecionar ${FIELD_META[key].label} no cartaz`}
+                            >
+                              {FIELD_META[key].label}
+                            </button>
+                            {columns ? fieldVisibilityToggle(key) : null}
+                          </div>
+                          <input
+                            value={fields[key]}
+                            aria-label={FIELD_META[key].label}
+                            onFocus={() => {
+                              setSelectedField(key)
+                              setSelectedIds([key])
+                              checkpoint()
+                            }}
+                            onChange={(event) =>
+                              setFields((current) => ({
+                                ...current,
+                                [key]: event.target.value,
+                              }))
+                            }
+                            placeholder={FIELD_META[key].hint}
+                            maxLength={240}
+                            className="h-8 w-full min-w-0 rounded-md border border-slate-700 bg-slate-950 px-2 text-sm text-white outline-none placeholder:text-slate-600 focus:border-primary focus:ring-2 focus:ring-primary/30"
+                          />
+                          {columns ? null : fieldVisibilityToggle(key)}
+                        </div>
+                      ))}
                     </div>
-                    <input
-                      value={fields[key]}
-                      onFocus={() => {
-                        setSelectedField(key)
-                        setSelectedIds([key])
-                        checkpoint()
-                      }}
-                      onChange={(event) =>
-                        setFields((current) => ({
-                          ...current,
-                          [key]: event.target.value,
-                        }))
-                      }
-                      placeholder={FIELD_META[key].hint}
-                      maxLength={240}
-                      className="h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-primary focus:ring-2 focus:ring-primary/30"
-                    />
-                    {key === "preco_centavos" ? (
-                      <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                    {columns && canEditStyle ? (
+                      <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-1 text-xs text-slate-300">
                         <input
                           type="checkbox"
                           checked={centsLinked}
-                          disabled={!canEditStyle}
                           onChange={(event) => setCentsReduced(event.target.checked)}
                         />
                         Centavos a 50% do tamanho
@@ -3740,203 +3756,8 @@ function PosterEditorWorkspace({
                   ) : null}
 
                   <section className="space-y-4 rounded-lg border border-slate-800 bg-slate-900 p-3.5">
-                    <p className="truncate text-xs font-semibold text-slate-300">
-                      {FIELD_META[selectedField].label}
-                    </p>
-
-                    <StyleGroup title="Tipografia" defaultOpen={true}>
-                    <label className="block text-xs text-slate-400">
-                      Família tipográfica
-                      <Select
-                        tone="dark"
-                        className="mt-1 h-9 text-xs"
-                        value={selectedStyle.fontFamily}
-                        disabled={!canEditStyle}
-                        onValueChange={(value) => updateStyle(selectedField, "fontFamily", value)}
-                        options={FONT_OPTIONS.map((font) => ({
-                          value: font,
-                          label: font,
-                          style: { fontFamily: font },
-                        }))}
-                      />
-                    </label>
-
-                    <div className="grid grid-cols-5 gap-1">
-                      <button
-                        type="button"
-                        title="Negrito"
-                        aria-label="Negrito"
-                        disabled={!canEditStyle}
-                        onClick={() =>
-                          updateStyle(
-                            selectedField,
-                            "fontWeight",
-                            selectedStyle.fontWeight === "700" ? "400" : "700"
-                          )
-                        }
-                        className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.fontWeight !== "400" ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
-                      >
-                        <Bold className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Itálico"
-                        aria-label="Itálico"
-                        disabled={!canEditStyle}
-                        onClick={() =>
-                          updateStyle(
-                            selectedField,
-                            "fontStyle",
-                            selectedStyle.fontStyle === "italic" ? "normal" : "italic"
-                          )
-                        }
-                        className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.fontStyle === "italic" ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
-                      >
-                        <Italic className="size-4" />
-                      </button>
-                      {(
-                        [
-                          ["start", AlignLeft, "Alinhar à esquerda"],
-                          ["middle", AlignCenter, "Centralizar"],
-                          ["end", AlignRight, "Alinhar à direita"],
-                        ] satisfies Array<[TextAlign, typeof AlignLeft, string]>
-                      ).map(([alignment, Icon, label]) => (
-                        <button
-                          key={alignment}
-                          type="button"
-                          title={label}
-                          aria-label={label}
-                          disabled={!canEditStyle}
-                          onClick={() => updateStyle(selectedField, "textAlign", alignment)}
-                          className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.textAlign === alignment ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
-                        >
-                          <Icon className="size-4" />
-                        </button>
-                      ))}
-                    </div>
-
-                    <div>
-                      <p className="mb-1 text-xs text-slate-400">Peso</p>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(
-                          [
-                            ["400", "Normal"],
-                            ["700", "Bold"],
-                            ["900", "Black"],
-                          ] satisfies Array<[FontWeight, string]>
-                        ).map(([fontWeight, label]) => (
-                          <button
-                            key={fontWeight}
-                            type="button"
-                            disabled={!canEditStyle}
-                            onClick={() =>
-                              updateStyle(selectedField, "fontWeight", fontWeight)
-                            }
-                            className={`h-8 rounded-md text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                              selectedStyle.fontWeight === fontWeight
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <StyleSlider
-                      label="Tamanho"
-                      unit="pt"
-                      min={fontSizeRangePt.min}
-                      max={fontSizeRangePt.max}
-                      value={selectedFontPt}
-                      defaultValue={Math.round(logicalPxToPt(DEFAULT_STYLES[selectedField].fontSize, geometry))}
-                      disabled={!canEditStyle || (selectedField === "preco_centavos" && centsLinked)}
-                      history={sliderHistory}
-                      onChange={(value, record) =>
-                        updateStyle(selectedField, "fontSize", ptToLogicalPx(value, geometry), record)
-                      }
-                    />
-                    {selectedField === "preco_centavos" && centsLinked ? (
-                      <p className="-mt-2 text-[0.65rem] text-slate-500">
-                        O tamanho dos centavos segue o R$ inteiro (50%). Desmarque a opção na aba
-                        Texto para ajustar sozinho.
-                      </p>
-                    ) : null}
-
-                    </StyleGroup>
-                    <StyleGroup title="Espaçamento" defaultOpen={true}>
-                    <StyleSlider
-                      label="Largura máxima"
-                      unit="%"
-                      min={10}
-                      max={100}
-                      value={selectedStyle.maxWidth}
-                      defaultValue={DEFAULT_STYLES[selectedField].maxWidth}
-                      disabled={!canEditStyle}
-                      history={sliderHistory}
-                      onChange={(value, record) => updateStyle(selectedField, "maxWidth", value, record)}
-                    />
-
-                    <StyleSlider
-                      label="Entrelinha"
-                      min={0.8}
-                      max={2}
-                      step={0.1}
-                      decimals={1}
-                      value={selectedStyle.lineHeight}
-                      defaultValue={DEFAULT_STYLES[selectedField].lineHeight}
-                      disabled={!canEditStyle}
-                      history={sliderHistory}
-                      onChange={(value, record) => updateStyle(selectedField, "lineHeight", value, record)}
-                    />
-
-                    <StyleSlider
-                      label="Espaçamento entre letras"
-                      unit="px"
-                      min={-4}
-                      max={16}
-                      step={0.5}
-                      decimals={1}
-                      value={selectedStyle.letterSpacing}
-                      defaultValue={DEFAULT_STYLES[selectedField].letterSpacing}
-                      disabled={!canEditStyle}
-                      history={sliderHistory}
-                      onChange={(value, record) => updateStyle(selectedField, "letterSpacing", value, record)}
-                    />
-
-                    </StyleGroup>
-                    <StyleGroup title="Posição" defaultOpen={true}>
-                    <StyleSlider
-                      label="Posição X"
-                      unit="%"
-                      min={POSITION_MIN}
-                      max={POSITION_MAX}
-                      step={0.5}
-                      decimals={1}
-                      value={selectedStyle.x}
-                      defaultValue={DEFAULT_STYLES[selectedField].x}
-                      disabled={!canEditStyle}
-                      history={sliderHistory}
-                      onChange={(value, record) => updateStyle(selectedField, "x", value, record)}
-                    />
-
-                    <StyleSlider
-                      label="Posição Y"
-                      unit="%"
-                      min={POSITION_MIN}
-                      max={POSITION_MAX}
-                      step={0.5}
-                      decimals={1}
-                      value={selectedStyle.y}
-                      defaultValue={DEFAULT_STYLES[selectedField].y}
-                      disabled={!canEditStyle}
-                      history={sliderHistory}
-                      onChange={(value, record) => updateStyle(selectedField, "y", value, record)}
-                    />
-
-                    </StyleGroup>
-                    <StyleGroup title="Cores e contorno" defaultOpen={false}>
+                    {/* O campo já aparece marcado nos botões acima; cor vem primeiro por ser o ajuste mais usado. */}
+                    <StyleGroup title="Cores e contorno" defaultOpen={true}>
                     <div>
                       <p className="mb-1.5 text-xs text-slate-400">Cores rápidas</p>
                       <div className="grid grid-cols-8 gap-1.5">
@@ -4069,6 +3890,198 @@ function PosterEditorWorkspace({
                     />
 
                     </StyleGroup>
+                    <StyleGroup title="Tipografia" defaultOpen={true}>
+                    <label className="block text-xs text-slate-400">
+                      Família tipográfica
+                      <Select
+                        tone="dark"
+                        className="mt-1 h-9 text-xs"
+                        value={selectedStyle.fontFamily}
+                        disabled={!canEditStyle}
+                        onValueChange={(value) => updateStyle(selectedField, "fontFamily", value)}
+                        options={FONT_OPTIONS.map((font) => ({
+                          value: font,
+                          label: font,
+                          style: { fontFamily: font },
+                        }))}
+                      />
+                    </label>
+
+                    <div className="grid grid-cols-5 gap-1">
+                      <button
+                        type="button"
+                        title="Negrito"
+                        aria-label="Negrito"
+                        disabled={!canEditStyle}
+                        onClick={() =>
+                          updateStyle(
+                            selectedField,
+                            "fontWeight",
+                            selectedStyle.fontWeight === "700" ? "400" : "700"
+                          )
+                        }
+                        className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.fontWeight !== "400" ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
+                      >
+                        <Bold className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Itálico"
+                        aria-label="Itálico"
+                        disabled={!canEditStyle}
+                        onClick={() =>
+                          updateStyle(
+                            selectedField,
+                            "fontStyle",
+                            selectedStyle.fontStyle === "italic" ? "normal" : "italic"
+                          )
+                        }
+                        className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.fontStyle === "italic" ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
+                      >
+                        <Italic className="size-4" />
+                      </button>
+                      {(
+                        [
+                          ["start", AlignLeft, "Alinhar à esquerda"],
+                          ["middle", AlignCenter, "Centralizar"],
+                          ["end", AlignRight, "Alinhar à direita"],
+                        ] satisfies Array<[TextAlign, typeof AlignLeft, string]>
+                      ).map(([alignment, Icon, label]) => (
+                        <button
+                          key={alignment}
+                          type="button"
+                          title={label}
+                          aria-label={label}
+                          disabled={!canEditStyle}
+                          onClick={() => updateStyle(selectedField, "textAlign", alignment)}
+                          className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.textAlign === alignment ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
+                        >
+                          <Icon className="size-4" />
+                        </button>
+                      ))}
+                    </div>
+
+                    <div>
+                      <p className="mb-1 text-xs text-slate-400">Peso</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            ["400", "Normal"],
+                            ["700", "Bold"],
+                            ["900", "Black"],
+                          ] satisfies Array<[FontWeight, string]>
+                        ).map(([fontWeight, label]) => (
+                          <button
+                            key={fontWeight}
+                            type="button"
+                            disabled={!canEditStyle}
+                            onClick={() =>
+                              updateStyle(selectedField, "fontWeight", fontWeight)
+                            }
+                            className={`h-8 rounded-md text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                              selectedStyle.fontWeight === fontWeight
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <StyleSlider
+                      label="Tamanho"
+                      unit="pt"
+                      min={fontSizeRangePt.min}
+                      max={fontSizeRangePt.max}
+                      value={selectedFontPt}
+                      defaultValue={Math.round(logicalPxToPt(DEFAULT_STYLES[selectedField].fontSize, geometry))}
+                      disabled={!canEditStyle || (selectedField === "preco_centavos" && centsLinked)}
+                      history={sliderHistory}
+                      onChange={(value, record) =>
+                        updateStyle(selectedField, "fontSize", ptToLogicalPx(value, geometry), record)
+                      }
+                    />
+                    {selectedField === "preco_centavos" && centsLinked ? (
+                      <p className="-mt-2 text-[0.65rem] text-slate-500">
+                        O tamanho dos centavos segue o R$ inteiro (50%). Desmarque a opção na aba
+                        Texto para ajustar sozinho.
+                      </p>
+                    ) : null}
+
+                    </StyleGroup>
+                    <StyleGroup title="Espaçamento" defaultOpen={false}>
+                    <StyleSlider
+                      label="Largura máxima"
+                      unit="%"
+                      min={10}
+                      max={100}
+                      value={selectedStyle.maxWidth}
+                      defaultValue={DEFAULT_STYLES[selectedField].maxWidth}
+                      disabled={!canEditStyle}
+                      history={sliderHistory}
+                      onChange={(value, record) => updateStyle(selectedField, "maxWidth", value, record)}
+                    />
+
+                    <StyleSlider
+                      label="Entrelinha"
+                      min={0.8}
+                      max={2}
+                      step={0.1}
+                      decimals={1}
+                      value={selectedStyle.lineHeight}
+                      defaultValue={DEFAULT_STYLES[selectedField].lineHeight}
+                      disabled={!canEditStyle}
+                      history={sliderHistory}
+                      onChange={(value, record) => updateStyle(selectedField, "lineHeight", value, record)}
+                    />
+
+                    <StyleSlider
+                      label="Espaçamento entre letras"
+                      unit="px"
+                      min={-4}
+                      max={16}
+                      step={0.5}
+                      decimals={1}
+                      value={selectedStyle.letterSpacing}
+                      defaultValue={DEFAULT_STYLES[selectedField].letterSpacing}
+                      disabled={!canEditStyle}
+                      history={sliderHistory}
+                      onChange={(value, record) => updateStyle(selectedField, "letterSpacing", value, record)}
+                    />
+
+                    </StyleGroup>
+                    <StyleGroup title="Posição" defaultOpen={false}>
+                    <StyleSlider
+                      label="Posição X"
+                      unit="%"
+                      min={POSITION_MIN}
+                      max={POSITION_MAX}
+                      step={0.5}
+                      decimals={1}
+                      value={selectedStyle.x}
+                      defaultValue={DEFAULT_STYLES[selectedField].x}
+                      disabled={!canEditStyle}
+                      history={sliderHistory}
+                      onChange={(value, record) => updateStyle(selectedField, "x", value, record)}
+                    />
+
+                    <StyleSlider
+                      label="Posição Y"
+                      unit="%"
+                      min={POSITION_MIN}
+                      max={POSITION_MAX}
+                      step={0.5}
+                      decimals={1}
+                      value={selectedStyle.y}
+                      defaultValue={DEFAULT_STYLES[selectedField].y}
+                      disabled={!canEditStyle}
+                      history={sliderHistory}
+                      onChange={(value, record) => updateStyle(selectedField, "y", value, record)}
+                    />
+
+                    </StyleGroup>
                     <StyleGroup title="Sombra" defaultOpen={false}>
                     <div>
                       <div className="grid grid-cols-[1fr_5rem] gap-2">
@@ -4176,12 +4189,9 @@ function PosterEditorWorkspace({
                 />
               ) : tab === "document" ? (
                 <>
+                  {/* Impressão e fundo são assuntos diferentes: dois grupos que abrem e fecham. */}
                   <section className="space-y-4 rounded-lg border border-slate-800 bg-slate-900 p-3.5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
-                      <Ruler className="size-4 text-primary" />
-                      Documento de impressão
-                    </div>
-
+                    <StyleGroup title="Impressão" defaultOpen={true}>
                     <label className="block text-xs text-slate-400">
                       Formato
                       <Select
@@ -4272,6 +4282,8 @@ function PosterEditorWorkspace({
                       </div>
                     </div>
 
+                    </StyleGroup>
+                    <StyleGroup title="Fundo do template" defaultOpen={false}>
                     <label className="block text-xs text-slate-400">
                       Ajuste do fundo
                       <Select
@@ -4292,11 +4304,7 @@ function PosterEditorWorkspace({
                       />
                     </label>
 
-                    <div className="border-t border-slate-800 pt-3">
-                      <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-100">
-                        <ImagePlus className="size-4 text-primary" />
-                        Edição do fundo
-                      </p>
+                    <div>
                       <div className="space-y-3">
                         {(
                           [
@@ -4329,13 +4337,8 @@ function PosterEditorWorkspace({
                         ))}
                       </div>
                     </div>
-                  </section>
-
-                  <section className="rounded-lg border border-slate-800 bg-slate-900 p-3.5">
-                    <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-100">
-                      <Grid3X3 className="size-4 text-primary" />
-                      Guias do editor
-                    </p>
+                    </StyleGroup>
+                    <StyleGroup title="Guias do editor" defaultOpen={false}>
                     <div className="space-y-3">
                       {(
                         [
@@ -4362,6 +4365,7 @@ function PosterEditorWorkspace({
                         </label>
                       ))}
                     </div>
+                    </StyleGroup>
                   </section>
 
                   <section
@@ -4491,7 +4495,7 @@ function PosterEditorWorkspace({
                               else deleteSelected()
                             }}
                             className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-xs ${
-                              action === "delete" ? "bg-red-500/15 text-red-300 hover:bg-red-500/25" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                              action === "delete" ? "bg-red-500/10 text-red-700 hover:bg-red-500/20 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                             }`}
                           >
                             <Icon className="size-3.5" />
@@ -4732,7 +4736,7 @@ function PosterEditorWorkspace({
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-semibold text-slate-100">Camadas</p>
-                        <p className="text-[0.65rem] text-slate-500">Topo primeiro</p>
+                        <p className="text-[0.7rem] text-slate-400">A de cima fica na frente</p>
                       </div>
                       <Layers3 className="size-4 text-primary" />
                     </div>
@@ -4793,9 +4797,11 @@ function PosterEditorWorkspace({
                               type="button"
                               title="Subir camada"
                               aria-label="Subir camada"
-                              disabled={originalIndex === layerOrder.length - 1}
+                              // Já na frente: o botão some em vez de ficar apagado.
                               onClick={() => updateLayerOrder(elementId, 1)}
-                              className="inline-flex size-7 items-center justify-center rounded text-slate-400 hover:bg-slate-800 disabled:opacity-25"
+                              className={`inline-flex size-7 items-center justify-center rounded text-slate-400 hover:bg-slate-800 ${
+                                originalIndex === layerOrder.length - 1 ? "invisible" : ""
+                              }`}
                             >
                               <ChevronUp className="size-3.5" />
                             </button>
@@ -4803,9 +4809,10 @@ function PosterEditorWorkspace({
                               type="button"
                               title="Descer camada"
                               aria-label="Descer camada"
-                              disabled={originalIndex === 0}
                               onClick={() => updateLayerOrder(elementId, -1)}
-                              className="inline-flex size-7 items-center justify-center rounded text-slate-400 hover:bg-slate-800 disabled:opacity-25"
+                              className={`inline-flex size-7 items-center justify-center rounded text-slate-400 hover:bg-slate-800 ${
+                                originalIndex === 0 ? "invisible" : ""
+                              }`}
                             >
                               <ChevronDown className="size-3.5" />
                             </button>
@@ -4844,13 +4851,20 @@ function PosterEditorWorkspace({
                           </label>
                         ))}
                       </div>
-                            ) : bounds ? (
-                              <p className="col-span-full px-1 text-[0.65rem] tabular-nums text-slate-500">
-                                X {bounds.x.toFixed(1)} · Y {bounds.y.toFixed(1)} · L {bounds.width.toFixed(1)} · A {bounds.height.toFixed(1)} · {bounds.rotation.toFixed(0)}° · {Math.round(bounds.opacity * 100)}%
-                                {field ? ` · ${styles[field].fontSize.toFixed(0)}pt` : ""}
+                            ) : (
+                              // Prévia do conteúdo: posição e tamanho ficam no editor da camada selecionada.
+                              <p className="col-span-full truncate px-1 text-[0.7rem] text-slate-400">
+                                {(field
+                                  ? displayFields[field]
+                                  : custom?.kind === "image"
+                                    ? "Imagem"
+                                    : custom?.kind === "shape"
+                                      ? "Forma"
+                                      : custom?.value) || "Vazio"}
+                                {visible ? "" : " · oculto"}
                                 {locked ? " · travado" : ""}
                               </p>
-                            ) : null}
+                            )}
                           </div>
                         )
                       })}
