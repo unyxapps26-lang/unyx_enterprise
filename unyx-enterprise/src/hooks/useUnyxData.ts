@@ -1234,6 +1234,9 @@ export function useDeleteEmployees() {
       toast.success(`${employeeIds.length} colaborador(es) excluido(s).`)
     },
     onError: (error) => {
+      // pode ter havido exclusão parcial
+      void queryClient.invalidateQueries({ queryKey: ["employees"] })
+      void queryClient.invalidateQueries({ queryKey: ["employees-all"] })
       toast.error(error.message)
     },
   })

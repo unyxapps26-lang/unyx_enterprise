@@ -599,8 +599,12 @@ function EmployeeActionsMenu({
   }
 
   async function handleDelete() {
-    await deleteEmployees.mutateAsync([employee.id])
-    setDialog(null)
+    try {
+      await deleteEmployees.mutateAsync([employee.id])
+      setDialog(null)
+    } catch {
+      // erro exibido no diálogo e em toast
+    }
   }
 
   return (
@@ -912,9 +916,13 @@ export function EmployeesPage() {
   }
 
   async function handleBulkDelete() {
-    await deleteEmployeesBulk.mutateAsync(Array.from(selectedIds))
-    setSelectedIds(new Set())
-    setBulkDeleteOpen(false)
+    try {
+      await deleteEmployeesBulk.mutateAsync(Array.from(selectedIds))
+      setSelectedIds(new Set())
+      setBulkDeleteOpen(false)
+    } catch {
+      // erro exibido em toast
+    }
   }
 
   function handleExport() {

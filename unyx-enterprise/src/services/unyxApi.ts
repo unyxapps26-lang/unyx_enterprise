@@ -1272,13 +1272,33 @@ export async function deleteEmployees(
   const ids = Array.from(new Set(employeeIds.filter(Boolean)))
   if (ids.length === 0) throw new Error("Selecione ao menos um colaborador.")
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("employees")
     .delete()
     .eq("organization_id", profile.organization_id)
     .in("id", ids)
+    .select("id")
 
-  raise(error)
+  if (error) {
+    if (error.code === "23503") {
+      throw new Error(
+        "Não foi possível excluir: há registros ligados a este colaborador (vendas, caixa ou outros). Use \"Desativar\" para tirá-lo das escalas."
+      )
+    }
+    throw new Error(error.message)
+  }
+
+  const deleted = data?.length ?? 0
+  if (deleted === 0) {
+    throw new Error(
+      "Nenhum colaborador foi excluído. Você não tem permissão para excluir colaboradores desta filial, ou a assinatura da empresa está bloqueada para alterações."
+    )
+  }
+  if (deleted < ids.length) {
+    throw new Error(
+      `Só ${deleted} de ${ids.length} colaborador(es) foram excluídos. Os demais são de filiais que você não gerencia.`
+    )
+  }
 }
 
 export async function deactivateEmployees(
