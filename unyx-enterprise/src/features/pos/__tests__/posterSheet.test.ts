@@ -54,12 +54,12 @@ describe("posterSheet", () => {
   })
 
   it("provides a CSV template with the expected headers", () => {
-    expect(sheetTemplateCsv()).toContain("Produto;Descrição;Preço;Unidade;Validade;Observação")
+    expect(sheetTemplateCsv()).toContain("Produto;Descrição;Complemento;Preço;Unidade;Validade;Observação")
   })
 })
 
 describe("poster from product catalog", () => {
-  const keep = { validade: "OFERTA VÁLIDA ATÉ 10/12", observacao: "ENQUANTO DURAREM OS ESTOQUES" }
+  const keep = { complemento: "LEVE 3 PAGUE 2", validade: "OFERTA VÁLIDA ATÉ 10/12", observacao: "ENQUANTO DURAREM OS ESTOQUES" }
 
   it("fills name, brand and size, split price and unit, keeping campaign texts", () => {
     expect(
@@ -98,5 +98,20 @@ describe("poster from product catalog", () => {
     expect(matchesProductSearch(product, "78912345")).toBe(true)
     expect(matchesProductSearch(product, "fj-01")).toBe(true)
     expect(matchesProductSearch(product, "arroz")).toBe(false)
+  })
+})
+
+describe("complemento column", () => {
+  it("reads Complemento into its own field, not into Descrição", () => {
+    const { posters } = postersFromRows([
+      row({ Produto: "CERVEJA", Descrição: "LATA 350ML", Complemento: "LEVE 12 PAGUE 10", Preço: "3,49" }),
+      row({ Produto: "ARROZ", Preço: "24,99" }),
+    ])
+    expect(posters[0]).toMatchObject({ descricao: "LATA 350ML", complemento: "LEVE 12 PAGUE 10" })
+    expect(posters[1].complemento).toBe("")
+  })
+
+  it("lists Complemento in the template spreadsheet", () => {
+    expect(sheetTemplateCsv()).toContain("Descrição;Complemento;Preço")
   })
 })

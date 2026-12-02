@@ -118,6 +118,19 @@ test("prints 4 A6 posters on one A4 sheet with crop marks", async ({ page }) => 
   await expect(page.getByRole("dialog")).toHaveCount(0)
 })
 
+test("shows the Complemento text on the poster and keeps it when the product changes", async ({ page }) => {
+  await page.locator("aside button", { hasText: "Aproveite Agora" }).first().click()
+  await page.getByPlaceholder("Ex: LEVE 3 PAGUE 2").fill("LEVE 3 PAGUE 2")
+  await expect(page.locator("svg text", { hasText: "LEVE 3 PAGUE 2" })).toHaveCount(1)
+  await page.getByPlaceholder("Nome do produto").fill("CERVEJA")
+  await expect(page.getByPlaceholder("Ex: LEVE 3 PAGUE 2")).toHaveValue("LEVE 3 PAGUE 2")
+  // Para conferir à mão: POSTER_SHOT=caminho/imagem.png
+  if (process.env.POSTER_SHOT) {
+    await page.setViewportSize({ width: 1280, height: 1500 })
+    await page.screenshot({ path: process.env.POSTER_SHOT })
+  }
+})
+
 test("creates one queued poster per spreadsheet row", async ({ page }) => {
   // Os templates da biblioteca carregam em segundo plano: a importação precisa de um template.
   await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })

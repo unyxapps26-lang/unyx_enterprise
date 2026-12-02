@@ -7,6 +7,7 @@ import { parsePrice } from "./posterPrice"
 export interface SheetPoster {
   produto: string
   descricao: string
+  complemento: string
   preco_reais: string
   preco_centavos: string
   unidade: string
@@ -14,7 +15,7 @@ export interface SheetPoster {
   observacao: string
 }
 
-export const SHEET_HEADERS = ["Produto", "Descrição", "Preço", "Unidade", "Validade", "Observação"]
+export const SHEET_HEADERS = ["Produto", "Descrição", "Complemento", "Preço", "Unidade", "Validade", "Observação"]
 export const MAX_SHEET_POSTERS = 200
 
 const UTF8_BOM = String.fromCharCode(0xfeff)
@@ -60,7 +61,8 @@ export function postersFromRows(rows: SpreadsheetRow[]) {
     }
     posters.push({
       produto,
-      descricao: text(getCell(row, ["descricao", "descrição", "detalhe", "complemento"])),
+      descricao: text(getCell(row, ["descricao", "descrição", "detalhe"])),
+      complemento: text(getCell(row, ["complemento", "adicional", "promocao", "promoção"])),
       preco_reais: price.reais,
       preco_centavos: price.centavos,
       unidade: text(getCell(row, ["unidade", "un", "medida"])),
@@ -74,7 +76,7 @@ export function postersFromRows(rows: SpreadsheetRow[]) {
 
 // Modelo em CSV com ";" (abre direto no Excel em português; salve como .xlsx se preferir).
 export function sheetTemplateCsv() {
-  const example = ["ARROZ TIPO 1", "PACOTE 5KG", "24,99", "UNID", "OFERTA VÁLIDA ATÉ 25/05", "ENQUANTO DURAREM OS ESTOQUES"]
+  const example = ["ARROZ TIPO 1", "PACOTE 5KG", "LEVE 3 PAGUE 2", "24,99", "UNID", "OFERTA VÁLIDA ATÉ 25/05", "ENQUANTO DURAREM OS ESTOQUES"]
   return `${UTF8_BOM}${SHEET_HEADERS.join(";")}\r\n${example.join(";")}\r\n`
 }
 
@@ -116,7 +118,7 @@ export function posterUnit(unit: string | null | undefined) {
 // com o que já está no cartaz (são da campanha, não do produto).
 export function posterFromProduct(
   product: PosterSourceProduct,
-  keep: Pick<SheetPoster, "validade" | "observacao">
+  keep: Pick<SheetPoster, "complemento" | "validade" | "observacao">
 ): SheetPoster {
   const detail = [product.brand, product.size_label].map((part) => part?.trim()).filter(Boolean).join(" ")
   const price = Number.isFinite(product.price) && product.price > 0
@@ -125,6 +127,7 @@ export function posterFromProduct(
   return {
     produto: product.name.trim().toLocaleUpperCase("pt-BR"),
     descricao: (detail || product.description?.trim().slice(0, 60) || "").toLocaleUpperCase("pt-BR"),
+    complemento: keep.complemento,
     preco_reais: price.reais,
     preco_centavos: price.centavos,
     unidade: posterUnit(product.unit),

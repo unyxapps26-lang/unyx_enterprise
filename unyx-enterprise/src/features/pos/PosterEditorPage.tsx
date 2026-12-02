@@ -132,7 +132,9 @@ import {
   POSITION_MAX,
   cloneStyles,
   keepLockedStyles,
+  normalizeFields,
   normalizeLayerOrders,
+  normalizeQueueItem,
   normalizeStylesByTemplate,
   isPosterFieldKey,
   type PosterSnapshot,
@@ -286,7 +288,7 @@ function PosterEditorWorkspace({
   // A lista de templates só ocupa espaço enquanto é usada: recolhe ao escolher um template.
   const [templatesPanelOpen, setTemplatesPanelOpen] = useState(!draftSeed?.activeTemplateId)
   const [fields, setFields] = useState<PosterFields>(
-    draftSeed?.fields ?? { ...DEFAULT_FIELDS }
+    draftSeed?.fields ? normalizeFields(draftSeed.fields) : { ...DEFAULT_FIELDS }
   )
   const [stylesByTemplate, setStylesByTemplate] = useState<Record<string, PosterStyles>>(
     () => normalizeStylesByTemplate(draftSeed?.stylesByTemplate)
@@ -328,7 +330,9 @@ function PosterEditorWorkspace({
   const [newQuickColor, setNewQuickColor] = useState("#F8B80A")
   const [sheetTemplateId, setSheetTemplateId] = useState("")
   const [importingSheet, setImportingSheet] = useState(false)
-  const [queue, setQueue] = useState<PosterQueueItem[]>(() => draftSeed?.queue ?? [])
+  const [queue, setQueue] = useState<PosterQueueItem[]>(() =>
+    Array.isArray(draftSeed?.queue) ? draftSeed.queue.map(normalizeQueueItem) : []
+  )
   const [editingQueueId, setEditingQueueId] = useState<string | null>(null)
   const [zoomPercent, setZoomPercent] = useState(0)
   const svgRef = useRef<SVGSVGElement | null>(null)
@@ -480,7 +484,7 @@ function PosterEditorWorkspace({
   const { confirm, confirmDialog } = useConfirmDialog()
 
   const restoreSnapshot = (snapshot: PosterSnapshot) => {
-    setFields({ ...snapshot.fields })
+    setFields(normalizeFields(snapshot.fields))
     setStylesByTemplate(normalizeStylesByTemplate(snapshot.stylesByTemplate))
     setCustomElementsByTemplate(structuredClone(snapshot.customElementsByTemplate ?? {}))
     setLayerOrderByTemplate(normalizeLayerOrders(snapshot.layerOrderByTemplate, snapshot.customElementsByTemplate))
@@ -1362,6 +1366,9 @@ function PosterEditorWorkspace({
     if (!itemStyles.descricao.locked) {
       itemStyles.descricao.fontSize = fitFontSize(posterFields.descricao, itemStyles.descricao, width, 2)
     }
+    if (!itemStyles.complemento.locked) {
+      itemStyles.complemento.fontSize = fitFontSize(posterFields.complemento, itemStyles.complemento, width, 2)
+    }
     if (!itemStyles.preco_centavos.locked) {
       const placed = linkedCentsStyle(itemStyles.preco_reais, posterFields.preco_reais, width, height, reduced)
       itemStyles.preco_centavos = {
@@ -1416,7 +1423,12 @@ function PosterEditorWorkspace({
     })
   }
 
-  const campaignTexts = () => ({ validade: fields.validade, observacao: fields.observacao })
+  // Complemento, validade e rodapé são da campanha: ficam ao trocar de produto.
+  const campaignTexts = () => ({
+    complemento: fields.complemento,
+    validade: fields.validade,
+    observacao: fields.observacao,
+  })
 
   // Produto do cadastro no cartaz aberto: troca nome, descrição, preço e unidade.
   const applyProductToPoster = (product: Product) => {
@@ -2429,7 +2441,7 @@ function PosterEditorWorkspace({
           setUploadedTemplates(savedTemplates)
           setTemplates((current) => [...current, ...savedTemplates.filter((item) => !current.some((existing) => existing.id === item.id))])
           restoreSnapshot(workspace)
-          if (Array.isArray(workspace.queue)) setQueue(workspace.queue)
+          if (Array.isArray(workspace.queue)) setQueue(workspace.queue.map(normalizeQueueItem))
           // Cores rápidas e versões agora ficam na nuvem; se ainda não existem lá, vale o que há neste navegador.
           if (Array.isArray(workspace.quickColors) && workspace.quickColors.every((c) => typeof c === "string")) {
             setQuickColors(workspace.quickColors)

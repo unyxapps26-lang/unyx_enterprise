@@ -14,6 +14,7 @@ import { measureTextWidth } from "@/features/pos/textMetrics"
 export const FIELD_KEYS = [
   "produto",
   "descricao",
+  "complemento",
   "preco_reais",
   "preco_centavos",
   "unidade",
@@ -115,6 +116,8 @@ export const DEFAULT_CANVAS = {
 export const DEFAULT_FIELDS: PosterFields = {
   produto: "ARROZ TIPO 1",
   descricao: "PACOTE 5KG",
+  // Vazio por padrão: cartazes antigos e novos só mostram o complemento quando preenchido.
+  complemento: "",
   preco_reais: "24",
   preco_centavos: "99",
   unidade: "UNID",
@@ -125,6 +128,7 @@ export const DEFAULT_FIELDS: PosterFields = {
 export const FIELD_META: Record<PosterFieldKey, { label: string; hint: string }> = {
   produto: { label: "Produto", hint: "Nome do produto" },
   descricao: { label: "Descrição", hint: "Ex: PACOTE 5KG" },
+  complemento: { label: "Complemento", hint: "Ex: LEVE 3 PAGUE 2" },
   preco_reais: { label: "R$ inteiro", hint: "Ex: 24" },
   preco_centavos: { label: "Centavos", hint: "Ex: 99" },
   unidade: { label: "Unidade", hint: "Ex: UNID / KG" },
@@ -185,6 +189,17 @@ export const DEFAULT_STYLES: PosterStyles = {
     y: 45,
     fontSize: 30,
     color: "#FFE000",
+    fontWeight: "700",
+    stroke: "#000000",
+    strokeWidth: 1,
+    visible: true,
+  },
+  complemento: {
+    ...COMMON_TEXT_STYLE,
+    x: 50,
+    y: 50,
+    fontSize: 26,
+    color: "#FFFFFF",
     fontWeight: "700",
     stroke: "#000000",
     strokeWidth: 1,
@@ -259,6 +274,7 @@ export const PRICE_ON_BRUSH = {
 export const TEXT_ON_WHITE = {
   produto: { fontSize: 84, color: "#111111", stroke: "none", strokeWidth: 0 },
   descricao: { fontSize: 42, color: "#374151", stroke: "none", strokeWidth: 0 },
+  complemento: { fontSize: 32, color: "#111111", stroke: "none", strokeWidth: 0 },
   validade: { fontSize: 30, color: "#111111", stroke: "none", strokeWidth: 0 },
   observacao: { fontSize: 20, color: "#6B7280" },
 }
@@ -266,13 +282,14 @@ export const TEXT_ON_WHITE = {
 export type StylePreset = Partial<Record<PosterFieldKey, Partial<PosterFieldStyle>>>
 
 export function layoutPreset(
-  rows: { produto: number; descricao: number; validade: number; observacao: number },
+  rows: { produto: number; descricao: number; complemento: number; validade: number; observacao: number },
   price: { reaisX: number; reaisY: number; centsX: number; centsY: number; unitY: number },
   observationColor?: string
 ): StylePreset {
   return {
     produto: { ...TEXT_ON_WHITE.produto, x: 50, y: rows.produto },
     descricao: { ...TEXT_ON_WHITE.descricao, x: 50, y: rows.descricao },
+    complemento: { ...TEXT_ON_WHITE.complemento, x: 50, y: rows.complemento },
     validade: { ...TEXT_ON_WHITE.validade, x: 50, y: rows.validade },
     observacao: {
       ...TEXT_ON_WHITE.observacao,
@@ -288,21 +305,21 @@ export function layoutPreset(
 
 export const TEMPLATE_STYLE_PRESETS: Record<string, StylePreset> = {
   "public:aproveite-agora.png": layoutPreset(
-    { produto: 33, descricao: 40, validade: 49, observacao: 96.5 },
+    { produto: 33, descricao: 40, complemento: 44.5, validade: 49, observacao: 96.5 },
     { reaisX: 38, reaisY: 77, centsX: 67, centsY: 70, unitY: 83 }
   ),
   "public:proximo-vencimento.png": layoutPreset(
-    { produto: 33, descricao: 40, validade: 48, observacao: 95.5 },
+    { produto: 33, descricao: 40, complemento: 44, validade: 48, observacao: 95.5 },
     { reaisX: 38, reaisY: 74, centsX: 67, centsY: 68, unitY: 81 },
     "#111111"
   ),
   "public:super-oferta.png": layoutPreset(
-    { produto: 28, descricao: 36, validade: 45, observacao: 86.5 },
+    { produto: 28, descricao: 36, complemento: 40.5, validade: 45, observacao: 86.5 },
     { reaisX: 38, reaisY: 72, centsX: 67, centsY: 66, unitY: 79 }
   ),
   // Super Dia não tem pincelada: o preço fica direto sobre o fundo branco.
   "public:super-dia.png": layoutPreset(
-    { produto: 37, descricao: 44, validade: 84, observacao: 94 },
+    { produto: 37, descricao: 44, complemento: 49, validade: 84, observacao: 94 },
     { reaisX: 38, reaisY: 66, centsX: 67, centsY: 60, unitY: 73 }
   ),
 }
@@ -317,6 +334,12 @@ export function autoLayoutPreset(auto: AutoLayoutPreset): StylePreset {
   return {
     produto: { ...auto.produto, fontWeight: "900" },
     descricao: { ...auto.descricao },
+    // A leitura da arte não acha o complemento: fica logo abaixo da descrição, um pouco menor.
+    complemento: {
+      ...auto.descricao,
+      fontSize: Math.round(auto.descricao.fontSize * 0.8),
+      y: auto.descricao.y + (Math.min(auto.validade.y, auto.descricao.y + 10) - auto.descricao.y) / 2,
+    },
     preco_reais: { ...price, fontWeight: "900" },
     preco_centavos: { color: price.color, stroke: "none", strokeWidth: 0 },
     unidade: {
@@ -408,6 +431,21 @@ export function normalizeLayerOrders(
   )
 }
 
+// Layout salvo antes do Complemento existir: ele nasce logo abaixo da Descrição desse layout,
+// com o mesmo estilo e 80% do tamanho (a posição padrão cairia sobre a validade).
+export function complementoFromDescricao(descricao: PosterFieldStyle): PosterFieldStyle {
+  const fontSize = Math.round(descricao.fontSize * 0.8)
+  const logicalHeight = documentGeometry(DEFAULT_DOCUMENT_SETTINGS, DEFAULT_CANVAS.width).logicalHeight
+  return {
+    ...DEFAULT_STYLES.complemento,
+    ...descricao,
+    fontSize,
+    y: Math.round((descricao.y + ((descricao.fontSize * 0.55 + fontSize * 0.55) / logicalHeight) * 100) * 100) / 100,
+    visible: true,
+    locked: false,
+  }
+}
+
 export function normalizeStylesByTemplate(
   value: Record<string, PosterStyles> | undefined
 ): Record<string, PosterStyles> {
@@ -416,11 +454,25 @@ export function normalizeStylesByTemplate(
     Object.entries(value).map(([templateId, templateStyles]) => [
       templateId,
       FIELD_KEYS.reduce((next, field) => {
-        next[field] = { ...DEFAULT_STYLES[field], ...templateStyles?.[field] }
+        const saved = templateStyles?.[field]
+        if (!saved && field === "complemento" && templateStyles?.descricao) {
+          next[field] = complementoFromDescricao({ ...DEFAULT_STYLES.descricao, ...templateStyles.descricao })
+        } else {
+          next[field] = { ...DEFAULT_STYLES[field], ...saved }
+        }
         return next
       }, {} as PosterStyles),
     ])
   )
+}
+
+// Textos salvos antes de um campo existir (ex.: Complemento) chegam sem ele: vira vazio.
+export function normalizeFields(fields: Partial<PosterFields> | undefined): PosterFields {
+  return FIELD_KEYS.reduce((next, key) => {
+    const value = fields?.[key]
+    next[key] = typeof value === "string" ? value : ""
+    return next
+  }, {} as PosterFields)
 }
 
 export function isPosterFieldKey(value: string): value is PosterFieldKey {
@@ -513,4 +565,16 @@ export function cloneSnapshot(snapshot: PosterSnapshot): PosterSnapshot {
   // substituídos; compartilhar a referência evita copiar megabytes a cada ponto de histórico.
   const { uploadedTemplates, ...rest } = snapshot
   return { ...structuredClone(rest), uploadedTemplates }
+}
+
+// Cartaz da fila salvo antes de um campo novo existir: completa textos, estilos e camadas.
+export function normalizeQueueItem(item: PosterQueueItem): PosterQueueItem {
+  const customElements = Array.isArray(item.customElements) ? item.customElements : []
+  return {
+    ...item,
+    fields: normalizeFields(item.fields),
+    styles: normalizeStylesByTemplate({ item: item.styles }).item,
+    customElements,
+    layerOrder: normalizeLayerOrders({ item: item.layerOrder ?? [] }, { item: customElements }).item,
+  }
 }
