@@ -105,6 +105,33 @@ export function anchorShiftPct(style: PosterFieldStyle, layoutWidth: number, can
   return 0
 }
 
+// Risco do texto (preço antigo). Desenhado como linha, não text-decoration: sai igual no
+// editor, no PNG e no PDF. No "DE R$ 12,00" o "DE" fica sem risco, só o valor é riscado.
+export function strikeSegments(
+  field: PosterFieldKey,
+  lines: string[],
+  style: PosterFieldStyle,
+  fontSize: number,
+  x: number,
+  firstLineY: number,
+  lineHeight: number
+) {
+  if (!style.strike) return []
+  const metrics = { ...style, fontSize }
+  const thickness = Math.max(1.5, fontSize * 0.08)
+  return lines.flatMap((line, index) => {
+    const prefix = field === "preco_de" && index === 0 ? (/^DE\s+/i.exec(line)?.[0] ?? "") : ""
+    const lineWidth = measureTextWidth(line, fontSize, metrics)
+    if (!lineWidth) return []
+    const left =
+      style.textAlign === "start" ? x : style.textAlign === "end" ? x - lineWidth : x - lineWidth / 2
+    const x1 = left + (prefix ? measureTextWidth(prefix, fontSize, metrics) : 0) - fontSize * 0.04
+    const x2 = left + lineWidth + fontSize * 0.04
+    const y = firstLineY + index * lineHeight + fontSize * 0.02
+    return [{ x1, x2, y, thickness }]
+  })
+}
+
 export function svgText(
   field: PosterFieldKey,
   value: string,
@@ -159,7 +186,16 @@ export function svgText(
         } ${style.shadowY})" filter="url(#shadow-${field})">${tspans}</text>`
       : ""
 
-  return `<g transform="rotate(${style.rotation} ${x} ${y})" opacity="${style.opacity}">${shadow}<text ${shared} fill="${xmlEscape(style.color)}"${stroke}>${tspans}</text></g>`
+  const strikes = strikeSegments(field, layout.lines, style, layout.fontSize, x, firstLineY, layout.lineHeight)
+    .map(
+      (line) =>
+        `<line x1="${line.x1}" y1="${line.y}" x2="${line.x2}" y2="${line.y}" stroke="${xmlEscape(
+          style.color
+        )}" stroke-width="${line.thickness}" stroke-linecap="round"/>`
+    )
+    .join("")
+
+  return `<g transform="rotate(${style.rotation} ${x} ${y})" opacity="${style.opacity}">${shadow}<text ${shared} fill="${xmlEscape(style.color)}"${stroke}>${tspans}</text>${strikes}</g>`
 }
 
 export function buildPosterSvg(

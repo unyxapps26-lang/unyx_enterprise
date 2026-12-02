@@ -54,7 +54,7 @@ describe("posterSheet", () => {
   })
 
   it("provides a CSV template with the expected headers", () => {
-    expect(sheetTemplateCsv()).toContain("Produto;Descrição;Complemento;Preço;Unidade;Validade;Observação")
+    expect(sheetTemplateCsv()).toContain("Produto;Descrição;Complemento;Preço De;Preço;Unidade;Validade;Observação")
   })
 })
 
@@ -70,6 +70,7 @@ describe("poster from product catalog", () => {
     ).toEqual({
       produto: "ARROZ TIPO 1",
       descricao: "CAMIL 5KG",
+      preco_de: "",
       preco_reais: "24",
       preco_centavos: "90",
       unidade: "UNID",

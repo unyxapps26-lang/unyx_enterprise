@@ -15,6 +15,8 @@ export const FIELD_KEYS = [
   "produto",
   "descricao",
   "complemento",
+  "preco_de",
+  "preco_por",
   "preco_reais",
   "preco_centavos",
   "unidade",
@@ -52,6 +54,8 @@ export type PosterFieldStyle = {
   opacity: number
   visible: boolean
   locked: boolean
+  /** Risco horizontal sobre o texto (ex.: preço antigo "DE R$ 12,00"). */
+  strike: boolean
 }
 
 export type PosterStyles = Record<PosterFieldKey, PosterFieldStyle>
@@ -118,6 +122,9 @@ export const DEFAULT_FIELDS: PosterFields = {
   descricao: "PACOTE 5KG",
   // Vazio por padrão: cartazes antigos e novos só mostram o complemento quando preenchido.
   complemento: "",
+  // Preço antigo: vazio = cartaz comum; preenchido = "DE R$ 12,00 POR" acima do preço.
+  preco_de: "",
+  preco_por: "POR",
   preco_reais: "24",
   preco_centavos: "99",
   unidade: "UNID",
@@ -129,6 +136,8 @@ export const FIELD_META: Record<PosterFieldKey, { label: string; hint: string }>
   produto: { label: "Produto", hint: "Nome do produto" },
   descricao: { label: "Descrição", hint: "Ex: PACOTE 5KG" },
   complemento: { label: "Complemento", hint: "Ex: LEVE 3 PAGUE 2" },
+  preco_de: { label: "Preço DE", hint: "Ex: 12,00" },
+  preco_por: { label: "Texto POR", hint: "Ex: POR" },
   preco_reais: { label: "R$ inteiro", hint: "Ex: 24" },
   preco_centavos: { label: "Centavos", hint: "Ex: 99" },
   unidade: { label: "Unidade", hint: "Ex: UNID / KG" },
@@ -169,6 +178,7 @@ export const COMMON_TEXT_STYLE = {
   rotation: 0,
   opacity: 1,
   locked: false,
+  strike: false,
 }
 
 // Cor padrão de todo texto e elemento novo no cartaz: preto, sem contorno.
@@ -204,6 +214,32 @@ export const DEFAULT_STYLES: PosterStyles = {
     fontSize: 26,
     color: POSTER_INK,
     fontWeight: "700",
+    stroke: "none",
+    strokeWidth: 0,
+    visible: true,
+  },
+  // Posição de fato vem de dePorFromPrice: logo acima dos algarismos do preço de cada layout.
+  preco_de: {
+    ...COMMON_TEXT_STYLE,
+    x: 62,
+    y: 57,
+    fontSize: 26,
+    color: POSTER_INK,
+    fontWeight: "700",
+    textAlign: "end",
+    stroke: "none",
+    strokeWidth: 0,
+    visible: true,
+    strike: true,
+  },
+  preco_por: {
+    ...COMMON_TEXT_STYLE,
+    x: 64,
+    y: 57,
+    fontSize: 26,
+    color: POSTER_INK,
+    fontWeight: "900",
+    textAlign: "start",
     stroke: "none",
     strokeWidth: 0,
     visible: true,
@@ -396,7 +432,20 @@ export function cloneStyles(templateId?: string, auto?: AutoLayoutPreset | null)
       y: Math.min(98, styles.preco_centavos.y + below),
     }
   }
-  return styles
+  return { ...styles, ...dePorFromPrice(styles.preco_reais) }
+}
+
+// "DE R$ 12,00" e "POR" na mesma linha, logo acima dos algarismos do preço: o DE termina um
+// pouco depois do meio do cartaz e o POR começa logo em seguida. Tamanho proporcional ao preço.
+export function dePorFromPrice(reais: PosterFieldStyle): Pick<PosterStyles, "preco_de" | "preco_por"> {
+  const logicalHeight = documentGeometry(DEFAULT_DOCUMENT_SETTINGS, DEFAULT_CANVAS.width).logicalHeight
+  const digitsTop = reais.y - ((reais.fontSize * 0.42) / logicalHeight) * 100
+  const fontSize = Math.max(26, Math.round(reais.fontSize * 0.15))
+  const y = Math.round((digitsTop - ((fontSize * 1.0) / logicalHeight) * 100) * 100) / 100
+  return {
+    preco_de: { ...DEFAULT_STYLES.preco_de, fontSize, y },
+    preco_por: { ...DEFAULT_STYLES.preco_por, fontSize, y },
+  }
 }
 
 // Campos travados na aba Camadas mantêm o estilo atual quando o layout é refeito.
@@ -454,6 +503,9 @@ export function normalizeStylesByTemplate(
         const saved = templateStyles?.[field]
         if (!saved && field === "complemento" && templateStyles?.descricao) {
           next[field] = complementoFromDescricao({ ...DEFAULT_STYLES.descricao, ...templateStyles.descricao })
+        } else if (!saved && (field === "preco_de" || field === "preco_por") && templateStyles?.preco_reais) {
+          // Layout salvo antes do DE/POR: nasce acima do preço desse layout.
+          next[field] = dePorFromPrice({ ...DEFAULT_STYLES.preco_reais, ...templateStyles.preco_reais })[field]
         } else {
           next[field] = { ...DEFAULT_STYLES[field], ...saved }
         }
@@ -467,7 +519,8 @@ export function normalizeStylesByTemplate(
 export function normalizeFields(fields: Partial<PosterFields> | undefined): PosterFields {
   return FIELD_KEYS.reduce((next, key) => {
     const value = fields?.[key]
-    next[key] = typeof value === "string" ? value : ""
+    // "POR" é só o rótulo: textos antigos ganham o padrão (só aparece com Preço DE preenchido).
+    next[key] = typeof value === "string" ? value : key === "preco_por" ? DEFAULT_FIELDS.preco_por : ""
     return next
   }, {} as PosterFields)
 }
@@ -554,7 +607,24 @@ export function deriveStyles(base: PosterStyles, centsLinked: boolean): PosterSt
 }
 
 export function deriveFields(fields: PosterFields): PosterFields {
-  return { ...fields, preco_centavos: centsDisplay(fields.preco_centavos) }
+  const hasOldPrice = Boolean(fields.preco_de.trim())
+  return {
+    ...fields,
+    preco_centavos: centsDisplay(fields.preco_centavos),
+    preco_de: oldPriceDisplay(fields.preco_de),
+    preco_por: hasOldPrice ? fields.preco_por : "",
+  }
+}
+
+// Preço DE digitado como "12", "12,9", "R$ 12,00" ou já "DE R$ 12,00": vira "DE R$ 12,00".
+export function oldPriceDisplay(value: string) {
+  const clean = value.trim()
+  if (!clean) return ""
+  if (/^de\s/i.test(clean)) return clean.toLocaleUpperCase("pt-BR")
+  let amount = clean.replace(/^r\$\s*/i, "").replace(/\.(\d{1,2})$/, ",$1")
+  if (/^\d+$/.test(amount)) amount = `${amount},00`
+  else if (/,\d$/.test(amount)) amount = `${amount}0`
+  return `DE R$ ${amount}`
 }
 
 export function cloneSnapshot(snapshot: PosterSnapshot): PosterSnapshot {

@@ -131,6 +131,19 @@ test("shows the Complemento text on the poster and keeps it when the product cha
   }
 })
 
+test("shows DE / POR above the price only when the old price is filled, with optional strike", async ({ page }) => {
+  await page.locator("aside button", { hasText: "Aproveite Agora" }).first().click()
+  const canvas = page.locator("svg[aria-label='Área de edição do cartaz']")
+  await expect(canvas.locator("text", { hasText: "POR" })).toHaveCount(0)
+  await page.getByPlaceholder("Ex: 12,00").fill("29,9")
+  await expect(canvas.locator("text", { hasText: "DE R$ 29,90" })).toHaveCount(1)
+  await expect(canvas.locator("text", { hasText: /^POR$/ })).toHaveCount(1)
+  const strikes = canvas.locator("line[stroke-linecap='round']")
+  await expect(strikes).toHaveCount(1)
+  await page.getByLabel("Riscar o preço DE").uncheck()
+  await expect(strikes).toHaveCount(0)
+})
+
 test("creates one queued poster per spreadsheet row", async ({ page }) => {
   // Os templates da biblioteca carregam em segundo plano: a importação precisa de um template.
   await expect(page.getByText("Aproveite Agora").first()).toBeVisible({ timeout: 20_000 })

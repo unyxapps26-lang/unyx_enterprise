@@ -8,6 +8,8 @@ export interface SheetPoster {
   produto: string
   descricao: string
   complemento: string
+  /** Preço antigo ("DE R$ 12,00"); vazio = cartaz sem DE/POR. */
+  preco_de: string
   preco_reais: string
   preco_centavos: string
   unidade: string
@@ -15,7 +17,7 @@ export interface SheetPoster {
   observacao: string
 }
 
-export const SHEET_HEADERS = ["Produto", "Descrição", "Complemento", "Preço", "Unidade", "Validade", "Observação"]
+export const SHEET_HEADERS = ["Produto", "Descrição", "Complemento", "Preço De", "Preço", "Unidade", "Validade", "Observação"]
 export const MAX_SHEET_POSTERS = 200
 
 const UTF8_BOM = String.fromCharCode(0xfeff)
@@ -29,6 +31,13 @@ function text(value: unknown) {
 function priceFrom(value: unknown) {
   const { reais, centavos } = parsePrice(text(value))
   return { reais, centavos: centavos.length === 1 ? `${centavos}0` : centavos }
+}
+
+// Preço DE: mesmo formato do preço ("12,00"); vazio fica vazio.
+function oldPriceFrom(value: unknown) {
+  const { reais, centavos } = priceFrom(value)
+  if (!reais) return ""
+  return `${reais},${(centavos || "00").padEnd(2, "0")}`
 }
 
 // Validade: texto livre, ou uma data (vira "OFERTA VÁLIDA ATÉ 25/05").
@@ -63,6 +72,7 @@ export function postersFromRows(rows: SpreadsheetRow[]) {
       produto,
       descricao: text(getCell(row, ["descricao", "descrição", "detalhe"])),
       complemento: text(getCell(row, ["complemento", "adicional", "promocao", "promoção"])),
+      preco_de: oldPriceFrom(getCell(row, ["preco de", "preço de", "de", "preco antigo", "preço antigo", "preco normal", "preço normal"])),
       preco_reais: price.reais,
       preco_centavos: price.centavos,
       unidade: text(getCell(row, ["unidade", "un", "medida"])),
@@ -76,7 +86,7 @@ export function postersFromRows(rows: SpreadsheetRow[]) {
 
 // Modelo em CSV com ";" (abre direto no Excel em português; salve como .xlsx se preferir).
 export function sheetTemplateCsv() {
-  const example = ["ARROZ TIPO 1", "PACOTE 5KG", "LEVE 3 PAGUE 2", "24,99", "UNID", "OFERTA VÁLIDA ATÉ 25/05", "ENQUANTO DURAREM OS ESTOQUES"]
+  const example = ["ARROZ TIPO 1", "PACOTE 5KG", "LEVE 3 PAGUE 2", "29,99", "24,99", "UNID", "OFERTA VÁLIDA ATÉ 25/05", "ENQUANTO DURAREM OS ESTOQUES"]
   return `${UTF8_BOM}${SHEET_HEADERS.join(";")}\r\n${example.join(";")}\r\n`
 }
 
@@ -128,6 +138,8 @@ export function posterFromProduct(
     produto: product.name.trim().toLocaleUpperCase("pt-BR"),
     descricao: (detail || product.description?.trim().slice(0, 60) || "").toLocaleUpperCase("pt-BR"),
     complemento: keep.complemento,
+    // Preço antigo é do produto anterior: ao trocar de produto o DE fica vazio.
+    preco_de: "",
     preco_reais: price.reais,
     preco_centavos: price.centavos,
     unidade: posterUnit(product.unit),

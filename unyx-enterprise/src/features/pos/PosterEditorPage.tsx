@@ -49,6 +49,7 @@ import {
   MoreHorizontal,
   CopyPlus,
   ClipboardPaste,
+  Strikethrough,
 } from "lucide-react"
 import {
   useEffect,
@@ -182,6 +183,7 @@ import {
   buildPosterSvg,
   downloadBlob,
   rasterizeSvg,
+  strikeSegments,
 } from "@/features/pos/posterSvg"
 import {
   readFileDataUrl,
@@ -3365,6 +3367,20 @@ function PosterEditorWorkspace({
                           >
                             {renderLines()}
                           </text>
+                          {strikeSegments(id, layout.lines, style, layout.fontSize, x, firstLineY, layout.lineHeight).map(
+                            (line, index) => (
+                              <line
+                                key={`${id}-strike-${index}`}
+                                x1={line.x1}
+                                x2={line.x2}
+                                y1={line.y}
+                                y2={line.y}
+                                stroke={style.color}
+                                strokeWidth={line.thickness}
+                                strokeLinecap="round"
+                              />
+                            )
+                          )}
                         </g>
                       )
                     }
@@ -3663,14 +3679,17 @@ function PosterEditorWorkspace({
                 </section>
                 {(
                   [
-                    ["Textos", ["produto", "descricao", "complemento"], false],
-                    ["Preço", ["preco_reais", "preco_centavos", "unidade"], true],
-                    ["Rodapé", ["validade", "observacao"], false],
-                  ] satisfies Array<[string, PosterFieldKey[], boolean]>
-                ).map(([groupLabel, keys, columns]) => (
+                    ["Textos", ["produto", "descricao", "complemento"], 0],
+                    ["Preço", ["preco_reais", "preco_centavos", "unidade"], 3],
+                    ["De / Por", ["preco_de", "preco_por"], 2],
+                    ["Rodapé", ["validade", "observacao"], 0],
+                  ] satisfies Array<[string, PosterFieldKey[], 0 | 2 | 3]>
+                ).map(([groupLabel, keys, columnCount]) => {
+                  const columns = columnCount > 0
+                  return (
                   <section key={groupLabel} className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2">
                     <p className="mb-1.5 text-xs font-semibold text-slate-300">{groupLabel}</p>
-                    <div className={columns ? "grid grid-cols-3 gap-1.5" : "space-y-1"}>
+                    <div className={columnCount === 3 ? "grid grid-cols-3 gap-1.5" : columnCount === 2 ? "grid grid-cols-2 gap-1.5" : "space-y-1"}>
                       {keys.map((key) => (
                         <div
                           key={key}
@@ -3714,7 +3733,25 @@ function PosterEditorWorkspace({
                         </div>
                       ))}
                     </div>
-                    {columns && canEditStyle ? (
+                    {groupLabel === "De / Por" ? (
+                      fields.preco_de.trim() ? (
+                        canEditStyle ? (
+                          <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-1 text-xs text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={styles.preco_de.strike}
+                              onChange={(event) => updateStyle("preco_de", "strike", event.target.checked)}
+                            />
+                            Riscar o preço DE
+                          </label>
+                        ) : null
+                      ) : (
+                        <p className="mt-1 px-1 text-[0.7rem] text-slate-400">
+                          Preencha o Preço DE para mostrar &quot;DE R$ … POR&quot; acima do preço.
+                        </p>
+                      )
+                    ) : null}
+                    {columnCount === 3 && canEditStyle ? (
                       <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-1 text-xs text-slate-300">
                         <input
                           type="checkbox"
@@ -3725,7 +3762,8 @@ function PosterEditorWorkspace({
                       </label>
                     ) : null}
                   </section>
-                ))}
+                  )
+                })}
                 </>
               ) : tab === "style" ? (
                 <>
@@ -3907,7 +3945,7 @@ function PosterEditorWorkspace({
                       />
                     </label>
 
-                    <div className="grid grid-cols-5 gap-1">
+                    <div className="grid grid-cols-6 gap-1">
                       <button
                         type="button"
                         title="Negrito"
@@ -3939,6 +3977,17 @@ function PosterEditorWorkspace({
                         className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.fontStyle === "italic" ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
                       >
                         <Italic className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Riscado (ex.: preço antigo)"
+                        aria-label="Riscado"
+                        aria-pressed={selectedStyle.strike}
+                        disabled={!canEditStyle}
+                        onClick={() => updateStyle(selectedField, "strike", !selectedStyle.strike)}
+                        className={`inline-flex h-8 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40 ${selectedStyle.strike ? "bg-primary text-white" : "bg-slate-800 text-slate-300"}`}
+                      >
+                        <Strikethrough className="size-4" />
                       </button>
                       {(
                         [
