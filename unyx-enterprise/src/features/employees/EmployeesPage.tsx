@@ -609,7 +609,9 @@ function EmployeeActionsMenu({
 
   return (
     <>
-      <DropdownMenu>
+      {/* modal={false}: o menu abre diálogos; em modo modal o Radix deixa
+          pointer-events:none no body e os botões do diálogo não respondem. */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm">
             <MoreHorizontal className="size-4" />
