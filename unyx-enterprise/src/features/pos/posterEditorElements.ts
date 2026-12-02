@@ -1,6 +1,7 @@
 import JsBarcode from "jsbarcode"
 
 import { BRUSH_SHAPES, type BrushShape } from "./brushShapes"
+import { POSTER_INK } from "./posterModel"
 
 export type CustomElementKind = "text" | "image" | "shape" | "badge" | "barcode"
 export type CustomShape = "rectangle" | "ellipse" | "star" | "brush" | "brush2"
@@ -65,15 +66,15 @@ export function createCustomElement(
     value: "NOVO TEXTO",
     src: "",
     shape: "rectangle",
-    fill: "#EF4444",
-    stroke: "#FFFFFF",
+    fill: POSTER_INK,
+    stroke: POSTER_INK,
     strokeWidth: 0,
     fontFamily: "Arial Black",
     fontSize: 42,
     fontWeight: "900",
     fontStyle: "normal",
     textAlign: "middle",
-    color: "#FFFFFF",
+    color: POSTER_INK,
     letterSpacing: 0,
     lineHeight: 1.1,
     borderRadius: 6,
@@ -84,7 +85,6 @@ export function createCustomElement(
       name: "Texto livre",
       fill: "transparent",
       stroke: "none",
-      color: "#111827",
     },
     image: {
       name: "Imagem",
@@ -99,17 +99,17 @@ export function createCustomElement(
       width: 28,
       height: 16,
       value: "",
-      stroke: "#FFFFFF",
-      strokeWidth: 1,
+      stroke: "none",
+      strokeWidth: 0,
     },
     badge: {
       name: "Selo",
       width: 28,
       height: 12,
       value: "OFERTA",
-      fill: "#EF4444",
-      stroke: "#FFFFFF",
-      strokeWidth: 2,
+      // Selo vazado: contorno e texto pretos, sem fundo, legível sobre qualquer arte.
+      fill: "transparent",
+      strokeWidth: 3,
       borderRadius: 16,
       fontSize: 34,
     },
@@ -120,7 +120,6 @@ export function createCustomElement(
       value: "7891234567895",
       fill: "#FFFFFF",
       stroke: "none",
-      color: "#111827",
     },
   }
 

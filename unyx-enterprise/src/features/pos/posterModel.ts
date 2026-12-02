@@ -171,16 +171,19 @@ export const COMMON_TEXT_STYLE = {
   locked: false,
 }
 
+// Cor padrão de todo texto e elemento novo no cartaz: preto, sem contorno.
+export const POSTER_INK = "#000000"
+
 export const DEFAULT_STYLES: PosterStyles = {
   produto: {
     ...COMMON_TEXT_STYLE,
     x: 50,
     y: 36,
     fontSize: 54,
-    color: "#FFFFFF",
+    color: POSTER_INK,
     fontWeight: "900",
-    stroke: "#000000",
-    strokeWidth: 2,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   descricao: {
@@ -188,10 +191,10 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 50,
     y: 45,
     fontSize: 30,
-    color: "#FFE000",
+    color: POSTER_INK,
     fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   complemento: {
@@ -199,10 +202,10 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 50,
     y: 50,
     fontSize: 26,
-    color: "#FFFFFF",
+    color: POSTER_INK,
     fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   preco_reais: {
@@ -210,10 +213,10 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 36,
     y: 63,
     fontSize: 120,
-    color: "#FFE000",
+    color: POSTER_INK,
     fontWeight: "900",
-    stroke: "#000000",
-    strokeWidth: 3,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   preco_centavos: {
@@ -221,10 +224,10 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 70,
     y: 55,
     fontSize: 54,
-    color: "#FFFFFF",
+    color: POSTER_INK,
     fontWeight: "900",
-    stroke: "#000000",
-    strokeWidth: 2,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   unidade: {
@@ -232,10 +235,10 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 70,
     y: 65,
     fontSize: 26,
-    color: "#FFFFFF",
+    color: POSTER_INK,
     fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   validade: {
@@ -243,10 +246,10 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 50,
     y: 79,
     fontSize: 22,
-    color: "#FFFFFF",
+    color: POSTER_INK,
     fontWeight: "700",
-    stroke: "#000000",
-    strokeWidth: 1,
+    stroke: "none",
+    strokeWidth: 0,
     visible: true,
   },
   observacao: {
@@ -254,7 +257,7 @@ export const DEFAULT_STYLES: PosterStyles = {
     x: 50,
     y: 87,
     fontSize: 16,
-    color: "#CCCCCC",
+    color: POSTER_INK,
     fontWeight: "400",
     stroke: "none",
     strokeWidth: 0,
@@ -266,37 +269,31 @@ export const DEFAULT_STYLES: PosterStyles = {
 // lugares diferentes, então cada um recebe posições, tamanhos e cores próprios.
 // Templates importados (e qualquer outro) usam DEFAULT_STYLES.
 export const PRICE_ON_BRUSH = {
-  preco_reais: { fontSize: 330, color: "#D90429", stroke: "#FFFFFF", strokeWidth: 5 },
-  preco_centavos: { fontSize: 130, color: "#D90429", stroke: "#FFFFFF", strokeWidth: 4 },
-  unidade: { fontSize: 46, color: "#111111", stroke: "none", strokeWidth: 0, fontWeight: "900" as FontWeight },
+  preco_reais: { fontSize: 330, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
+  preco_centavos: { fontSize: 130, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
+  unidade: { fontSize: 46, color: POSTER_INK, stroke: "none", strokeWidth: 0, fontWeight: "900" as FontWeight },
 }
 
 export const TEXT_ON_WHITE = {
-  produto: { fontSize: 84, color: "#111111", stroke: "none", strokeWidth: 0 },
-  descricao: { fontSize: 42, color: "#374151", stroke: "none", strokeWidth: 0 },
-  complemento: { fontSize: 32, color: "#111111", stroke: "none", strokeWidth: 0 },
-  validade: { fontSize: 30, color: "#111111", stroke: "none", strokeWidth: 0 },
-  observacao: { fontSize: 20, color: "#6B7280" },
+  produto: { fontSize: 84, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
+  descricao: { fontSize: 42, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
+  complemento: { fontSize: 32, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
+  validade: { fontSize: 30, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
+  observacao: { fontSize: 20, color: POSTER_INK, stroke: "none", strokeWidth: 0 },
 }
 
 export type StylePreset = Partial<Record<PosterFieldKey, Partial<PosterFieldStyle>>>
 
 export function layoutPreset(
   rows: { produto: number; descricao: number; complemento: number; validade: number; observacao: number },
-  price: { reaisX: number; reaisY: number; centsX: number; centsY: number; unitY: number },
-  observationColor?: string
+  price: { reaisX: number; reaisY: number; centsX: number; centsY: number; unitY: number }
 ): StylePreset {
   return {
     produto: { ...TEXT_ON_WHITE.produto, x: 50, y: rows.produto },
     descricao: { ...TEXT_ON_WHITE.descricao, x: 50, y: rows.descricao },
     complemento: { ...TEXT_ON_WHITE.complemento, x: 50, y: rows.complemento },
     validade: { ...TEXT_ON_WHITE.validade, x: 50, y: rows.validade },
-    observacao: {
-      ...TEXT_ON_WHITE.observacao,
-      x: 50,
-      y: rows.observacao,
-      ...(observationColor ? { color: observationColor } : {}),
-    },
+    observacao: { ...TEXT_ON_WHITE.observacao, x: 50, y: rows.observacao },
     preco_reais: { ...PRICE_ON_BRUSH.preco_reais, x: price.reaisX, y: price.reaisY },
     preco_centavos: { ...PRICE_ON_BRUSH.preco_centavos, x: price.centsX, y: price.centsY },
     unidade: { ...PRICE_ON_BRUSH.unidade, x: price.centsX, y: price.unitY },
@@ -311,7 +308,6 @@ export const TEMPLATE_STYLE_PRESETS: Record<string, StylePreset> = {
   "public:proximo-vencimento.png": layoutPreset(
     { produto: 33, descricao: 40, complemento: 44, validade: 48, observacao: 95.5 },
     { reaisX: 38, reaisY: 74, centsX: 67, centsY: 68, unitY: 81 },
-    "#111111"
   ),
   "public:super-oferta.png": layoutPreset(
     { produto: 28, descricao: 36, complemento: 40.5, validade: 45, observacao: 86.5 },
@@ -331,26 +327,27 @@ export const POSITION_MAX = 150
 // Converte o layout detectado na imagem do template em um preset de estilos.
 export function autoLayoutPreset(auto: AutoLayoutPreset): StylePreset {
   const price = auto.preco_reais
+  // A leitura da arte só dá posição e tamanho: a cor é sempre a padrão (preto).
+  const ink = { color: POSTER_INK, stroke: "none", strokeWidth: 0 }
   return {
-    produto: { ...auto.produto, fontWeight: "900" },
-    descricao: { ...auto.descricao },
+    produto: { ...auto.produto, fontWeight: "900", ...ink },
+    descricao: { ...auto.descricao, ...ink },
     // A leitura da arte não acha o complemento: fica logo abaixo da descrição, um pouco menor.
     complemento: {
       ...auto.descricao,
+      ...ink,
       fontSize: Math.round(auto.descricao.fontSize * 0.8),
       y: auto.descricao.y + (Math.min(auto.validade.y, auto.descricao.y + 10) - auto.descricao.y) / 2,
     },
-    preco_reais: { ...price, fontWeight: "900" },
-    preco_centavos: { color: price.color, stroke: "none", strokeWidth: 0 },
+    preco_reais: { ...price, fontWeight: "900", ...ink },
+    preco_centavos: { ...ink },
     unidade: {
       fontSize: Math.min(60, Math.max(28, Math.round(price.fontSize * 0.12))),
-      color: price.color,
-      stroke: "none",
-      strokeWidth: 0,
+      ...ink,
       fontWeight: "900",
     },
-    validade: { ...auto.validade },
-    observacao: { ...auto.observacao },
+    validade: { ...auto.validade, ...ink },
+    observacao: { ...auto.observacao, ...ink },
   }
 }
 

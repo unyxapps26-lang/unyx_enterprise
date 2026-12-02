@@ -1113,7 +1113,6 @@ function PosterEditorWorkspace({
           name: "R$ automático do template",
           value: "R$",
           ...auto.currency,
-          color: auto.preco_reais.color,
           fontFamily: "Arial Black",
           fontWeight: "900",
           textAlign: "middle",
@@ -2836,7 +2835,6 @@ function PosterEditorWorkspace({
                           width: 15,
                           height: 9,
                           fontSize: 68,
-                          color: "#111827",
                         })
                       }
                     >
@@ -2850,7 +2848,6 @@ function PosterEditorWorkspace({
                           width: 8,
                           height: 10,
                           fontSize: 86,
-                          color: "#111827",
                         })
                       }
                     >
