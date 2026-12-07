@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { useState } from "react"
 import type { FormEvent, ReactNode } from "react"
-import { Building, CheckCircle2, Circle, Coffee, CreditCard, Lock, RotateCcw, Settings2, ShieldAlert, Undo2 } from "lucide-react"
+import { Bot, Building, CheckCircle2, Circle, Coffee, CreditCard, Lock, RotateCcw, Settings2, ShieldAlert, Undo2 } from "lucide-react"
 
 import { useAuth } from "@/app/providers/auth-context"
 import { PageHeader } from "@/components/shared/PageHeader"
@@ -35,8 +35,9 @@ import { cn } from "@/lib/utils"
 import type { Branch, BusinessSegment, OperationalSettings, Organization, UserProfile } from "@/types/domain"
 
 import { Field, FormError, SectionCard, ViewTabs } from "../erp/ui"
+import { AtlasLinkPanel } from "./AtlasLinkPanel"
 
-type Tab = "company" | "operation" | "plan"
+type Tab = "company" | "operation" | "plan" | "atlas"
 
 const segmentLabel: Record<BusinessSegment, string> = {
   retail_store: "Loja de varejo",
@@ -541,6 +542,7 @@ export function SettingsPage() {
             { key: "company", label: "Empresa", icon: Building },
             { key: "operation", label: "Operação", icon: Settings2 },
             { key: "plan", label: "Plano", icon: CreditCard },
+            { key: "atlas", label: "Atlas", icon: Bot },
           ]}
           value={tab}
           onChange={setTab}
@@ -558,6 +560,8 @@ export function SettingsPage() {
           )
         ) : tab === "operation" ? (
           <OperationTab branches={branches.data ?? []} organization={organization.data} disabled={disabled} />
+        ) : tab === "atlas" ? (
+          <AtlasLinkPanel />
         ) : (
           <PlanTab />
         )}

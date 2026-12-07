@@ -386,6 +386,16 @@ verify_jwt = true
 # Uncomment to specify a custom file path to the entrypoint.
 # entrypoint = "./functions/ai-agent/index.ts"
 
+# Ponte com o app Atlas: autentica pelo código pessoal "unyx_..." (header x-atlas-token), não por JWT.
+[functions.atlas-bridge]
+enabled = true
+verify_jwt = false
+
+# O Unyx pergunta ao Atlas (chamado pelo app com o JWT do usuário).
+[functions.ask-atlas]
+enabled = true
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54327
