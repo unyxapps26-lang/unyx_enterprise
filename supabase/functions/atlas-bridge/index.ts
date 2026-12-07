@@ -164,6 +164,8 @@ class Bridge {
         return this.criarColaborador(args, branchId)
       case "criar_escala":
         return this.criarEscala(args, branchId)
+      case "editar_colaborador":
+        return this.editarColaboradores(args, branchId)
       case "presenca":
         return this.presenca(branchId)
       case "entregas":
@@ -577,12 +579,13 @@ class Bridge {
     }
   }
 
-  private async findEmployee(nameOrId: string, branchId: string | null) {
+  private async findEmployee(nameOrId: string, branchId: string | null, includeInactive = false) {
     if (!nameOrId) throw new Error("Informe o colaborador")
     let query = this.scoped(
-      this.db.from("employees").select("id, name, branch_id").eq("organization_id", this.org).eq("active", true).limit(5),
+      this.db.from("employees").select("*").eq("organization_id", this.org).limit(5),
       branchId,
     )
+    if (!includeInactive) query = query.eq("active", true)
     query = /^[0-9a-f-]{36}$/.test(nameOrId) ? query.eq("id", nameOrId) : query.ilike("name", `%${nameOrId.replace(/[%,()]/g, " ")}%`)
     const found = rows(await query, "colaborador")
     if (found.length === 0) throw new Error(`Colaborador "${nameOrId}" não encontrado`)
@@ -591,6 +594,66 @@ class Bridge {
       throw new Error(`Mais de um colaborador com "${nameOrId}": ${found.map((e) => e.name).join(", ")}`)
     }
     return exact[0] ?? found[0]
+  }
+
+  /** Um ou vários (itens[], até 60): nome, função, setor, telefone, documento, ativo, filial. */
+  private async editarColaboradores(args: Row, branchId: string | null) {
+    const items: Row[] = Array.isArray(args.itens) ? args.itens.slice(0, 60) : [args]
+    const done: Row[] = []
+    const failed: Row[] = []
+    for (const item of items) {
+      const who = text(item.colaborador ?? item.id, 120)
+      try {
+        const employee = await this.findEmployee(who, branchId, true)
+        const patch: Row = {}
+        if (text(item.nome, 160)) patch.name = text(item.nome, 160)
+        if (item.funcao !== undefined) patch.role = text(item.funcao, 80) || null
+        if (item.telefone !== undefined) patch.phone = text(item.telefone, 40) || null
+        if (item.observacao !== undefined) patch.notes = text(item.observacao, 500) || null
+        if (typeof item.ativo === "boolean") patch.active = item.ativo
+        if (item.documento !== undefined) {
+          const document = text(item.documento, 40).replace(/\D/g, "") || null
+          if (document) {
+            const dup = rows(
+              await this.db.from("employees").select("name").eq("organization_id", this.org).eq("document", document).neq("id", employee.id).limit(1),
+              "documento",
+            )
+            if (dup.length) throw new Error(`documento já usado por ${dup[0].name}`)
+          }
+          patch.document = document
+        }
+        let branch = employee.branch_id
+        if (text(item.filial, 120) && WIDE_ROLES.has(this.profile.role)) {
+          branch = (await this.branchScope(item.filial)) ?? branch
+          patch.branch_id = branch
+        }
+        if (item.setor !== undefined) {
+          const sectorName = text(item.setor, 120)
+          if (!sectorName) {
+            patch.sector_id = null
+          } else {
+            const sectors = rows(
+              await this.db.from("sectors").select("id").eq("organization_id", this.org).eq("branch_id", branch).ilike("name", `%${sectorName}%`).limit(1),
+              "setores",
+            )
+            if (!sectors.length) throw new Error(`setor "${sectorName}" não existe nessa filial`)
+            patch.sector_id = sectors[0].id
+          }
+        } else if (patch.branch_id && patch.branch_id !== employee.branch_id) {
+          patch.sector_id = null
+        }
+        if (Object.keys(patch).length === 0) throw new Error("nada para mudar")
+        const updated = await this.db.from("employees").update(patch).eq("id", employee.id).eq("organization_id", this.org)
+        if (updated.error) throw new Error(updated.error.message)
+        const old: Row = {}
+        for (const k of Object.keys(patch)) old[k] = employee[k]
+        await this.audit("employee_updated", "employees", employee.id, branch, old, patch)
+        done.push({ colaborador: employee.name, mudou: Object.keys(patch) })
+      } catch (error) {
+        failed.push({ colaborador: who, erro: error instanceof Error ? error.message : String(error) })
+      }
+    }
+    return { atualizados: done.length, itens: done, falhas: failed }
   }
 
   private async criarEscala(args: Row, branchId: string | null) {
