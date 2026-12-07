@@ -530,7 +530,7 @@ class Bridge {
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("Informe o id da nota")
     let query = this.db
       .from("operational_notes")
-      .update({ status: "resolved", resolved_at: new Date().toISOString() })
+      .update({ status: "resolved", resolved_at: new Date().toISOString(), resolved_by: this.profile.id })
       .eq("organization_id", this.org)
       .eq("id", id)
     if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`)
