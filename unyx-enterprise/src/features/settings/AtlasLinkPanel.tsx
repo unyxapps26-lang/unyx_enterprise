@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import type { FormEvent } from "react"
 import { Bot, Copy, KeyRound, Link2, Send, Unlink } from "lucide-react"
 
@@ -12,7 +13,6 @@ import {
   getAtlasLinkStatus,
   revokeAtlasBridgeToken,
   setAtlasLinkKey,
-  type AtlasLinkStatus,
   type AtlasTurn,
 } from "@/services/atlasLinkApi"
 
@@ -20,31 +20,20 @@ import { Field, FormError, SectionCard } from "../erp/ui"
 
 /** Configurações > Atlas: conecta o app Atlas nos dois sentidos e permite perguntar a ele. */
 export function AtlasLinkPanel() {
-  const [status, setStatus] = useState<AtlasLinkStatus | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const statusQuery = useQuery({ queryKey: ["atlas-link-status"], queryFn: getAtlasLinkStatus, retry: false })
+  const status = statusQuery.data ?? null
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? statusQuery.error?.message ?? null
   const [busy, setBusy] = useState(false)
   const [newToken, setNewToken] = useState<string | null>(null)
   const [atlasKey, setAtlasKeyText] = useState("")
-
-  async function refresh() {
-    try {
-      setStatus(await getAtlasLinkStatus())
-      setError(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  useEffect(() => {
-    void refresh()
-  }, [])
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
     setError(null)
     try {
       await action()
-      await refresh()
+      await statusQuery.refetch()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
