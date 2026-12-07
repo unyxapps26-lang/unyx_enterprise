@@ -54,6 +54,18 @@ function rows<T = Row>(result: { data: T[] | null; error: { message: string } | 
 const WIDE_ROLES = new Set(["owner", "admin"])
 const DELIVERY_OPEN = ["pending", "preparing", "ready_for_dispatch", "out_for_delivery"]
 const DELIVERY_ALL = [...DELIVERY_OPEN, "delivered", "failed", "cancelled"]
+const SCHEDULE_STATUS = ["scheduled", "working", "on_break", "returned", "finished", "absent", "day_off", "cancelled", "banked_hours"]
+const SCHEDULE_NO_TIMES = new Set(["absent", "day_off", "cancelled", "banked_hours"])
+
+function hhmm(value: unknown) {
+  const m = (typeof value === "string" ? value.trim() : "").match(/^(\d{1,2})(?::|h)?(\d{2})?$/)
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2] ?? 0)
+  if (h > 23 || min > 59) return null
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`
+}
+
 const DELIVERY_STAMP: Record<string, string> = {
   out_for_delivery: "dispatched_at",
   delivered: "delivered_at",
@@ -145,7 +157,13 @@ class Bridge {
       case "caixa":
         return this.caixa(branchId)
       case "escala":
-        return this.escala(validDate(args.data), branchId)
+        return this.escala(validDate(args.data), branchId, args.ate, text(args.colaborador, 120))
+      case "colaboradores":
+        return this.colaboradores(text(args.busca, 120), args.inativos === true, branchId)
+      case "criar_colaborador":
+        return this.criarColaborador(args, branchId)
+      case "criar_escala":
+        return this.criarEscala(args, branchId)
       case "presenca":
         return this.presenca(branchId)
       case "entregas":
@@ -271,24 +289,31 @@ class Bridge {
     }
   }
 
-  private async escala(date: string, branchId: string | null) {
-    const list = rows(
-      await this.scoped(
-        this.db
-          .from("schedules")
-          .select("start_time, break_start, break_end, end_time, status, branches(name), employees(name, role, sectors(name))")
-          .eq("organization_id", this.org)
-          .eq("work_date", date)
-          .order("start_time", { ascending: true, nullsFirst: false })
-          .limit(300),
-        branchId,
-      ),
-      "escala",
+  private async escala(date: string, branchId: string | null, until?: unknown, employeeName?: string) {
+    const end = typeof until === "string" && /^\d{4}-\d{2}-\d{2}$/.test(until) && until >= date ? until : date
+    if ((Date.parse(end) - Date.parse(date)) / 86400_000 > 31) throw new Error("Período máximo de 31 dias")
+    let query = this.scoped(
+      this.db
+        .from("schedules")
+        .select("id, work_date, start_time, break_start, break_end, end_time, status, notes, branches(name), employees!inner(id, name, role, sectors(name))")
+        .eq("organization_id", this.org)
+        .gte("work_date", date)
+        .lte("work_date", end)
+        .order("work_date")
+        .order("start_time", { ascending: true, nullsFirst: false })
+        .limit(500),
+      branchId,
     )
+    if (employeeName) query = query.ilike("employees.name", `%${employeeName}%`)
+    const list = rows(await query, "escala")
     return {
       data: date,
+      ate: end,
       quantidade: list.length,
       itens: list.map((s) => ({
+        id: s.id,
+        dia: s.work_date,
+        obs: s.notes ?? null,
         colaborador: s.employees?.name ?? null,
         funcao: s.employees?.role ?? null,
         setor: s.employees?.sectors?.name ?? null,
@@ -464,6 +489,154 @@ class Bridge {
         filial: q.branches?.name ?? null,
       })),
     }
+  }
+
+  private async colaboradores(busca: string, inativos: boolean, branchId: string | null) {
+    let query = this.scoped(
+      this.db
+        .from("employees")
+        .select("id, name, role, phone, active, created_at, branches(name), sectors(name)")
+        .eq("organization_id", this.org)
+        .order("name")
+        .limit(300),
+      branchId,
+    )
+    if (!inativos) query = query.eq("active", true)
+    if (busca) query = query.ilike("name", `%${busca.replace(/[%,()]/g, " ")}%`)
+    const list = rows(await query, "colaboradores")
+    return {
+      quantidade: list.length,
+      itens: list.map((e) => ({
+        id: e.id,
+        nome: e.name,
+        funcao: e.role,
+        telefone: e.phone,
+        ativo: e.active,
+        filial: e.branches?.name ?? null,
+        setor: e.sectors?.name ?? null,
+      })),
+    }
+  }
+
+  /** Filial para criar algo: a escolhida, a do perfil ou a única ativa da empresa. */
+  private async branchForCreate(branchId: string | null): Promise<string> {
+    if (branchId) return branchId
+    if (this.profile.branch_id) return this.profile.branch_id
+    const branches = rows(
+      await this.db.from("branches").select("id, name").eq("organization_id", this.org).eq("active", true).limit(10),
+      "filiais",
+    )
+    if (branches.length === 1) return branches[0].id
+    throw new Error(`Informe a filial (${branches.map((b) => b.name).join(", ")})`)
+  }
+
+  private async criarColaborador(args: Row, branchId: string | null) {
+    const name = text(args.nome, 160)
+    if (!name) throw new Error("Informe o nome do colaborador")
+    const branch = await this.branchForCreate(branchId)
+    let sectorId: string | null = null
+    const sectorName = text(args.setor, 120)
+    if (sectorName) {
+      const sectors = rows(
+        await this.db.from("sectors").select("id, name").eq("organization_id", this.org).eq("branch_id", branch).ilike("name", `%${sectorName}%`).limit(2),
+        "setores",
+      )
+      if (sectors.length === 0) throw new Error(`Setor "${sectorName}" não encontrado nessa filial`)
+      sectorId = sectors[0].id
+    }
+    const document = text(args.documento, 40).replace(/\D/g, "") || null
+    if (document) {
+      const dup = rows(
+        await this.db.from("employees").select("name").eq("organization_id", this.org).eq("document", document).limit(1),
+        "documento",
+      )
+      if (dup.length) throw new Error(`Já existe colaborador com esse documento (${dup[0].name})`)
+    }
+    const inserted = await this.db
+      .from("employees")
+      .insert({
+        organization_id: this.org,
+        branch_id: branch,
+        sector_id: sectorId,
+        name,
+        role: text(args.funcao, 80) || null,
+        phone: text(args.telefone, 40) || null,
+        document,
+        notes: text(args.observacao, 500) || null,
+      })
+      .select("*, branches(name), sectors(name)")
+      .single()
+    if (inserted.error) throw new Error(inserted.error.message)
+    await this.audit("employee_created", "employees", inserted.data.id, branch, null, inserted.data)
+    return {
+      id: inserted.data.id,
+      nome: name,
+      funcao: inserted.data.role,
+      filial: inserted.data.branches?.name ?? null,
+      setor: inserted.data.sectors?.name ?? null,
+    }
+  }
+
+  private async findEmployee(nameOrId: string, branchId: string | null) {
+    if (!nameOrId) throw new Error("Informe o colaborador")
+    let query = this.scoped(
+      this.db.from("employees").select("id, name, branch_id").eq("organization_id", this.org).eq("active", true).limit(5),
+      branchId,
+    )
+    query = /^[0-9a-f-]{36}$/.test(nameOrId) ? query.eq("id", nameOrId) : query.ilike("name", `%${nameOrId.replace(/[%,()]/g, " ")}%`)
+    const found = rows(await query, "colaborador")
+    if (found.length === 0) throw new Error(`Colaborador "${nameOrId}" não encontrado`)
+    const exact = found.filter((e) => e.name.toLowerCase() === nameOrId.toLowerCase())
+    if (found.length > 1 && exact.length !== 1) {
+      throw new Error(`Mais de um colaborador com "${nameOrId}": ${found.map((e) => e.name).join(", ")}`)
+    }
+    return exact[0] ?? found[0]
+  }
+
+  private async criarEscala(args: Row, branchId: string | null) {
+    const employee = await this.findEmployee(text(args.colaborador, 120), branchId)
+    const status = SCHEDULE_STATUS.includes(args.status) ? args.status : "scheduled"
+    const raw = Array.isArray(args.datas) ? args.datas : [args.data]
+    const dates = [...new Set(raw.map((d: unknown) => text(d, 10)).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].slice(0, 31) as string[]
+    if (dates.length === 0) throw new Error("Informe a data (YYYY-MM-DD) ou a lista de datas")
+    const clears = SCHEDULE_NO_TIMES.has(status)
+    const times = {
+      start_time: clears ? null : hhmm(args.entrada),
+      break_start: clears ? null : hhmm(args.intervalo_inicio),
+      break_end: clears ? null : hhmm(args.intervalo_fim),
+      end_time: clears ? null : hhmm(args.saida),
+    }
+    if (!clears && (!times.start_time || !times.end_time)) throw new Error("Informe entrada e saída (HH:MM)")
+    const ordered = [times.start_time, times.break_start, times.break_end, times.end_time].filter(Boolean) as string[]
+    for (let i = 1; i < ordered.length; i++) {
+      if (ordered[i] <= ordered[i - 1]) throw new Error("Horários fora de ordem: entrada < intervalo < retorno < saída")
+    }
+    const existing = rows(
+      await this.db.from("schedules").select("id, work_date, scale_confirmation_locked").eq("employee_id", employee.id).in("work_date", dates),
+      "escalas existentes",
+    )
+    const replace = args.substituir === true
+    if (existing.length && !replace) {
+      throw new Error(`${employee.name} já tem escala em ${existing.map((e) => e.work_date).join(", ")}; peça para substituir`)
+    }
+    if (existing.some((e) => e.scale_confirmation_locked)) throw new Error("Há escala confirmada e travada nessas datas")
+    const notes = text(args.observacao, 500) || null
+    const done: string[] = []
+    for (const day of dates) {
+      const old = existing.find((e) => e.work_date === day)
+      const row = { ...times, status, notes }
+      const result = old
+        ? await this.db.from("schedules").update(row).eq("id", old.id).select("id").single()
+        : await this.db
+            .from("schedules")
+            .insert({ ...row, organization_id: this.org, branch_id: employee.branch_id, employee_id: employee.id, work_date: day })
+            .select("id")
+            .single()
+      if (result.error) throw new Error(`${day}: ${result.error.message}`)
+      await this.audit(old ? "schedule_updated" : "schedule_created", "schedules", result.data.id, employee.branch_id, old ? { id: old.id } : null, { work_date: day, status, ...times })
+      done.push(day)
+    }
+    return { colaborador: employee.name, datas: done, status, ...times, substituidas: existing.length }
   }
 
   private async audit(action: string, entityType: string, entityId: string | null, branchId: string | null, oldValue: unknown, newValue: unknown) {
