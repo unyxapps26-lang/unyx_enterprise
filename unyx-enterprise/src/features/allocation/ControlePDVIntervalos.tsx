@@ -39,6 +39,7 @@ import {
   useReturnEmployeeBreak,
   useCancelEmployeeBreak,
   useSchedules,
+  useStartBreakWithoutPost,
 } from "@/hooks/useUnyxData"
 import { scheduleStatusLabel, statusMeta } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -408,7 +409,15 @@ function intervalNoticeState(
     schedule.start_time
   )
 
-  if (!progress) return null
+  if (!progress) {
+    if (!hasOperationalEntry || schedule.status === "on_break") return null
+    return {
+      tone: "info" as const,
+      title: "Escala sem horário de intervalo",
+      detail: "Registre a saída quando o colaborador for para o intervalo.",
+      action: "release" as const,
+    }
+  }
 
   if (schedule.status === "on_break" && !isCoffeeMarker(schedule.notes)) {
     if (progress.minutesAfterEnd !== null && progress.minutesAfterEnd > 0) {
@@ -698,6 +707,11 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
   const registerEmployeeBreakDelay = useRegisterEmployeeBreakDelay()
   const recordBreakAlreadyDone = useRecordBreakAlreadyDone()
   const recordOperationalEvent = useRecordOperationalEvent()
+  const startBreakWithoutPost = useStartBreakWithoutPost()
+  // Intervalo de quem está sem posto: pergunta o horário real da saída.
+  const [breakWithoutPostSchedule, setBreakWithoutPostSchedule] =
+    useState<ScheduleWithRelations | null>(null)
+  const [breakWithoutPostTime, setBreakWithoutPostTime] = useState("")
   const checkBreakRules = useBreakRuleCheck(selectedBranchId)
 
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null)
@@ -1031,6 +1045,19 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
   const selectedArrivalLateMinutes = selectedView?.state.arrivalLateMinutes ?? 0
   const selectedArrivalIsLate = selectedView?.state.arrivalIsLate ?? false
 
+  // Chegou, está sem posto e já pode ir para o intervalo: registra direto, sem posto.
+  const releaseWithoutPost = useMemo(
+    () =>
+      [...scheduleViews.values()].filter(
+        (view) =>
+          !view.allocation &&
+          !view.operationalBreak &&
+          view.intervalNotice?.action === "release" &&
+          !hiddenScheduleIds.has(view.schedule.id)
+      ),
+    [hiddenScheduleIds, scheduleViews]
+  )
+
   const releaseCandidates = useMemo(() => {
     const coffeeWindowOpen =
       settingsQuery.data?.coffee_break_enabled === true &&
@@ -1097,7 +1124,8 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
     cancelEmployeeBreak.isPending ||
     rescheduleEmployeeBreak.isPending ||
     registerEmployeeBreakDelay.isPending ||
-    recordBreakAlreadyDone.isPending
+    recordBreakAlreadyDone.isPending ||
+    startBreakWithoutPost.isPending
   const isExitMutationPending =
     recordOperationalEvent.isPending ||
     finalizePostAllocation.isPending ||
@@ -1218,6 +1246,31 @@ export function ControlePDVIntervalos({ tab = "overview" }: ControlePDVIntervalo
       break_type: breakType,
       notes: `${breakTypeLabel[breakType]} liberado pelo controle PDV.${rule.note}`,
     })
+  }
+
+  function openBreakWithoutPost(schedule: ScheduleWithRelations) {
+    setBreakWithoutPostTime(
+      new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false }).format(
+        new Date()
+      )
+    )
+    setBreakWithoutPostSchedule(schedule)
+  }
+
+  async function handleStartBreakWithoutPost() {
+    const schedule = breakWithoutPostSchedule
+    if (!schedule || !/^\d{2}:\d{2}$/.test(breakWithoutPostTime)) return
+    // Horário digitado é de hoje; se ficar no futuro (ex.: virada da noite), é de ontem.
+    let startedAt = new Date(isoFromDayAndTime(today, breakWithoutPostTime))
+    if (startedAt.getTime() > Date.now() + 60_000) {
+      startedAt = new Date(startedAt.getTime() - 24 * 60 * 60_000)
+    }
+    await startBreakWithoutPost.mutateAsync({
+      schedule_id: schedule.id,
+      started_at: startedAt.toISOString(),
+      notes: `Intervalo registrado sem posto pelo controle PDV. Saiu às ${breakWithoutPostTime}.`,
+    })
+    setBreakWithoutPostSchedule(null)
   }
 
   async function handleReturnBreak(item: OperationalBreak) {
@@ -1670,6 +1723,23 @@ Use apenas se ninguém atrasou nem faltou.`
                           </Button>
                         ) : null}
 
+                        {intervalNotice.action === "release" && !allocation ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="default"
+                            className="h-8 rounded-full"
+                            title="Colaborador sem posto: registra a saída para o intervalo com o horário real"
+                            disabled={isBreakMutationPending}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              openBreakWithoutPost(schedule)
+                            }}
+                          >
+                            Registrar intervalo
+                          </Button>
+                        ) : null}
+
                         {intervalNotice.action === "return" && operationalBreak ? (
                           <Button
                             type="button"
@@ -2084,7 +2154,60 @@ Use apenas se ninguém atrasou nem faltou.`
                   )
                 })}
 
-                {activeBreaks.length === 0 && releaseCandidates.length === 0 ? (
+                {releaseWithoutPost.map(({ schedule, intervalNotice }) => (
+                  <div
+                    key={`no-post-${schedule.id}`}
+                    className="grid gap-3 bg-[color:var(--bg-surface)] px-4 py-4 xl:grid-cols-[150px_140px_minmax(220px,1fr)_130px_minmax(260px,1.2fr)] xl:items-center"
+                  >
+                    <div>
+                      <div className="text-sm font-medium text-[color:var(--text-primary)]">
+                        {schedule.break_start
+                          ? timeWindowLabel("Intervalo", schedule.break_start, schedule.break_end)
+                          : "Sem horário na escala"}
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        Jornada {formatTimeValue(schedule.start_time)} - {formatTimeValue(schedule.end_time)}
+                      </div>
+                    </div>
+                    <div>
+                      <Badge
+                        variant="outline"
+                        className="rounded-full border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 px-2 py-0.5 text-xs text-sky-700 dark:text-sky-300"
+                      >
+                        Intervalo
+                      </Badge>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-[color:var(--text-primary)]">
+                        {schedule.employees?.name ?? "Colaborador"}
+                      </div>
+                      <div className="truncate text-xs text-muted-foreground">Sem posto</div>
+                    </div>
+                    <div>
+                      <Badge
+                        variant="outline"
+                        className="rounded-full border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300"
+                      >
+                        {intervalNotice?.title ?? "Na janela"}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="rounded-full"
+                        disabled={isBreakMutationPending}
+                        onClick={() => openBreakWithoutPost(schedule)}
+                      >
+                        Registrar intervalo
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+
+                {activeBreaks.length === 0 &&
+                releaseCandidates.length === 0 &&
+                releaseWithoutPost.length === 0 ? (
                   <div className="px-4 py-8">
                     <StateBlock
                       title="Nenhuma liberação para exibir"
@@ -2341,6 +2464,49 @@ Use apenas se ninguém atrasou nem faltou.`
           <DialogFooter>
             <Button type="button" variant="outline" onClick={closeScheduleControl}>
               Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(breakWithoutPostSchedule)}
+        onOpenChange={(open) => {
+          if (!open) setBreakWithoutPostSchedule(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Registrar intervalo</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              {breakWithoutPostSchedule?.employees?.name ?? "Colaborador"} está sem posto. Informe a
+              que horas saiu para o intervalo. O retorno previsto conta a partir desse horário.
+            </p>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium">Saiu às</span>
+              <Input
+                type="time"
+                value={breakWithoutPostTime}
+                onChange={(event) => setBreakWithoutPostTime(event.target.value)}
+              />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setBreakWithoutPostSchedule(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={startBreakWithoutPost.isPending || !breakWithoutPostTime}
+              onClick={() => void handleStartBreakWithoutPost()}
+            >
+              {startBreakWithoutPost.isPending ? "Registrando..." : "Registrar"}
             </Button>
           </DialogFooter>
         </DialogContent>

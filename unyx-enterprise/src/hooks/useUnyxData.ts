@@ -146,6 +146,7 @@ import {
   cancelInvitation,
   markCommsPostRead,
   recordBreakAlreadyDone,
+  startBreakWithoutPost,
   closeOrphanOperationalStatus,
   recordOperationalEvent,
   registerEmployeeBreakDelay,
@@ -1528,6 +1529,29 @@ export function useReleaseEmployeeBreak() {
       await queryClient.invalidateQueries({ queryKey: ["audit-logs"] })
       await queryClient.invalidateQueries({ queryKey: ["audit-logs-all"] })
       toast.success("Liberacao registrada.")
+    },
+    onError: (error) => {
+      toast.error(error.message)
+    },
+  })
+}
+
+export function useStartBreakWithoutPost() {
+  const queryClient = useQueryClient()
+  useRequiredProfile()
+
+  return useMutation({
+    mutationFn: (input: { schedule_id: string; started_at?: string | null; notes?: string | null }) =>
+      startBreakWithoutPost(input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["operational-breaks"] })
+      await queryClient.invalidateQueries({ queryKey: ["operational-status"] })
+      await queryClient.invalidateQueries({ queryKey: ["attendance-events"] })
+      await queryClient.invalidateQueries({ queryKey: ["schedules"] })
+      await queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+      await queryClient.invalidateQueries({ queryKey: ["audit-logs"] })
+      await queryClient.invalidateQueries({ queryKey: ["audit-logs-all"] })
+      toast.success("Intervalo registrado.")
     },
     onError: (error) => {
       toast.error(error.message)

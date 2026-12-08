@@ -3981,6 +3981,27 @@ async function recordBreakAlreadyDoneFallback(
   return event as AttendanceEvent
 }
 
+/** Intervalo de quem está sem posto; started_at = horário real da saída (null = agora). */
+export async function startBreakWithoutPost(input: {
+  schedule_id: string
+  started_at?: string | null
+  notes?: string | null
+}) {
+  const { data, error } = await supabase.rpc("start_break_without_post", {
+    p_schedule_id: input.schedule_id,
+    p_started_at: input.started_at ?? null,
+    p_notes: input.notes ?? null,
+  })
+
+  if (error && (error.code === "PGRST202" || error.message.includes("start_break_without_post"))) {
+    throw new Error(
+      "O intervalo sem posto ainda nao esta instalado no Supabase. Rode supabase/break_without_post.sql e tente novamente."
+    )
+  }
+  raise(error)
+  return data as OperationalBreak
+}
+
 export async function recordBreakAlreadyDone(
   profile: UserProfile,
   input: {

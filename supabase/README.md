@@ -16,6 +16,7 @@ SQL Editor nesta ordem:
 8. `operational_settings_peak.sql` — horário de pico usado pela regra de proteção do intervalo.
 9. `team_reports_access.sql` — Relatórios › Equipe: dono/admin veem treinamentos e leituras de comunicados da empresa; gerente/supervisor, os da filial.
 10. `poster_assets_and_shared_templates.sql` — Editor de cartazes: imagens no Storage (bucket `poster-assets`) e templates compartilhados por filial (admin em qualquer filial; gerente/supervisor só na própria). Sem ele a tela continua funcionando como antes (imagens embutidas, sem templates da filial).
+11. `break_without_post.sql` — Controle PDV: registrar o intervalo de quem está sem posto, com o horário real da saída (botão "Registrar intervalo").
 
 `billing_settings.enforce` liga o bloqueio por plano e por falta de pagamento. **Ligado em produção desde 2026-11-30.**
 Para desligar em emergência: `update public.billing_settings set enforce = false where id;`
