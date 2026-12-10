@@ -371,7 +371,7 @@ function PasswordDialog({ member, onClose }: { member: UserProfile; onClose: () 
 
 /**
  * Fiscais da loja: o gerente cadastra nome, função, código de acesso e senha, e escolhe as telas
- * que cada um pode abrir. O fiscal entra na tela de login em "Fiscal" com o código da loja, o
+ * que cada um pode abrir. O fiscal entra pelo link de entrada da loja (ou "É fiscal de uma loja?" no login) com o
  * código dele e a senha, sem e-mail.
  */
 export function StaffPage() {
@@ -393,6 +393,20 @@ export function StaffPage() {
       toast.success("Código da loja copiado.")
     } catch {
       toast.error("Não foi possível copiar. Anote o código mostrado na tela.")
+    }
+  }
+
+  const loginLink = store.data
+    ? `${window.location.origin}/login?loja=${encodeURIComponent(store.data)}`
+    : ""
+
+  const copyLoginLink = async () => {
+    if (!loginLink) return
+    try {
+      await navigator.clipboard.writeText(loginLink)
+      toast.success("Link de entrada copiado.")
+    } catch {
+      toast.error("Não foi possível copiar. Anote o link mostrado na tela.")
     }
   }
 
@@ -436,7 +450,9 @@ export function StaffPage() {
           <CardContent className="space-y-3 text-sm">
             <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
               <li>
-                Na tela de login, ele escolhe <b className="text-foreground">Fiscal</b>.
+                Abra o <b className="text-foreground">link de entrada</b> abaixo nos computadores da loja (vale
+                salvar nos favoritos): ele já abre a entrada do fiscal com a loja preenchida. Sem o link, na tela
+                de login ele clica em <b className="text-foreground">É fiscal de uma loja?</b>.
               </li>
               <li>
                 Informa o <b className="text-foreground">código da loja</b>, o <b className="text-foreground">código de acesso</b> dele e a <b className="text-foreground">senha</b>.
@@ -461,6 +477,18 @@ export function StaffPage() {
                 </>
               )}
             </div>
+            {loginLink ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">Link de entrada:</span>
+                <code className="max-w-full truncate rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] px-2.5 py-1 text-sm">
+                  {loginLink}
+                </code>
+                <Button size="sm" variant="outline" onClick={() => void copyLoginLink()}>
+                  <Copy className="size-4" />
+                  Copiar link
+                </Button>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 

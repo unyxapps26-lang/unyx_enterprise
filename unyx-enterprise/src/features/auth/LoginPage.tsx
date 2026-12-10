@@ -2,6 +2,7 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   BellRing,
   CalendarClock,
@@ -10,8 +11,9 @@ import {
   Loader2,
   MonitorSmartphone,
   ShieldCheck,
+  Store,
 } from "lucide-react"
-import { Navigate } from "react-router-dom"
+import { Navigate, useSearchParams } from "react-router-dom"
 
 import { useAuth } from "@/app/providers/auth-context"
 import { Button } from "@/components/ui/button"
@@ -39,11 +41,17 @@ function readStoredStore() {
 
 export function LoginPage() {
   const { session, signIn, signUp } = useAuth()
-  const [mode, setMode] = useState<AuthMode>("sign-in")
+  const [searchParams] = useSearchParams()
+  // O link de entrada do fiscal (/login?loja=xxx) já traz a loja. Sem link, o computador que já
+  // recebeu um fiscal abre direto na entrada do fiscal; os outros, no login da empresa.
+  const linkStore = normalizeStaffCode(searchParams.get("loja") ?? "")
+  const [mode, setMode] = useState<AuthMode>(() =>
+    linkStore || readStoredStore() ? "staff" : "sign-in"
+  )
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [staffStore, setStaffStore] = useState(readStoredStore)
+  const [staffStore, setStaffStore] = useState(() => linkStore || readStoredStore())
   const [staffCode, setStaffCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -127,8 +135,7 @@ export function LoginPage() {
 
   const tabs: { value: AuthMode; label: string }[] = [
     { value: "sign-in", label: "Entrar" },
-    { value: "staff", label: "Fiscal" },
-    { value: "sign-up", label: "Cadastrar" },
+    { value: "sign-up", label: "Criar conta" },
   ]
 
   return (
@@ -195,24 +202,26 @@ export function LoginPage() {
             <p className="text-sm text-[color:var(--text-muted)]">{modeCopy[mode].subtitle}</p>
           </CardHeader>
           <CardContent>
-            <div
-              role="tablist"
-              aria-label="Tipo de acesso"
-              className="mb-5 grid grid-cols-3 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] p-1"
-            >
-              {tabs.map((tab) => (
-                <Button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === tab.value}
-                  variant={mode === tab.value ? "default" : "ghost"}
-                  onClick={() => changeMode(tab.value)}
-                >
-                  {tab.label}
-                </Button>
-              ))}
-            </div>
+            {mode === "staff" ? null : (
+              <div
+                role="tablist"
+                aria-label="Tipo de acesso"
+                className="mb-5 grid grid-cols-2 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] p-1"
+              >
+                {tabs.map((tab) => (
+                  <Button
+                    key={tab.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === tab.value}
+                    variant={mode === tab.value ? "default" : "ghost"}
+                    onClick={() => changeMode(tab.value)}
+                  >
+                    {tab.label}
+                  </Button>
+                ))}
+              </div>
+            )}
 
             <form className="space-y-4" onSubmit={handleSubmit}>
               {mode === "staff" ? (
@@ -315,6 +324,33 @@ export function LoginPage() {
                 )}
               </Button>
             </form>
+
+            {mode === "staff" ? (
+              <button
+                type="button"
+                onClick={() => changeMode("sign-in")}
+                className="mt-5 inline-flex items-center gap-1.5 text-sm text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
+              >
+                <ArrowLeft className="size-4" />
+                Entrar com email da empresa
+              </button>
+            ) : mode === "sign-in" ? (
+              <div className="mt-5 border-t border-[color:var(--border-soft)] pt-4">
+                <button
+                  type="button"
+                  onClick={() => changeMode("staff")}
+                  className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm hover:bg-[color:var(--bg-surface-soft)]"
+                >
+                  <Store className="size-4 shrink-0 text-[color:var(--text-muted)]" />
+                  <span>
+                    <span className="font-medium">É fiscal de uma loja?</span>{" "}
+                    <span className="text-[color:var(--text-muted)]">
+                      Entre com o código da loja.
+                    </span>
+                  </span>
+                </button>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </section>
