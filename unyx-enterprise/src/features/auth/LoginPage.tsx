@@ -122,7 +122,7 @@ export function LoginPage() {
 
   const modeCopy: Record<AuthMode, { title: string; subtitle: string }> = {
     "sign-in": {
-      title: "Entrar no Unyx Ops",
+      title: "Entrar no Unyx Enterprise",
       subtitle: "Acesse o painel com o email da sua conta.",
     },
     staff: {
@@ -462,17 +462,8 @@ function Brand({ inverse = false }: { inverse?: boolean }) {
       <div className="flex size-10 items-center justify-center rounded-2xl bg-[color:var(--primary)] text-[color:var(--primary-foreground)] shadow-sm">
         <Activity className="size-5" />
       </div>
-      <div>
-        <div className={inverse ? "font-semibold text-white" : "font-semibold"}>Unyx Enterprise</div>
-        <div
-          className={
-            inverse
-              ? "text-sm text-[color:var(--nav-text-muted)]"
-              : "text-sm text-[color:var(--text-muted)]"
-          }
-        >
-          Unyx Ops
-        </div>
+      <div className={inverse ? "text-lg font-semibold text-white" : "text-lg font-semibold"}>
+        Unyx Enterprise
       </div>
     </div>
   )

@@ -1,0 +1,59 @@
+LICENÇA DE SOFTWARE PROPRIETÁRIO — UNYX ENTERPRISE
+
+Copyright (c) 2026 [NOME COMPLETO DO TITULAR]. Todos os direitos reservados.
+
+1. TITULARIDADE
+O programa de computador "Unyx Enterprise", incluindo seu código-fonte, código
+objeto, estrutura de banco de dados, funções de servidor, interfaces, telas,
+textos, documentação e demais arquivos deste repositório (o "Software"), é obra
+protegida pela Lei nº 9.609/1998 (Lei do Software) e pela Lei nº 9.610/1998
+(Lei de Direitos Autorais). Todos os direitos patrimoniais e morais pertencem
+exclusivamente ao titular indicado acima.
+
+2. NENHUMA LICENÇA É CONCEDIDA
+Nenhuma licença ou direito sobre o Software é concedido por este arquivo, pela
+publicação do código, pelo acesso a este repositório ou pelo uso do serviço
+hospedado. O fato de o código estar visível não autoriza nenhum uso.
+
+3. É PROIBIDO, SEM AUTORIZAÇÃO PRÉVIA E POR ESCRITO DO TITULAR:
+   a) copiar, reproduzir ou baixar o Software, no todo ou em parte;
+   b) modificar, adaptar, traduzir ou criar obras derivadas;
+   c) distribuir, publicar, vender, alugar, emprestar ou sublicenciar;
+   d) hospedar, executar ou disponibilizar o Software a terceiros, inclusive
+      como serviço (SaaS);
+   e) descompilar, desmontar ou fazer engenharia reversa, salvo nos casos
+      expressamente permitidos em lei;
+   f) usar o Software, ou partes dele, para treinar, ajustar ou avaliar
+      modelos de inteligência artificial;
+   g) remover ou alterar avisos de direitos autorais, de titularidade ou de
+      marca.
+
+4. USO DO SERVIÇO
+Clientes que contratam o serviço Unyx Enterprise recebem apenas o direito de
+uso do serviço hospedado, nos termos do contrato ou dos termos de uso
+aplicáveis. Esse direito não inclui acesso, cópia ou licença do código-fonte.
+
+5. COMPONENTES DE TERCEIROS
+O Software utiliza bibliotecas e componentes de terceiros, cada um regido por
+sua própria licença (listados em registro_inpi/02_AUDITORIA/
+inventario_dependencias.md). Esta licença não altera nem reivindica os direitos
+sobre esses componentes.
+
+6. MARCAS
+Os nomes "Unyx", "Unyx Enterprise", "UNYX DIGITAL" e sinais relacionados não são
+licenciados por este arquivo e não podem ser usados sem autorização.
+
+7. AUSÊNCIA DE GARANTIA
+Qualquer uso autorizado do Software é feito "no estado em que se encontra",
+sem garantias de qualquer tipo, na máxima extensão permitida pela lei.
+
+8. VIOLAÇÕES
+O uso não autorizado sujeita o infrator às sanções civis e penais previstas na
+legislação brasileira, inclusive no art. 12 da Lei nº 9.609/1998, sem prejuízo
+de perdas e danos.
+
+9. LEI APLICÁVEL E FORO
+Esta licença é regida pelas leis da República Federativa do Brasil. Fica eleito
+o foro do domicílio do titular para dirimir quaisquer controvérsias.
+
+Pedidos de autorização: contato pelo canal oficial do titular.

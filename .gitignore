@@ -34,3 +34,6 @@ senha projeto.txt
 *.njsproj
 *.sln
 *.sw?
+
+# Pacotes da versão congelada para o INPI (guardar fora do git)
+registro_inpi/04_VERSAO_CONGELADA/*/

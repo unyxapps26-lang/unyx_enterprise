@@ -1,0 +1,340 @@
+679707e | 2026-12-10 20:09:32 -0300 | unyxapps26-lang | Login: setores clicáveis mostram os módulos de operação de cada modo
+d71e238 | 2026-12-10 20:05:57 -0300 | unyxapps26-lang | Login: descrição fala do Unyx Enterprise como sistema único de gestão e operação
+a69d396 | 2026-12-10 20:05:14 -0300 | unyxapps26-lang | Login: descrição diz o que o app é e para quais setores (supermercado, atacado/varejo, restaurante, farmácia)
+47135d1 | 2026-12-10 20:02:37 -0300 | unyxapps26-lang | Login: descrição do app reescrita a partir do pitch; título da aba e meta description
+ce6d340 | 2026-12-10 19:52:34 -0300 | unyxapps26-lang | Login: entrada do fiscal sai das abas; link da loja (/login?loja=) abre direto nela
+5d13544 | 2026-12-10 19:48:27 -0300 | unyxapps26-lang | Login: painel escuro com destaques, subtítulo por modo, mostrar senha e layout mobile
+cfa93a7 | 2026-12-08 15:14:05 -0300 | unyxapps26-lang | Controle PDV: registrar intervalo de quem está sem posto
+e1657d9 | 2026-12-07 11:36:53 -0300 | unyxapps26-lang | Atlas: editar colaboradores pela ponte (um ou vários de uma vez)
+9f6030b | 2026-12-07 11:21:55 -0300 | unyxapps26-lang | Supabase config: [inbucket] -> [local_smtp] (exigido pelo CLI 3.x para deploy)
+1211e08 | 2026-12-07 11:13:28 -0300 | unyxapps26-lang | Atlas: colaboradores e escala pela ponte (listar, criar colaborador, criar/substituir escala)
+2c0c0d7 | 2026-12-07 10:29:00 -0300 | unyxapps26-lang | Atlas: status da conexão via useQuery (corrige lint set-state-in-effect)
+b91d2c7 | 2026-12-07 10:24:57 -0300 | unyxapps26-lang | Atlas: resolver nota registra quem resolveu (resolved_by)
+f1c2de4 | 2026-12-07 10:18:17 -0300 | unyxapps26-lang | Configurações: aba Atlas com ponte de mão dupla Atlas <-> Unyx
+ef63045 | 2026-12-02 16:30:43 -0300 | unyxapps26-lang | Colaboradores: menu de ações não modal para o diálogo de excluir responder ao clique
+bb4d031 | 2026-12-02 16:26:15 -0300 | unyxapps26-lang | Colaboradores: exclusão confere se apagou e explica o motivo quando o banco recusa
+305ba82 | 2026-12-02 16:22:49 -0300 | unyxapps26-lang | Cartazes: preço DE / POR com opção de riscado
+7197ae3 | 2026-12-02 16:07:13 -0300 | unyxapps26-lang | Cartazes: abas mais legíveis, Texto agrupado, Camadas com prévia, Estilo e Página reorganizados
+707b6f9 | 2026-12-02 16:00:00 -0300 | unyxapps26-lang | Cartazes: cabeçalho no celular, cartaz cabe na tela, guias e Camadas sem botões apagados
+ce4a3c2 | 2026-12-02 15:45:27 -0300 | unyxapps26-lang | Cartazes: textos e elementos novos nascem pretos
+48f4127 | 2026-12-02 15:38:48 -0300 | unyxapps26-lang | Cartazes: campo Complemento na aba Texto
+715a9b9 | 2026-12-02 15:28:23 -0300 | unyxapps26-lang | Cartazes: janela "Gerar PDF" com tamanho do cartaz e folha da impressora
+10dd1fd | 2026-11-30 21:00:11 -0300 | unyxapps26-lang | Cartazes: divide o editor em módulos
+e92fc15 | 2026-11-30 20:50:25 -0300 | unyxapps26-lang | Cartazes: testes de navegador da regra rascunho local x nuvem
+d92a511 | 2026-11-30 20:49:38 -0300 | unyxapps26-lang | Cartazes: imagens no Storage e templates compartilhados por filial
+00eea6e | 2026-11-30 20:40:35 -0300 | unyxapps26-lang | Cartazes: preencher pelo cadastro de produtos do PDV
+7ffb238 | 2026-11-30 20:35:49 -0300 | unyxapps26-lang | Cartazes: confirmações no visual do app e situação da nuvem sempre à vista
+11b0eca | 2026-11-30 20:24:30 -0300 | unyxapps26-lang | Cartazes: nuvem não apaga alterações locais, travas respeitadas e fila sem páginas sumidas
+76f86e5 | 2026-11-30 19:51:11 -0300 | unyxapps26-lang | Anotações: ajusta testes de navegador ao quadro por filial
+928c4af | 2026-11-30 19:30:30 -0300 | unyxapps26-lang | Anotações: uma filial por quadro, fiscal pode registrar e quadro mais enxuto
+bc90ca1 | 2026-11-30 19:18:57 -0300 | unyxapps26-lang | Formulários: botão "Revisar e enviar" na última etapa de perguntas
+125fc6a | 2026-11-30 19:12:18 -0300 | unyxapps26-lang | Formulários: 13 modelos novos e galeria de modelos no construtor
+355c7fd | 2026-11-30 19:07:04 -0300 | unyxapps26-lang | Formulários: 10 modelos prontos para o fiscal de frente de loja
+f81fc9d | 2026-11-30 18:57:15 -0300 | unyxapps26-lang | Formulários: corrige contagens, validação, rascunhos e permissões
+ffdef79 | 2026-11-30 18:41:37 -0300 | unyxapps26-lang | Relatórios: aba Equipe com treinamentos e leitura de comunicados
+1988eaf | 2026-11-30 18:36:52 -0300 | unyxapps26-lang | Metas e comissões: soma todas as vendas do mês, não só as primeiras 1000
+a9689d5 | 2026-11-30 18:36:02 -0300 | unyxapps26-lang | Relatórios: aba Operação e todas as abas liberadas
+8ef92de | 2026-11-30 18:32:45 -0300 | unyxapps26-lang | Relatórios: abas Compras e Entregas
+d058c91 | 2026-11-30 18:30:04 -0300 | unyxapps26-lang | Relatórios: abas Clientes e Financeiro
+e115d6b | 2026-11-30 18:26:39 -0300 | unyxapps26-lang | Relatórios: abas Fiscal e Estoque
+913aa1e | 2026-11-30 18:24:33 -0300 | unyxapps26-lang | Relatórios: abas por área, período comum e relatórios de Vendas e Caixa
+77a7bb9 | 2026-11-30 18:17:07 -0300 | unyxapps26-lang | Relatórios: busca o período no banco e pagina além de 1000 linhas
+e52f4cb | 2026-11-30 17:58:03 -0300 | unyxapps26-lang | Configurações: regras que funcionam de verdade, abas e Meu perfil
+eade21a | 2026-11-30 16:04:56 -0300 | unyxapps26-lang | Barra de navegação: nomes por tarefa, tela atual, busca Ctrl+K e atalhos fixos
+197e381 | 2026-11-30 15:50:17 -0300 | unyxapps26-lang | Produtos: importar a lista de produtos do XML de NF-e/NFC-e
+861256b | 2026-11-30 15:41:20 -0300 | unyxapps26-lang | Padroniza o visual de todas as telas (PADROES_DE_TELA.md)
+8c1bb0c | 2026-11-30 15:26:37 -0300 | unyxapps26-lang | Produtos: filtros em uma barra com Select do app e Limpar filtros
+055bb9d | 2026-11-30 15:25:27 -0300 | unyxapps26-lang | Cards de estatística compactos em todas as telas (MetricCard/BentoGrid)
+6c4c1fd | 2026-11-30 15:19:55 -0300 | unyxapps26-lang | Compras: Novo pedido sempre ativo com cadastro rápido de fornecedor
+14b9bab | 2026-11-30 15:15:33 -0300 | unyxapps26-lang | Fecha record_break_already_done para acesso anônimo
+26c28c2 | 2026-11-30 15:10:37 -0300 | unyxapps26-lang | Teste grátis uma vez só e exclusão de empresas 14 dias após o teste sem adesão
+ccde070 | 2026-11-30 15:03:59 -0300 | unyxapps26-lang | Liga a cobrança: teste de 14 dias com tudo liberado e bloqueio após o vencimento
+9398844 | 2026-11-30 14:52:35 -0300 | unyxapps26-lang | Integra ERP às telas antigas, planos valendo no app e auditoria melhor
+01b969e | 2026-11-30 14:13:26 -0300 | unyxapps26-lang | Recupera banco perdido e cria telas de cobrança, admin e ERP
+6c3dbe6 | 2026-11-03 22:45:44 -0300 | Marco Aurelio | Documenta plano de planos, módulos e cobrança
+b174ac1 | 2026-11-03 22:45:44 -0300 | Marco Aurelio | Suporta turno da noite (intervalo e saída após a meia-noite)
+452b137 | 2026-11-03 22:45:44 -0300 | Marco Aurelio | Permite criar setor direto no cadastro de colaborador
+ffff405 | 2026-11-03 22:45:43 -0300 | Marco Aurelio | Adiciona tela de Início pós-login com guia de primeiro acesso
+98fa697 | 2026-11-03 21:43:09 -0300 | Marco Aurelio | Adiciona escala em papel (diálogo, utilitário, testes e e2e) e ajustes na página de Escalas
+f296ef9 | 2026-11-03 21:42:39 -0300 | Marco Aurelio | Melhora Versões salvas do editor de cartazes e travas na aba Camadas
+6d56cca | 2026-11-02 13:36:12 -0300 | Marco Aurelio | Adiciona conferência conforme a escala, aba Conferência e relatório do dia ao fim da escala
+d7d3ba0 | 2026-11-02 12:32:31 -0300 | Marco Aurelio | Melhora Anotações: arquivar, mover, paginação, prazo em fuso local e impressão A6
+836a3ff | 2026-10-28 14:30:23 -0300 | Marco Aurelio | Adiciona Encomendas e acesso de fiscais por codigo e senha
+2fdf9f2 | 2026-10-28 13:18:30 -0300 | Marco Aurelio | Reduz o comprovante de moedas deixadas para meia folha A4
+5606bbf | 2026-10-28 07:13:27 -0300 | Marco Aurelio | Permite cancelar descontos no caixa e mostra o erro real do banco
+4c6a428 | 2026-10-27 23:29:13 -0300 | Marco Aurelio | Reduz a ficha de desconto para 80x100 mm e estabiliza testes de navegador
+75ecdce | 2026-10-27 23:01:47 -0300 | Marco Aurelio | Adiciona descontos no caixa e corrige rolagem das listas de sugestao
+182808f | 2026-10-27 22:11:01 -0300 | Marco Aurelio | Adiciona troca de moedas e recebimento de moedas; melhora Mapa de caixas e Controle PDV
+a652d42 | 2026-10-26 10:46:12 -0300 | Marco Aurelio | Navegacao na fila de cartazes e limpar fila com confirmacao
+e92a60f | 2026-10-26 10:17:49 -0300 | Marco Aurelio | Exporta PDF de cartaz a partir da imagem renderizada
+fd38f06 | 2026-10-26 10:08:01 -0300 | Marco Aurelio | Refina layout automatico de templates: faixa colorida e posicao do R$
+03efa49 | 2026-10-26 09:36:40 -0300 | Marco Aurelio | Melhora mapa de postos e adiciona layout automatico de templates
+8930ab6 | 2026-10-26 09:02:30 -0300 | Marco Aurelio | Padroniza telas, melhora editor de cartazes e controle PDV
+6108732 | 2026-10-06 22:10:01 -0300 | Marco Aurelio | Add schedule compliance audit and safe branch deletion
+32377db | 2026-10-06 21:43:06 -0300 | Marco Aurelio | Add delete action for imported poster templates
+6b3b7f8 | 2026-10-06 21:24:25 -0300 | Marco Aurelio | Format schedule CSV for Portuguese spreadsheets
+61a434a | 2026-10-06 21:23:07 -0300 | Marco Aurelio | Use spreadsheet-friendly delimiter for schedule model
+b8a2e0c | 2026-10-06 21:18:28 -0300 | Marco Aurelio | Add editable schedule import template
+ae7c9a4 | 2026-10-06 21:15:58 -0300 | Marco Aurelio | Fix production smoke test login assertion
+d5327ac | 2026-10-06 21:12:03 -0300 | Marco Aurelio | Preserve module order in production bundles
+e4c4e98 | 2026-10-06 20:58:05 -0300 | Marco Aurelio | Improve poster cloud sync, vector export, and browser checks
+5ddb7e8 | 2026-10-06 20:39:16 -0300 | Marco Aurelio | Improve poster editor and deployment checks
+3096943 | 2026-06-29 20:12:30 -0300 | Marco Aurelio | Merge branch 'codex/checklists-edit-delete-xlsx'
+b8ae98b | 2026-06-29 19:55:53 -0300 | Marco Aurelio | ajustes gerais do app
+9cf2406 | 2026-06-28 21:44:46 -0300 | Marco Aurelio | Refine deliveries kanban and OCR bridge
+17c80b2 | 2026-06-27 22:03:37 -0300 | Marco Aurelio | fix: remove card de status operacional
+016c0c1 | 2026-06-27 21:57:57 -0300 | Marco Aurelio | fix: compacta visualizacao de lembrete
+5b8d5c2 | 2026-06-27 21:54:33 -0300 | Marco Aurelio | feat: adiciona notas rapidas ao dashboard
+6c4e40b | 2026-06-27 21:33:44 -0300 | Marco Aurelio | fix: ajusta modal de checklist no tema escuro
+fb16715 | 2026-06-27 20:55:27 -0300 | Marco Aurelio | feat: polish operational screens and dark mode
+f5d5426 | 2026-06-11 20:03:42 -0300 | Marco Aurelio | Add real PDV control tab
+ee2deb1 | 2026-06-11 19:41:57 -0300 | Marco Aurelio | Remove interval and operations screens
+1373ce5 | 2026-06-10 22:17:37 -0300 | Marco Aurelio | feat(ops): make return confirmation visible
+674847d | 2026-06-10 22:09:07 -0300 | Marco Aurelio | feat(ops): clarify return prompt consequences
+1922509 | 2026-06-10 22:05:07 -0300 | Marco Aurelio | fix(ops): soften blocked interval errors
+f14109d | 2026-06-10 22:00:57 -0300 | Marco Aurelio | feat(ops): highlight overdue exits
+e225bc6 | 2026-06-10 21:51:00 -0300 | Marco Aurelio | style(ui): highlight active top nav
+0edd179 | 2026-06-10 21:47:41 -0300 | Marco Aurelio | style(ops): tighten employee grid and active tab
+8c3d913 | 2026-06-10 21:43:41 -0300 | Marco Aurelio | feat(ops): compact employee cards with details modal
+4ef4829 | 2026-06-10 21:38:33 -0300 | Marco Aurelio | chore(ui): make operational panel static
+39f1927 | 2026-06-10 21:35:47 -0300 | Marco Aurelio | chore(ops): remove center fiscal card
+0ab5d73 | 2026-06-10 21:30:48 -0300 | Marco Aurelio | feat(ops): show post allocation details on map cards
+82ad896 | 2026-06-10 21:26:58 -0300 | Marco Aurelio | feat(ops): add posts map tab and management collapse
+8027535 | 2026-06-10 20:33:39 -0300 | Marco Aurelio | Refine dashboard hero summaries
+6faf530 | 2026-06-10 19:58:22 -0300 | Marco Aurelio | Apply Material 3 styling across app
+1801248 | 2026-06-10 19:07:21 -0300 | Marco Aurelio | Add AI operational playbook
+bd36b12 | 2026-06-10 18:14:41 -0300 | Marco Aurelio | Improve AI workflow and OpenAI deploy
+c75e713 | 2026-06-09 21:11:35 -0300 | Marco Aurelio | Melhora telas do modulo controle
+3778e22 | 2026-06-09 20:59:15 -0300 | Marco Aurelio | Ajusta revisao de alertas antigos
+a659bfc | 2026-06-09 20:52:12 -0300 | Marco Aurelio | Melhora telas do modulo operacional
+1744833 | 2026-06-09 20:31:36 -0300 | Marco Aurelio | Ajusta frente de caixa em tempo real
+4902a96 | 2026-06-09 19:24:14 -0300 | Marco Aurelio | Route initial access to login
+5758ac2 | 2026-05-22 10:38:36 -0300 | unyxapp-bit | fix integrated production workspace
+b7e8aa9 | 2026-05-22 10:15:00 -0300 | unyxapp-bit | feat: replace pos workspace with pdv system layout
+7c7367f | 2026-05-22 09:46:16 -0300 | unyxapp-bit | feat: unify pdv and production workspace
+bafbfc4 | 2026-05-21 23:36:27 -0300 | unyxapp-bit | feat: add poster editor with preloaded templates
+0e2ba1a | 2026-05-21 10:47:20 -0300 | unyxapp-bit | remove operational posters feature
+275d97e | 2026-05-21 10:05:06 -0300 | unyxapp-bit | fix: constrain poster editor element bounds
+b4e5e5e | 2026-05-21 09:49:01 -0300 | unyxapp-bit | feat: refine poster text sizing controls
+cc2ac3e | 2026-05-21 09:31:49 -0300 | unyxapp-bit | feat: redesign poster editor workspace
+d763991 | 2026-05-20 16:51:38 -0300 | unyxapp-bit | feat: add guided retail poster templates
+206ddfb | 2026-05-20 16:32:56 -0300 | unyxapp-bit | feat: improve poster visual editor
+121580c | 2026-05-20 16:06:46 -0300 | unyxapp-bit | feat: edit poster text positions visually
+7ceeef3 | 2026-05-20 15:51:49 -0300 | unyxapp-bit | feat: manage archived posters
+7b4a2da | 2026-05-20 15:39:04 -0300 | unyxapp-bit | feat: refactor operational posters
+e21cfa4 | 2026-05-20 10:31:42 -0300 | unyxapp-bit | style: compact shared page header
+9555c15 | 2026-05-20 10:20:36 -0300 | unyxapp-bit | feat: add mega menu navigation
+063c503 | 2026-05-20 10:10:31 -0300 | unyxapp-bit | feat: move post transfer into operations panel
+1490777 | 2026-05-20 09:39:48 -0300 | unyxapp-bit | fix: confirm entry without allocation dialog
+7ca9536 | 2026-05-20 09:31:47 -0300 | unyxapp-bit | feat: allocate posts from employee cards
+5842aa5 | 2026-05-20 09:16:33 -0300 | unyxapp-bit | fix: remove realtime dashboard summary
+ea317c2 | 2026-05-20 08:58:39 -0300 | unyxapp-bit | feat: link operational pending cards
+c813571 | 2026-05-19 23:57:54 -0300 | unyxapp-bit | feat: add expandable operation panels
+8c17f19 | 2026-05-19 23:14:02 -0300 | unyxapp-bit | feat: add global theme css
+e3bf4bf | 2026-05-19 22:36:33 -0300 | unyxapp-bit | feat: add ai action queue
+a8a120e | 2026-05-19 16:54:28 -0300 | unyxapp-bit | feat: align operations with fiscal flow
+7f3ba85 | 2026-05-19 16:13:41 -0300 | unyxapp-bit | docs: add fiscal operational flow
+6a6a7f2 | 2026-05-19 16:10:33 -0300 | unyxapp-bit | feat: align operations with flow policy
+f4ced90 | 2026-05-19 15:38:38 -0300 | unyxapp-bit | fix: allow marking break already done
+53db27e | 2026-05-19 15:22:54 -0300 | unyxapp-bit | fix: count ai schedules from context
+65fb4ab | 2026-05-19 11:14:47 -0300 | unyxapp-bit | fix: scope frontend data by organization
+f95bfde | 2026-05-19 10:57:06 -0300 | unyxapp-bit | fix: disambiguate branch schedule context for ai
+1cc7983 | 2026-05-19 10:36:37 -0300 | unyxapp-bit | feat: connect ai agent to operational pending context
+cc962c7 | 2026-05-19 10:15:04 -0300 | unyxapp-bit | feat: expand operational pending signals
+5ffaf97 | 2026-05-18 16:03:38 -0300 | unyxapp-bit | feat: add operational pending panel
+dac9fd3 | 2026-05-18 15:48:59 -0300 | unyxapp-bit | fix: clarify post allocation workflow
+1ae563a | 2026-05-18 15:38:03 -0300 | unyxapp-bit | feat: detect missing daily schedules
+9286f4d | 2026-05-18 15:19:53 -0300 | unyxapp-bit | docs: add corrections and improvements plan
+fb47f8b | 2026-05-18 15:15:44 -0300 | unyxapp-bit | chore: start operational improvement plan
+770b325 | 2026-05-18 14:38:55 -0300 | unyxapp-bit | feat: make cashier sangria optional
+c8679e2 | 2026-05-16 16:32:12 -0300 | unyxapp-bit | fix: add operational sangria actions
+0577495 | 2026-05-16 15:24:17 -0300 | unyxapp-bit | feat: handle late allocation break confirmation
+666b334 | 2026-05-16 14:56:23 -0300 | unyxapp-bit | fix: default ai agent to local mode
+d40cae9 | 2026-05-16 11:19:32 -0300 | unyxapp-bit | fix: show real working post allocations
+6c1fbf3 | 2026-05-16 10:51:23 -0300 | unyxapp-bit | feat: add direct ai schedule and post lookups
+99a0c15 | 2026-05-16 10:41:18 -0300 | unyxapp-bit | feat: expand ai agent operational context
+1bd4045 | 2026-05-16 10:22:04 -0300 | unyxapp-bit | fix: ignore stale operational statuses in ai suggestions
+a3aa0ff | 2026-05-16 10:05:19 -0300 | unyxapp-bit | feat: persist ai agent snapshots
+de55f02 | 2026-05-16 09:52:26 -0300 | unyxapp-bit | fix: persist ai agent insight cache
+c85a0f1 | 2026-05-16 09:43:54 -0300 | unyxapp-bit | fix: compact ai agent model context
+a213c61 | 2026-05-16 09:25:22 -0300 | unyxapp-bit | feat: add active ai agent actions
+c40573d | 2026-05-15 16:14:34 -0300 | unyxapp-bit | feat: add assisted AI resolution flow
+e30c91e | 2026-05-15 15:58:00 -0300 | unyxapp-bit | fix: use available model for ai agent
+8e9d1cc | 2026-05-15 15:44:57 -0300 | unyxapp-bit | chore: configure supabase cli tooling
+c998818 | 2026-05-15 15:29:37 -0300 | unyxapp-bit | feat: add operational AI agent
+79062a4 | 2026-05-15 15:08:20 -0300 | unyxapp-bit | fix: align poster preview position controls
+389f81a | 2026-05-15 14:55:44 -0300 | unyxapp-bit | feat: allow poster field position editing
+0cd9141 | 2026-05-13 09:36:26 -0300 | unyxapp-bit | feat: make form cards collapsible and widen response panel
+a8fbb37 | 2026-05-13 09:27:26 -0300 | unyxapp-bit | Fix poster template preview rendering
+2abae3f | 2026-05-13 09:07:56 -0300 | unyxapp-bit | Add editable poster templates
+4d0e31a | 2026-05-12 22:19:14 -0300 | unyxapp-bit | Add front store support modules
+ef428e0 | 2026-05-12 21:42:30 -0300 | unyxapp-bit | Improve production order pizza details
+1c7d79a | 2026-05-12 21:27:58 -0300 | unyxapp-bit | Add production orders module
+33eb061 | 2026-05-12 21:03:42 -0300 | unyxapp-bit | Price half pizza by actual halves
+a34e885 | 2026-05-12 20:59:04 -0300 | unyxapp-bit | Enable half pizza for supermarket POS
+8052371 | 2026-05-10 19:18:16 -0300 | unyxapp-bit | Add category cascade delete and half pizza sales
+f84f728 | 2026-05-10 18:56:01 -0300 | unyxapp-bit | Scope dashboard queries by organization
+c7f69a6 | 2026-05-10 18:47:36 -0300 | unyxapp-bit | Fix POS payment method selection
+30ab3e4 | 2026-05-10 18:22:20 -0300 | unyxapp-bit | Add POS catalog import by segment
+90768c8 | 2026-05-10 18:05:46 -0300 | unyxapp-bit | Place POS shortcuts near controls
+75088f7 | 2026-05-10 17:49:39 -0300 | unyxapp-bit | Add keyboard-first POS controls
+8470943 | 2026-05-10 11:57:54 -0300 | unyxapp-bit | Allow closing POS operator unlock modal
+75d914d | 2026-05-10 11:15:37 -0300 | unyxapp-bit | Add enum preflight SQL for Supabase updates
+585bd5d | 2026-05-10 11:10:21 -0300 | unyxapp-bit | Fix employee documents and banked hours schedules
+2e95ae6 | 2026-05-10 10:29:37 -0300 | unyxapp-bit | Restrict POS mode and force cash selection
+38df105 | 2026-05-10 10:14:59 -0300 | unyxapp-bit | Print coupon automatically after sale
+806b9e4 | 2026-05-10 09:51:49 -0300 | unyxapp-bit | Add printable local fiscal coupons
+095a0ac | 2026-05-10 09:43:45 -0300 | unyxapp-bit | Add local fiscal documents module
+3dc6ac0 | 2026-05-08 16:13:50 -0300 | unyxapp-bit | Require password for system access
+727bf90 | 2026-05-08 15:29:15 -0300 | unyxapp-bit | Support multiple POS cash sessions
+a482cad | 2026-05-08 15:09:32 -0300 | unyxapp-bit | Add POS operator selector
+83c145f | 2026-05-08 14:54:13 -0300 | unyxapp-bit | Add post-login access mode choice
+162ee17 | 2026-05-08 10:47:25 -0300 | unyxapp-bit | Fix POS operator employee reference
+4e69cc1 | 2026-05-08 10:42:37 -0300 | unyxapp-bit | Fix POS password crypto schema
+5586a17 | 2026-05-08 10:37:23 -0300 | unyxapp-bit | Add POS operator authorization
+252e0dd | 2026-05-08 10:04:39 -0300 | unyxapp-bit | Refine POS product catalog visibility
+f28f78d | 2026-05-08 09:53:54 -0300 | unyxapp-bit | Enhance POS sales workflow
+22267fc | 2026-05-07 23:23:56 -0300 | unyxapp-bit | Add customer module with ViaCEP integration
+90ce69c | 2026-05-07 22:45:58 -0300 | unyxapp-bit | Expand POS catalog and variants
+79777c3 | 2026-05-07 16:43:16 -0300 | unyxapp-bit | feat: add deliveries control module
+ac7de8e | 2026-05-07 16:06:23 -0300 | unyxapp-bit | feat: add checklists and procedures module
+a21f67b | 2026-05-07 10:16:54 -0300 | unyxapp-bit | feat(dashboard): make operational cards actionable
+8e8e56d | 2026-05-07 09:44:03 -0300 | unyxapp-bit | feat(dashboard): improve operational overview
+89472a4 | 2026-05-07 09:24:30 -0300 | unyxapp-bit | feat(dashboard): rebalance team card layout
+1dc2680 | 2026-05-07 09:08:33 -0300 | unyxapp-bit | feat(operational): move panels to header menus
+2ba9fa8 | 2026-05-07 08:51:39 -0300 | unyxapp-bit | feat(operational): manage posts in live screen
+403e774 | 2026-05-07 08:45:18 -0300 | unyxapp-bit | fix(app): remove allocation module entry
+63e9f8e | 2026-05-07 08:37:19 -0300 | unyxapp-bit | feat(allocation): expose allocation screens
+b509212 | 2026-05-07 08:29:24 -0300 | unyxapp-bit | fix(operational): show only free posts on entry
+98cd71c | 2026-05-07 08:16:48 -0300 | unyxapp-bit | feat(operational): release occupied posts
+94b352e | 2026-05-07 08:07:53 -0300 | unyxapp-bit | feat(operational): show occupied posts card
+bf6497b | 2026-05-07 07:56:36 -0300 | unyxapp-bit | fix(operational): remove stale page body
+e67c1c2 | 2026-05-07 07:46:27 -0300 | unyxapp-bit | Finalize operational screen: Migrate to refactored architecture with hooks and components
+03c90d4 | 2026-05-06 23:30:36 -0300 | unyxapp-bit | fix(operational): restore deploy build
+26c81d1 | 2026-05-06 23:08:17 -0300 | unyxapp-bit | refactor(operational): Complete refactoring of OperationsPage component
+533ee22 | 2026-05-06 16:29:53 -0300 | unyxapp-bit | Implement Cafe button with 10-min break flow
+ed882ba | 2026-05-06 16:16:56 -0300 | unyxapp-bit | Interval dialog respects scheduled break times
+82b2eb0 | 2026-05-06 16:01:38 -0300 | unyxapp-bit | Entry confirmation with post selection dialog
+4086bab | 2026-05-06 15:51:15 -0300 | unyxapp-bit | Implement full interval flow with progress bar and return check
+b0a3dc5 | 2026-05-06 10:28:58 -0300 | unyxapp-bit | Improve A chegar tab UX and panel refresh
+5421560 | 2026-05-06 10:21:54 -0300 | unyxapp-bit | Exclude folga employees from A chegar tab
+3adf4d5 | 2026-05-06 10:13:56 -0300 | unyxapp-bit | Fix timeline height, add Saida button, sync Em turno with Dashboard
+2e1a511 | 2026-05-06 10:03:08 -0300 | unyxapp-bit | Remove orphaned allocation card from Dashboard
+d30d9d6 | 2026-05-06 09:54:49 -0300 | unyxapp-bit | Improve operational panel cards: tabs, time info, simplified buttons
+fb35146 | 2026-05-06 09:31:39 -0300 | unyxapp-bit | Remove all allocation from the system
+d12100a | 2026-05-06 09:22:39 -0300 | unyxapp-bit | Hide interval action on employee card when employee has active post allocation
+4141d4c | 2026-05-06 09:01:05 -0300 | unyxapp-bit | Fix build: remove unused MapPinned import from AppLayout
+6dcff0c | 2026-05-06 08:57:02 -0300 | unyxapp-bit | Merge AllocationPage into OperationsPage — single unified panel
+943c7cb | 2026-05-05 21:14:22 -0300 | unyxapp-bit | Fix todayISO: use local date instead of UTC to avoid timezone drift
+08ef705 | 2026-05-05 21:07:09 -0300 | unyxapp-bit | Fix build: remove unused Tooltip import
+39ff631 | 2026-05-05 21:04:54 -0300 | unyxapp-bit | Redesign dashboard: gauge, status bars, KPI grid, avatar cards
+bb2a00b | 2026-05-05 20:41:57 -0300 | unyxapp-bit | Add pagination to operations panel (12 per page)
+58afc50 | 2026-05-05 20:37:19 -0300 | unyxapp-bit | Fix build: wrap employees pagination in fragment
+b302a57 | 2026-05-05 20:33:26 -0300 | unyxapp-bit | Add pagination to employees card grid (12 per page)
+866367d | 2026-05-05 20:08:26 -0300 | unyxapp-bit | Hide employee card checkboxes until hover or selected
+1c63293 | 2026-05-05 20:00:00 -0300 | unyxapp-bit | Redesign Colaboradores listing: replace table with 2-column card grid
+dfbe62b | 2026-05-05 19:57:13 -0300 | unyxapp-bit | Remove Semana and Dia view modes from Escalas, keep Calendario and Periodo
+44d472a | 2026-05-05 19:48:05 -0300 | unyxapp-bit | Fix build: remove unused weekDays variable
+f22d979 | 2026-05-05 19:45:45 -0300 | unyxapp-bit | Redesign schedule calendar view with monthly grid + day list panel
+6e5d65a | 2026-05-05 19:33:10 -0300 | unyxapp-bit | Redesign layout: top nav + operational panel card grid
+dac35d2 | 2026-05-05 07:29:02 -0300 | unyxapp-bit | Sort allocation modal employees by shift start time
+1c04d03 | 2026-05-05 07:18:09 -0300 | unyxapp-bit | Fix status chart: align trabalhando count with live employee list
+6bcf2b1 | 2026-05-04 22:08:13 -0300 | unyxapp-bit | Fix build error: declare chartRows before statusSource
+b241fc8 | 2026-05-04 21:56:40 -0300 | unyxapp-bit | Fix status chart counting employees past their shift end time
+a868818 | 2026-05-04 21:48:59 -0300 | unyxapp-bit | Add collapsible sidebar groups with localStorage persistence
+4e0ab25 | 2026-05-04 21:41:18 -0300 | unyxapp-bit | Fix overdue allocations detection using embedded schedule join data
+ed0566f | 2026-05-04 21:27:08 -0300 | unyxapp-bit | Add drag-to-reorder sidebar groups with localStorage persistence
+b52c298 | 2026-05-04 21:01:45 -0300 | unyxapp-bit | Translate all audit action and entity labels to Portuguese
+60ebd4c | 2026-05-04 20:55:27 -0300 | unyxapp-bit | Make audit table card collapsible, collapsed by default
+19bfbb5 | 2026-05-04 20:51:48 -0300 | unyxapp-bit | Add donut chart to Audit page showing distribution by action type
+b8ad002 | 2026-05-04 20:43:48 -0300 | unyxapp-bit | Replace metric card grid with compact inline stat chips
+785732d | 2026-05-04 20:38:17 -0300 | unyxapp-bit | Reduce MetricCard size: smaller padding, font and icon
+3f7336a | 2026-05-04 20:33:04 -0300 | unyxapp-bit | Replace status bar chart with colored donut chart and legend
+4dc0286 | 2026-05-04 20:26:17 -0300 | unyxapp-bit | Filter live card to active shift window and remove priority badge
+836ca1c | 2026-05-04 20:05:58 -0300 | unyxapp-bit | Auto-fill schedule when selecting employee in allocation modal
+d94b92c | 2026-05-04 19:59:10 -0300 | unyxapp-bit | Hide past-end-time employees from allocation modal
+e44d700 | 2026-05-04 19:54:36 -0300 | unyxapp-bit | Show overdue allocations and add finalize-all action
+d35965b | 2026-05-04 19:49:52 -0300 | unyxapp-bit | Filter allocation modal to show only employees scheduled for the day
+c26ea5d | 2026-05-04 19:22:55 -0300 | unyxapp-bit | Bridge Operacao and Alocacao modules with cross-module side effects
+9a1171b | 2026-05-04 18:56:46 -0300 | unyxapp-bit | Redesign coffee break flow: post stays, timer, reliable done detection
+6b5f755 | 2026-05-04 15:38:36 -0300 | unyxapp-bit | Add coffee break confirmation dialog and fix interactive badge
+c884b7b | 2026-05-04 15:19:49 -0300 | unyxapp-bit | Handle re-allocation of employees who already took their break
+ddd9864 | 2026-05-04 15:11:43 -0300 | unyxapp-bit | Improve coffee break rules: configurable order, clearer labels, time-aware badge
+f2d1986 | 2026-05-04 14:57:02 -0300 | unyxapp-bit | Add coffee break configuration and auto-scheduling
+f78f072 | 2026-05-04 14:40:05 -0300 | unyxapp-bit | Add break flow to allocation coverage panel
+9549e2c | 2026-05-04 13:55:40 -0300 | unyxapp-bit | Add Intervalo/Cafe screen to Unyx Allocation module
+9b69b97 | 2026-05-04 10:26:07 -0300 | unyxapp-bit | Add dynamic type tabs to coverage panel, shown only when multiple post types exist
+27f34b7 | 2026-05-04 10:15:18 -0300 | unyxapp-bit | Replace Sangria with Ocorrencias/Ajuda/Checklists actions on fiscal service_desk posts
+583b128 | 2026-05-04 10:04:25 -0300 | unyxapp-bit | Show entry time, shift duration and break countdown on cashier post cards
+b9a4a91 | 2026-05-04 09:51:54 -0300 | unyxapp-bit | Compact stat bar and collapsible side cards in AllocationPage
+e007e61 | 2026-05-04 09:40:16 -0300 | unyxapp-bit | Add weekly calendar view to Schedules with day-click detail panel
+e1bce4f | 2026-05-04 09:31:11 -0300 | unyxapp-bit | Fix build: remove unused AuditLog and formatDateTimeBR imports from SettingsPage
+91b3c72 | 2026-05-04 09:26:43 -0300 | unyxapp-bit | Add paste-from-clipboard tab to schedule import dialog
+c09b852 | 2026-05-04 09:10:35 -0300 | unyxapp-bit | Remove redundant audit card from Settings (audit page exists in sidebar)
+f4120a1 | 2026-05-04 09:01:14 -0300 | unyxapp-bit | Make Regras operacionais and Usuario atual collapsible; move health check inside ops card
+2e56d2d | 2026-05-04 08:54:06 -0300 | unyxapp-bit | Merge plan switcher and modules into single collapsible card on Settings
+ae04fcd | 2026-05-03 20:42:35 -0300 | unyxapp-bit | Add period range view and import date validation to Schedules
+c662432 | 2026-05-03 19:35:03 -0300 | unyxapp-bit | Fix missing cn import in SchedulesPage (broke build)
+cae307e | 2026-05-03 19:25:48 -0300 | unyxapp-bit | Add weekly schedule view with bulk selection and delete
+86be727 | 2026-05-03 17:56:25 -0300 | unyxapp-bit | Fix schedule import: Feriado, partial name match, better error messages
+b6b3570 | 2026-05-03 16:25:24 -0300 | unyxapp-bit | Replace soft-delete with hard delete for employees
+dbd7d8d | 2026-05-03 16:21:04 -0300 | unyxapp-bit | Default employee list to show only active employees
+e1023cf | 2026-05-03 15:43:58 -0300 | unyxapp-bit | Add interactive per-user permission matrix in Users page
+e8ede4b | 2026-05-03 14:53:45 -0300 | unyxapp-bit | Restore GitHub Pages workflow and base path config
+9cf3a3e | 2026-05-03 14:45:04 -0300 | unyxapp-bit | Remove vercel.json — Vercel handles SPA routing natively
+6125d3e | 2026-05-03 14:42:52 -0300 | unyxapp-bit | Remove GitHub Pages workflow and deploy scripts
+8507f01 | 2026-05-03 14:22:19 -0300 | unyxapp-bit | Fix base path for Vercel deploy
+2b2df39 | 2026-05-03 09:07:57 -0300 | unyxapp-bit | Add vercel.json for SPA routing
+5a4c681 | 2026-05-03 07:31:11 -0300 | unyxapp-bit | Add individual delete to employees table with unified actions dropdown
+f680cf5 | 2026-05-03 06:57:28 -0300 | unyxapp-bit | Add role-based access control across nav, routes and Users page
+d442827 | 2026-05-02 19:08:17 -0300 | unyxapp-bit | Add invite-based user onboarding with auto org assignment
+1f4a5d5 | 2026-05-02 18:36:23 -0300 | unyxapp-bit | Fix formatDateBR crash when called with full timestamps
+f3bd01d | 2026-05-02 18:17:15 -0300 | unyxapp-bit | Add Unyx POS module — products, cash sessions, PDV sell, sales history
+71792b9 | 2026-05-02 14:37:08 -0300 | unyxapp-bit | Add clean GitHub Actions deploy workflow
+485fb39 | 2026-05-02 14:31:43 -0300 | unyxapp-bit | Remove GitHub Pages deploy workflow
+8932477 | 2026-05-02 14:04:29 -0300 | unyxapp-bit | Move SortIcon and Th components outside UsersPage to fix static-components lint error
+56363a5 | 2026-05-02 13:54:18 -0300 | unyxapp-bit | Fix dropdown-menu import to use radix-ui instead of @radix-ui/react-dropdown-menu
+b889fdf | 2026-05-02 13:46:34 -0300 | unyxapp-bit | Overhaul users screen with full management capabilities
+cd4b85f | 2026-05-02 13:07:40 -0300 | unyxapp-bit | Add allocate_post, transfer, finalize, confirm_cash_movement RPCs
+db86eb4 | 2026-05-02 12:53:11 -0300 | unyxapp-bit | Make allocation_rpcs.sql fully self-contained
+514d6d3 | 2026-05-02 12:46:31 -0300 | unyxapp-bit | Create operational_post_type enum before RPCs in allocation_rpcs.sql
+d42b8be | 2026-05-02 07:30:10 -0300 | unyxapp-bit | Add standalone SQL file for allocation RPCs
+03f0e45 | 2026-05-02 07:22:13 -0300 | unyxapp-bit | Fix unused parameter warnings breaking production build
+ba19cdd | 2026-05-02 07:17:55 -0300 | unyxapp-bit | Fix post creation bug and add segment-aware configuration
+8977d17 | 2026-05-02 06:42:59 -0300 | unyxapp-bit | Grant authenticated access to allocation tables
+60dfd61 | 2026-05-01 22:41:13 -0300 | unyxapp-bit | Reload Supabase schema after SQL updates
+5b6ac3a | 2026-05-01 22:28:24 -0300 | unyxapp-bit | Make onboarding SQL create missing base tables
+c89c635 | 2026-05-01 22:21:35 -0300 | unyxapp-bit | Make onboarding SQL create missing enum types
+4f475d6 | 2026-05-01 22:03:03 -0300 | unyxapp-bit | Add Unyx Allocation module
+a6c3a31 | 2026-05-01 21:09:07 -0300 | unyxapp-bit | Fix plan limits and subscription sync
+a36492f | 2026-05-01 20:37:11 -0300 | unyxapp-bit | Improve plan management UI: badges, unlimited display, module access colors
+4402a58 | 2026-05-01 20:27:05 -0300 | unyxapp-bit | Hide usage limits on Enterprise plan to reflect unlimited access
+1a00650 | 2026-05-01 20:20:41 -0300 | unyxapp-bit | Fix Settings page: move plan switcher to top, fix editor key, isolate subscription error
+559f1a0 | 2026-05-01 20:11:23 -0300 | unyxapp-bit | Fix plan switcher: extract to child component and prioritize organization.plan
+857fb7d | 2026-05-01 19:39:32 -0300 | unyxapp-bit | Fix plan switcher visibility: read profile directly inside PlanModulesPanel
+365d139 | 2026-05-01 18:30:37 -0300 | unyxapp-bit | Add plan switcher for testing and fix audit labels in Settings
+c3a1c54 | 2026-05-01 18:11:29 -0300 | unyxapp-bit | Overhaul Branches & Sectors page with fixes and improvements
+e6f4127 | 2026-05-01 17:53:22 -0300 | unyxapp-bit | Overhaul Users & Permissions page with fixes and new features
+60c94fc | 2026-05-01 17:38:02 -0300 | unyxapp-bit | Translate audit log action and entity_type values to human-readable Portuguese labels
+3e5ec6b | 2026-05-01 17:18:40 -0300 | unyxapp-bit | Phase 1 improvements: dashboard metrics, CSV export, alert badge, charts, employee history
+616fae9 | 2026-05-01 14:46:46 -0300 | unyxapp-bit | Improve employee cards in operational panel
+766c434 | 2026-05-01 13:56:08 -0300 | unyxapp-bit | Harden operational dashboard flow
+f60f652 | 2026-05-01 11:49:46 -0300 | unyxapp-bit | Improve operational panel actions and contextual badges
+1737fa9 | 2026-05-01 10:43:46 -0300 | unyxapp-bit | Add bulk imports for employees and schedules
+cfd8d8a | 2026-05-01 09:59:03 -0300 | unyxapp-bit | Improve settings administration
+4711fbd | 2026-05-01 09:09:22 -0300 | unyxapp-bit | Add operational modes engine
+dedd95c | 2026-05-01 03:02:18 -0300 | unyxapp-bit | Disambiguate Comms user relationships
+bc99875 | 2026-05-01 02:54:06 -0300 | unyxapp-bit | Make sidebar navigation scrollable
+853da11 | 2026-05-01 02:43:46 -0300 | unyxapp-bit | Add Unyx expansion modules
+2823ed5 | 2026-05-01 02:04:22 -0300 | unyxapp-bit | Align app with core modules
+9217090 | 2026-05-01 01:38:09 -0300 | unyxapp-bit | Add operational admin pages
+58e4ee1 | 2026-05-01 01:01:47 -0300 | unyxapp-bit | Close Fase 3 gaps: saida_confirmada, sector filter, role translation
+12820a2 | 2026-05-01 00:05:58 -0300 | unyxapp-bit | Fix bugs and add UX improvements for Fase 3 validation
+c1a4e65 | 2026-04-30 23:11:18 -0300 | unyxapp-bit | Add real signup onboarding flow
+dfff778 | 2026-04-30 22:54:58 -0300 | unyxapp-bit | Add first access profile bootstrap
+276596a | 2026-04-30 22:44:05 -0300 | unyxapp-bit | Add Pages route fallbacks
+8733904 | 2026-04-30 22:38:20 -0300 | unyxapp-bit | Add root Pages build fallback
+3aabfb3 | 2026-04-30 22:30:09 -0300 | unyxapp-bit | Configure GitHub Pages deploy
+db55269 | 2026-04-30 22:17:40 -0300 | unyxapp-bit | Complete phase 2 MVP demo
+ad8ac3b | 2026-04-30 22:02:53 -0300 | unyxapp-bit | Build phase 1 Unyx Ops frontend
+81c86b5 | 2026-04-30 21:26:45 -0300 | unyxapp-bit | Initial Unyx Enterprise setup
