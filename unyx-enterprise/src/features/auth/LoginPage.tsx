@@ -168,9 +168,9 @@ export function LoginPage() {
             A plataforma de gestão operacional do seu negócio.
           </h1>
           <p className="mt-5 text-base leading-7 text-[color:var(--nav-text-muted)]">
-            O Unyx Ops é a camada de operação que fica acima do ERP: um sistema
-            único para gerente, supervisor e fiscal, que se adapta ao tipo de
-            negócio da empresa.
+            O Unyx Enterprise é o sistema que reúne a gestão da empresa e a
+            operação do dia a dia, do escritório à frente de caixa, ajustado ao
+            tipo de negócio de cada cliente.
           </p>
 
           <div className="mt-10">
