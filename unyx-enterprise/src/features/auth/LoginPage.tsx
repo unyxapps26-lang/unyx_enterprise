@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeft,
   ArrowRight,
+  Check,
   Eye,
   EyeOff,
   Loader2,
@@ -164,7 +165,7 @@ export function LoginPage() {
             <Radio className="size-4 text-indigo-300" />
             Inteligência operacional
           </div>
-          <h1 className="text-4xl font-semibold tracking-tight text-white xl:text-5xl">
+          <h1 className="text-4xl font-semibold tracking-tight text-white 2xl:text-5xl">
             A plataforma de gestão operacional do seu negócio.
           </h1>
           <p className="mt-5 text-base leading-7 text-[color:var(--nav-text-muted)]">
@@ -173,22 +174,7 @@ export function LoginPage() {
             tipo de negócio de cada cliente.
           </p>
 
-          <div className="mt-10">
-            <div className="text-xs font-medium uppercase tracking-wider text-[color:var(--nav-text-muted)]">
-              Pronto para
-            </div>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {segments.map(({ icon: Icon, label }) => (
-                <li
-                  key={label}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white"
-                >
-                  <Icon className="size-4 text-indigo-300" />
-                  {label}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SegmentPicker />
         </div>
 
         <div className="relative text-sm text-[color:var(--nav-text-muted)]">
@@ -363,13 +349,112 @@ export function LoginPage() {
   )
 }
 
-// Os mesmos modos de operação que a empresa escolhe no cadastro (operationalModes.ts).
+// Os mesmos modos de operação que a empresa escolhe no cadastro (operationalModes.ts e
+// segmentConfig.ts): cada um mostra os módulos que o modo coloca em primeiro plano.
 const segments = [
-  { icon: ShoppingCart, label: "Supermercado" },
-  { icon: Warehouse, label: "Atacado e varejo" },
-  { icon: UtensilsCrossed, label: "Restaurante" },
-  { icon: Pill, label: "Farmácia" },
+  {
+    icon: ShoppingCart,
+    label: "Supermercado",
+    modules: [
+      "Frente de caixa e PDV",
+      "Sangria e troca de caixa",
+      "Escala e intervalos",
+      "Cobertura de padaria, açougue e hortifrúti",
+      "Cartazes de preço",
+    ],
+  },
+  {
+    icon: Warehouse,
+    label: "Atacado e varejo",
+    modules: [
+      "Cobertura por setor",
+      "Estoque e reposição",
+      "Recebimento e expedição",
+      "Caixa e PDV",
+      "Realocação de equipe",
+    ],
+  },
+  {
+    icon: UtensilsCrossed,
+    label: "Restaurante",
+    modules: [
+      "Equipe mínima por turno",
+      "Escala de almoço, jantar e picos",
+      "Cozinha, salão e bar",
+      "Delivery",
+      "Caixa",
+    ],
+  },
+  {
+    icon: Pill,
+    label: "Farmácia",
+    modules: [
+      "Farmacêutico responsável presente",
+      "Balcão e atendimento",
+      "Caixa e PDV",
+      "Estoque e perfumaria",
+      "Auditoria e rastreabilidade",
+    ],
+  },
 ]
+
+function SegmentPicker() {
+  const [open, setOpen] = useState<string | null>(null)
+  const current = segments.find((segment) => segment.label === open)
+
+  return (
+    <div className="mt-10">
+      <div className="text-xs text-[color:var(--nav-text-muted)]">
+        <span className="font-medium uppercase tracking-wider">Pronto para</span>
+        <span className="ml-2">· clique para ver os módulos</span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {segments.map(({ icon: Icon, label }) => {
+          const active = open === label
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-expanded={active}
+              aria-controls="segment-modules"
+              onClick={() => setOpen(active ? null : label)}
+              className={
+                active
+                  ? "inline-flex items-center gap-2 rounded-full border border-indigo-300/60 bg-indigo-400/20 px-3 py-1.5 text-sm text-white"
+                  : "inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white transition-colors hover:border-white/25 hover:bg-white/10"
+              }
+            >
+              <Icon className="size-4 text-indigo-300" />
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
+      {current ? (
+        <div
+          id="segment-modules"
+          className="mt-3 max-w-lg rounded-2xl border border-white/10 bg-white/5 p-4"
+        >
+          <div className="text-sm font-medium text-white">
+            Módulos de operação · {current.label}
+          </div>
+          <ul className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2">
+            {current.modules.map((module) => (
+              <li
+                key={module}
+                className="flex items-start gap-2 text-sm text-[color:var(--nav-text-muted)]"
+              >
+                <Check className="mt-0.5 size-4 shrink-0 text-indigo-300" />
+                {module}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
 
 function Brand({ inverse = false }: { inverse?: boolean }) {
   return (
