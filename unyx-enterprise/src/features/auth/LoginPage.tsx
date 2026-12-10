@@ -4,13 +4,14 @@ import {
   Activity,
   ArrowLeft,
   ArrowRight,
-  BellRing,
   CalendarClock,
+  Coffee,
   Eye,
   EyeOff,
+  History,
   Loader2,
   MonitorSmartphone,
-  ShieldCheck,
+  Radio,
   Store,
 } from "lucide-react"
 import { Navigate, useSearchParams } from "react-router-dom"
@@ -160,15 +161,15 @@ export function LoginPage() {
 
         <div className="relative max-w-xl">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-[color:var(--nav-text-muted)]">
-            <ShieldCheck className="size-4 text-indigo-300" />
-            Plataforma operacional segura
+            <Radio className="size-4 text-indigo-300" />
+            Operação de loja em tempo real
           </div>
           <h1 className="text-4xl font-semibold tracking-tight text-white xl:text-5xl">
-            Centro de comando para a operação do dia.
+            O que está acontecendo agora no chão da loja.
           </h1>
           <p className="mt-5 text-base leading-7 text-[color:var(--nav-text-muted)]">
-            Escalas, frente de caixa e alertas da loja em um só painel, com o
-            workspace da empresa já configurado.
+            Escala, intervalos, caixas e ocorrências em um painel ao vivo para
+            gerente, supervisor e fiscal. O atraso aparece antes de virar fila.
           </p>
 
           <ul className="mt-10 space-y-4">
@@ -361,18 +362,23 @@ export function LoginPage() {
 const highlights = [
   {
     icon: CalendarClock,
-    title: "Escalas e intervalos",
-    text: "Quem está em cada posto e quem está em pausa, em tempo real.",
+    title: "Escala x realidade",
+    text: "Quem chegou, quem atrasou e quem faltou, comparado com a escala do dia.",
+  },
+  {
+    icon: Coffee,
+    title: "Intervalos e cobertura",
+    text: "Pausas no horário certo e nenhum posto descoberto.",
   },
   {
     icon: MonitorSmartphone,
     title: "Frente de caixa",
-    text: "Controle de PDVs, fiscais e operadores por filial.",
+    text: "Sangrias, trocas de caixa e PDVs acompanhados por filial.",
   },
   {
-    icon: BellRing,
-    title: "Alertas da operação",
-    text: "Pendências e ocorrências aparecem antes de virar problema.",
+    icon: History,
+    title: "Tudo registrado",
+    text: "Cada ação fica no histórico com nome e horário de quem fez.",
   },
 ]
 
