@@ -31,4 +31,4 @@ ou PENDENTE no `README.md` desta pasta (`registro_inpi/README.md`).
 | Tag | — |
 | Commit | — |
 | Algoritmo e resumo usados no pedido | — |
-| Responsável | [NOME COMPLETO DO TITULAR] |
+| Responsável | Marco Aurelio C. Prudente |

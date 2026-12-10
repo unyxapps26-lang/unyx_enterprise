@@ -17,6 +17,6 @@
 | Início do desenvolvimento | 30/04/2026 (primeiro commit `81c86b5`, "Initial Unyx Enterprise setup") |
 | Versão candidata | A definir no congelamento (ver `04_VERSAO_CONGELADA/README.md`) |
 | Identificador da versão/commit | A definir no congelamento |
-| Titular pretendido | Pessoa física: [NOME COMPLETO DO TITULAR] |
+| Titular pretendido | Pessoa física: Marco Aurelio C. Prudente |
 | Desenvolvedores | O titular, com assistentes de IA (ver `02_AUDITORIA/matriz_titularidade.md`) |
 | Dependências de terceiros | Ver `02_AUDITORIA/inventario_dependencias.md` |
