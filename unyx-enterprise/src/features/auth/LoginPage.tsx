@@ -4,15 +4,15 @@ import {
   Activity,
   ArrowLeft,
   ArrowRight,
-  CalendarClock,
-  Coffee,
   Eye,
   EyeOff,
-  History,
   Loader2,
-  MonitorSmartphone,
+  Pill,
   Radio,
+  ShoppingCart,
   Store,
+  UtensilsCrossed,
+  Warehouse,
 } from "lucide-react"
 import { Navigate, useSearchParams } from "react-router-dom"
 
@@ -162,29 +162,33 @@ export function LoginPage() {
         <div className="relative max-w-xl">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-[color:var(--nav-text-muted)]">
             <Radio className="size-4 text-indigo-300" />
-            Operação de loja em tempo real
+            Inteligência operacional
           </div>
           <h1 className="text-4xl font-semibold tracking-tight text-white xl:text-5xl">
-            O que está acontecendo agora no chão da loja.
+            A plataforma de gestão operacional do seu negócio.
           </h1>
           <p className="mt-5 text-base leading-7 text-[color:var(--nav-text-muted)]">
-            Escala, intervalos, caixas e ocorrências em um painel ao vivo para
-            gerente, supervisor e fiscal. O atraso aparece antes de virar fila.
+            O Unyx Ops é a camada de operação que fica acima do ERP: um sistema
+            único para gerente, supervisor e fiscal, que se adapta ao tipo de
+            negócio da empresa.
           </p>
 
-          <ul className="mt-10 space-y-4">
-            {highlights.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+          <div className="mt-10">
+            <div className="text-xs font-medium uppercase tracking-wider text-[color:var(--nav-text-muted)]">
+              Pronto para
+            </div>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {segments.map(({ icon: Icon, label }) => (
+                <li
+                  key={label}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white"
+                >
                   <Icon className="size-4 text-indigo-300" />
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-white">{title}</div>
-                  <div className="text-sm text-[color:var(--nav-text-muted)]">{text}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <div className="relative text-sm text-[color:var(--nav-text-muted)]">
@@ -359,27 +363,12 @@ export function LoginPage() {
   )
 }
 
-const highlights = [
-  {
-    icon: CalendarClock,
-    title: "Escala x realidade",
-    text: "Quem chegou, quem atrasou e quem faltou, comparado com a escala do dia.",
-  },
-  {
-    icon: Coffee,
-    title: "Intervalos e cobertura",
-    text: "Pausas no horário certo e nenhum posto descoberto.",
-  },
-  {
-    icon: MonitorSmartphone,
-    title: "Frente de caixa",
-    text: "Sangrias, trocas de caixa e PDVs acompanhados por filial.",
-  },
-  {
-    icon: History,
-    title: "Tudo registrado",
-    text: "Cada ação fica no histórico com nome e horário de quem fez.",
-  },
+// Os mesmos modos de operação que a empresa escolhe no cadastro (operationalModes.ts).
+const segments = [
+  { icon: ShoppingCart, label: "Supermercado" },
+  { icon: Warehouse, label: "Atacado e varejo" },
+  { icon: UtensilsCrossed, label: "Restaurante" },
+  { icon: Pill, label: "Farmácia" },
 ]
 
 function Brand({ inverse = false }: { inverse?: boolean }) {
