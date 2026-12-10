@@ -1,6 +1,16 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Activity, ArrowRight, ShieldCheck } from "lucide-react"
+import {
+  Activity,
+  ArrowRight,
+  BellRing,
+  CalendarClock,
+  Eye,
+  EyeOff,
+  Loader2,
+  MonitorSmartphone,
+  ShieldCheck,
+} from "lucide-react"
 import { Navigate } from "react-router-dom"
 
 import { useAuth } from "@/app/providers/auth-context"
@@ -100,72 +110,108 @@ export function LoginPage() {
     setConfirmPassword("")
   }
 
+  const modeCopy: Record<AuthMode, { title: string; subtitle: string }> = {
+    "sign-in": {
+      title: "Entrar no Unyx Ops",
+      subtitle: "Acesse o painel com o email da sua conta.",
+    },
+    staff: {
+      title: "Entrada do fiscal",
+      subtitle: "Use o código da loja e o seu código de acesso.",
+    },
+    "sign-up": {
+      title: "Criar conta",
+      subtitle: "Cadastre-se e configure a empresa em seguida.",
+    },
+  }
+
+  const tabs: { value: AuthMode; label: string }[] = [
+    { value: "sign-in", label: "Entrar" },
+    { value: "staff", label: "Fiscal" },
+    { value: "sign-up", label: "Cadastrar" },
+  ]
+
   return (
     <main className="grid min-h-screen bg-[color:var(--bg-app)] lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="flex flex-col justify-between bg-[color:var(--bg-surface-soft)] p-8 text-[color:var(--text-primary)] lg:p-12">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-2xl bg-[color:var(--primary)] text-[color:var(--primary-foreground)] shadow-sm">
-            <Activity className="size-5" />
-          </div>
-          <div>
-            <div className="font-semibold">Unyx Enterprise</div>
-            <div className="text-sm text-[color:var(--text-muted)]">Unyx Ops</div>
-          </div>
-        </div>
+      <section className="relative hidden overflow-hidden bg-[color:var(--nav-bg)] p-12 text-[color:var(--nav-text)] lg:flex lg:flex-col lg:justify-between">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+            maskImage: "radial-gradient(ellipse at 30% 40%, black 20%, transparent 75%)",
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-32 top-1/3 size-[28rem] rounded-full bg-indigo-500/25 blur-3xl"
+        />
 
-        <div className="max-w-2xl py-16">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] px-3 py-1 text-sm text-[color:var(--text-secondary)] shadow-sm">
-            <ShieldCheck className="size-4" />
+        <Brand inverse />
+
+        <div className="relative max-w-xl">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-[color:var(--nav-text-muted)]">
+            <ShieldCheck className="size-4 text-indigo-300" />
             Plataforma operacional segura
           </div>
-          <h1 className="max-w-xl text-4xl font-semibold tracking-tight lg:text-5xl">
+          <h1 className="text-4xl font-semibold tracking-tight text-white xl:text-5xl">
             Centro de comando para a operação do dia.
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-[color:var(--text-muted)]">
-            Crie a conta, complete os dados da empresa e entre no painel
-            operacional com o workspace já configurado.
+          <p className="mt-5 text-base leading-7 text-[color:var(--nav-text-muted)]">
+            Escalas, frente de caixa e alertas da loja em um só painel, com o
+            workspace da empresa já configurado.
           </p>
+
+          <ul className="mt-10 space-y-4">
+            {highlights.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex items-start gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+                  <Icon className="size-4 text-indigo-300" />
+                </div>
+                <div>
+                  <div className="text-sm font-medium text-white">{title}</div>
+                  <div className="text-sm text-[color:var(--nav-text-muted)]">{text}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="text-sm text-[color:var(--text-muted)]">
-          Operational Intelligence Layer
+        <div className="relative text-sm text-[color:var(--nav-text-muted)]">
+          © {new Date().getFullYear()} Unyx Enterprise
         </div>
       </section>
 
-      <section className="flex items-center justify-center p-6">
+      <section className="flex flex-col items-center justify-center gap-8 p-6">
+        <div className="lg:hidden">
+          <Brand />
+        </div>
+
         <Card className="w-full max-w-md border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] shadow-[0_20px_48px_rgb(15_23_42/0.10)]">
-          <CardHeader>
-            <CardTitle className="text-xl">
-              {mode === "sign-in"
-                ? "Entrar no Unyx Ops"
-                : mode === "staff"
-                  ? "Entrada do fiscal"
-                  : "Criar conta"}
-            </CardTitle>
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-xl">{modeCopy[mode].title}</CardTitle>
+            <p className="text-sm text-[color:var(--text-muted)]">{modeCopy[mode].subtitle}</p>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 grid grid-cols-3 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] p-1">
-              <Button
-                type="button"
-                variant={mode === "sign-in" ? "default" : "ghost"}
-                onClick={() => changeMode("sign-in")}
-              >
-                Entrar
-              </Button>
-              <Button
-                type="button"
-                variant={mode === "staff" ? "default" : "ghost"}
-                onClick={() => changeMode("staff")}
-              >
-                Fiscal
-              </Button>
-              <Button
-                type="button"
-                variant={mode === "sign-up" ? "default" : "ghost"}
-                onClick={() => changeMode("sign-up")}
-              >
-                Cadastrar
-              </Button>
+            <div
+              role="tablist"
+              aria-label="Tipo de acesso"
+              className="mb-5 grid grid-cols-3 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] p-1"
+            >
+              {tabs.map((tab) => (
+                <Button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab.value}
+                  variant={mode === tab.value ? "default" : "ghost"}
+                  onClick={() => changeMode(tab.value)}
+                >
+                  {tab.label}
+                </Button>
+              ))}
             </div>
 
             <form className="space-y-4" onSubmit={handleSubmit}>
@@ -179,6 +225,7 @@ export function LoginPage() {
                       id="staff-store"
                       value={staffStore}
                       onChange={(event) => setStaffStore(normalizeStaffCode(event.target.value))}
+                      placeholder="ex.: loja01"
                       autoComplete="off"
                       autoCapitalize="none"
                       required
@@ -192,8 +239,10 @@ export function LoginPage() {
                       id="staff-code"
                       value={staffCode}
                       onChange={(event) => setStaffCode(normalizeStaffCode(event.target.value))}
+                      placeholder="Seu código de fiscal"
                       autoComplete="username"
                       autoCapitalize="none"
+                      autoFocus={Boolean(staffStore)}
                       required
                     />
                   </div>
@@ -208,68 +257,155 @@ export function LoginPage() {
                     type="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
+                    placeholder="voce@empresa.com.br"
+                    autoComplete="email"
                     required
                   />
                 </div>
               )}
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="password">
-                  Senha
-                </label>
-                <Input
-                  id="password"
-                  type="password"
-                  minLength={6}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                />
-              </div>
+              <PasswordField
+                id="password"
+                label="Senha"
+                value={password}
+                onChange={setPassword}
+                autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                hint={mode === "sign-up" ? "Mínimo de 6 caracteres." : undefined}
+              />
 
               {mode === "sign-up" ? (
-                <div className="space-y-2">
-                  <label
-                    className="text-sm font-medium"
-                    htmlFor="confirm-password"
-                  >
-                    Confirmar senha
-                  </label>
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    minLength={6}
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    required
-                  />
-                </div>
+                <PasswordField
+                  id="confirm-password"
+                  label="Confirmar senha"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  autoComplete="new-password"
+                />
               ) : null}
 
               {error ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300">
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300"
+                >
                   {error}
                 </div>
               ) : null}
 
               {message ? (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300">
+                <div
+                  role="status"
+                  className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300"
+                >
                   {message}
                 </div>
               ) : null}
 
               <Button className="w-full" type="submit" disabled={isSubmitting}>
-                {isSubmitting
-                  ? "Aguarde..."
-                  : mode === "sign-up"
-                    ? "Criar conta"
-                    : "Entrar"}
-                <ArrowRight className="size-4" />
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Aguarde...
+                  </>
+                ) : (
+                  <>
+                    {mode === "sign-up" ? "Criar conta" : "Entrar"}
+                    <ArrowRight className="size-4" />
+                  </>
+                )}
               </Button>
             </form>
           </CardContent>
         </Card>
       </section>
     </main>
+  )
+}
+
+const highlights = [
+  {
+    icon: CalendarClock,
+    title: "Escalas e intervalos",
+    text: "Quem está em cada posto e quem está em pausa, em tempo real.",
+  },
+  {
+    icon: MonitorSmartphone,
+    title: "Frente de caixa",
+    text: "Controle de PDVs, fiscais e operadores por filial.",
+  },
+  {
+    icon: BellRing,
+    title: "Alertas da operação",
+    text: "Pendências e ocorrências aparecem antes de virar problema.",
+  },
+]
+
+function Brand({ inverse = false }: { inverse?: boolean }) {
+  return (
+    <div className="relative flex items-center gap-3">
+      <div className="flex size-10 items-center justify-center rounded-2xl bg-[color:var(--primary)] text-[color:var(--primary-foreground)] shadow-sm">
+        <Activity className="size-5" />
+      </div>
+      <div>
+        <div className={inverse ? "font-semibold text-white" : "font-semibold"}>Unyx Enterprise</div>
+        <div
+          className={
+            inverse
+              ? "text-sm text-[color:var(--nav-text-muted)]"
+              : "text-sm text-[color:var(--text-muted)]"
+          }
+        >
+          Unyx Ops
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  hint,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  autoComplete: string
+  hint?: string
+}) {
+  const [visible, setVisible] = useState(false)
+
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium" htmlFor={id}>
+        {label}
+      </label>
+      <div className="relative">
+        <Input
+          id={id}
+          type={visible ? "text" : "password"}
+          minLength={6}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete={autoComplete}
+          className="pr-10"
+          required
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-full text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
+          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+          title={visible ? "Ocultar senha" : "Mostrar senha"}
+        >
+          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </button>
+      </div>
+      {hint ? <p className="text-xs text-[color:var(--text-muted)]">{hint}</p> : null}
+    </div>
   )
 }
