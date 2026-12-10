@@ -6,6 +6,8 @@ import { AppLayout } from "@/app/layout/AppLayout"
 import { useAuth } from "@/app/providers/auth-context"
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary"
 import { StateBlock } from "@/components/shared/StateBlock"
+import { LegalAcceptanceGate } from "@/features/legal/LegalAcceptanceGate"
+import { hasAcceptedCurrentLegal } from "@/features/legal/legalVersion"
 import { canAccessUser, type PermissionKey } from "@/lib/permissions"
 
 const AccessChoicePage = lazy(() =>
@@ -122,6 +124,12 @@ const SettingsPage = lazy(() =>
 const StaffPage = lazy(() =>
   import("@/features/staff/StaffPage").then((m) => ({ default: m.StaffPage }))
 )
+const TermsPage = lazy(() =>
+  import("@/features/legal/TermsPage").then((m) => ({ default: m.TermsPage }))
+)
+const PrivacyPage = lazy(() =>
+  import("@/features/legal/PrivacyPage").then((m) => ({ default: m.PrivacyPage }))
+)
 const UsersPage = lazy(() =>
   import("@/features/users/UsersPage").then((m) => ({ default: m.UsersPage }))
 )
@@ -138,6 +146,8 @@ function ProtectedRoute() {
   }
 
   if (!session) return <Navigate to="/login" replace />
+
+  if (!hasAcceptedCurrentLegal(session.user)) return <LegalAcceptanceGate />
 
   return <Outlet />
 }
@@ -176,6 +186,8 @@ export function AppRouter() {
         <Routes>
           <Route path="/" element={<LoginPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/termos" element={<TermsPage />} />
+          <Route path="/privacidade" element={<PrivacyPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/access" element={<AccessChoicePage />} />
             <Route path="/app" element={<AppLayout />}>

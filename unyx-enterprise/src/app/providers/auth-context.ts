@@ -14,7 +14,8 @@ export interface AuthContextValue {
   profileLoading: boolean
   profileError: string | null
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string) => Promise<SignUpResult>
+  /** `metadata` vai para os metadados da conta (ex.: o aceite dos termos). */
+  signUp: (email: string, password: string, metadata?: Record<string, unknown>) => Promise<SignUpResult>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
 }

@@ -15,7 +15,7 @@ import {
   UtensilsCrossed,
   Warehouse,
 } from "lucide-react"
-import { Navigate, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
 
 import { useAuth } from "@/app/providers/auth-context"
 import { Button } from "@/components/ui/button"
@@ -26,6 +26,7 @@ import {
   staffEmail,
   staffLoginErrorMessage,
 } from "@/features/staff/staffAccess"
+import { legalAcceptanceMetadata } from "@/features/legal/legalVersion"
 import { getAccessMode, setAccessMode } from "@/lib/accessMode"
 
 type AuthMode = "sign-in" | "staff" | "sign-up"
@@ -53,6 +54,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [acceptedLegal, setAcceptedLegal] = useState(false)
   const [staffStore, setStaffStore] = useState(() => linkStore || readStoredStore())
   const [staffCode, setStaffCode] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -74,11 +76,16 @@ export function LoginPage() {
       return
     }
 
+    if (mode === "sign-up" && !acceptedLegal) {
+      setError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.")
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
       if (mode === "sign-up") {
-        const result = await signUp(email, password)
+        const result = await signUp(email, password, legalAcceptanceMetadata())
 
         if (result.needsEmailConfirmation) {
           setMessage(
@@ -283,6 +290,29 @@ export function LoginPage() {
                 />
               ) : null}
 
+              {mode === "sign-up" ? (
+                <label className="flex items-start gap-2.5 text-sm text-[color:var(--text-secondary)]">
+                  <input
+                    type="checkbox"
+                    checked={acceptedLegal}
+                    onChange={(event) => setAcceptedLegal(event.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-[color:var(--primary)]"
+                    required
+                  />
+                  <span>
+                    Li e aceito os{" "}
+                    <Link to="/termos" target="_blank" className="font-medium text-[color:var(--primary)] underline">
+                      Termos de Uso
+                    </Link>{" "}
+                    e a{" "}
+                    <Link to="/privacidade" target="_blank" className="font-medium text-[color:var(--primary)] underline">
+                      Política de Privacidade
+                    </Link>
+                    .
+                  </span>
+                </label>
+              ) : null}
+
               {error ? (
                 <div
                   role="alert"
@@ -344,6 +374,15 @@ export function LoginPage() {
             ) : null}
           </CardContent>
         </Card>
+
+        <nav aria-label="Documentos legais" className="flex gap-4 text-xs text-[color:var(--text-muted)]">
+          <Link to="/termos" className="hover:text-[color:var(--text-primary)] hover:underline">
+            Termos de Uso
+          </Link>
+          <Link to="/privacidade" className="hover:text-[color:var(--text-primary)] hover:underline">
+            Política de Privacidade
+          </Link>
+        </nav>
       </section>
     </main>
   )

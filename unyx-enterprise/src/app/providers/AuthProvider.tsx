@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signUp = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, metadata?: Record<string, unknown>) => {
       const baseUrl =
         import.meta.env.BASE_URL === "/"
           ? window.location.origin
@@ -109,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: {
           emailRedirectTo: `${baseUrl}/access`,
+          data: metadata,
         },
       })
 
