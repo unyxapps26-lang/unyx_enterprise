@@ -6115,7 +6115,10 @@ export async function verifyPosOperator(input: {
   })
   if (isMissingPosFeature(error)) throw new Error(posFeatureMessage())
   raise(error)
-  return Array.isArray(data) ? data[0] ?? null : data
+  const operator = Array.isArray(data) ? data[0] ?? null : data
+  // Senha errada volta sem linhas (o banco conta as tentativas e bloqueia na 5ª).
+  if (!operator) throw new Error("Senha do PDV inválida.")
+  return operator
 }
 
 export async function getCurrentCashSession(

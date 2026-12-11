@@ -434,12 +434,16 @@ function canUseAi(profile: UserProfile) {
   return profile.custom_permissions?.includes("ai") ?? false
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 function scopedBranchId(profile: UserProfile, requestedBranchId?: string | null) {
+  // O id vai para dentro de filtros do PostgREST: só aceita UUID de verdade.
+  const requested = typeof requestedBranchId === "string" && UUID_PATTERN.test(requestedBranchId) ? requestedBranchId : null
   if (profile.role === "owner" || profile.role === "admin") {
-    return requestedBranchId || null
+    return requested
   }
 
-  return profile.branch_id || requestedBranchId || null
+  return profile.branch_id || requested
 }
 
 function compactRows(rows: unknown[], maxRows: number) {

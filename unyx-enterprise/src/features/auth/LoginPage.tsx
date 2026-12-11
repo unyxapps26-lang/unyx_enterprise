@@ -76,6 +76,11 @@ export function LoginPage() {
       return
     }
 
+    if (mode === "sign-up" && password.length < 8) {
+      setError("A senha precisa ter pelo menos 8 caracteres.")
+      return
+    }
+
     if (mode === "sign-up" && !acceptedLegal) {
       setError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.")
       return

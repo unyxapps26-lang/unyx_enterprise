@@ -69,7 +69,8 @@ export function ProfilePage() {
     }
   }
 
-  const branchName = (branches.data ?? []).find((b) => b.id === profile.branch_id)?.name ?? "Sem filial padrão"
+  const canChooseBranch = profile.role === "owner" || profile.role === "admin"
+  const branchName =(branches.data ?? []).find((b) => b.id === profile.branch_id)?.name ?? "Sem filial padrão"
 
   return (
     <>
@@ -92,13 +93,17 @@ export function ProfilePage() {
               </Field>
             </div>
             <p className="text-xs text-muted-foreground">Trocar o e-mail envia uma confirmação para o endereço novo.</p>
-            <Field label="Filial padrão">
-              <Select
-                value={form.branch_id}
-                onValueChange={(value) => setForm((f) => ({ ...f, branch_id: value }))}
-                options={[{ value: "", label: "Sem filial padrão" }, ...(branches.data ?? []).map((b) => ({ value: b.id, label: b.name }))]}
-              />
-            </Field>
+            {canChooseBranch ? (
+              <Field label="Filial padrão">
+                <Select
+                  value={form.branch_id}
+                  onValueChange={(value) => setForm((f) => ({ ...f, branch_id: value }))}
+                  options={[{ value: "", label: "Sem filial padrão" }, ...(branches.data ?? []).map((b) => ({ value: b.id, label: b.name }))]}
+                />
+              </Field>
+            ) : (
+              <p className="text-xs text-muted-foreground">Sua filial é definida pelo gestor da empresa.</p>
+            )}
             <FormError message={profileError} />
             <Button type="submit" disabled={updateProfile.isPending}>
               <User className="size-4" />

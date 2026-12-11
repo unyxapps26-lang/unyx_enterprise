@@ -115,7 +115,7 @@ test.describe("authenticated staff management", () => {
     await page.getByPlaceholder("Nome do fiscal").fill("Marcos Lima")
     await page.getByPlaceholder("Ex.: lorena01").fill("Marcos 02")
     await expect(page.getByPlaceholder("Ex.: lorena01")).toHaveValue("marcos02")
-    // Senha curta não deixa cadastrar; "Gerar" cria uma senha de 6 números.
+    // Senha curta não deixa cadastrar; "Gerar" cria uma senha de 8 números.
     await page.getByLabel("Senha", { exact: true }).fill("123")
     await expect(save).toBeDisabled()
     await page.getByRole("button", { name: "Gerar" }).click()
@@ -125,7 +125,7 @@ test.describe("authenticated staff management", () => {
     await expect.poll(() => calls.filter((call) => call.action === "create").length).toBe(1)
     const created = calls.find((call) => call.action === "create")!
     expect(created).toMatchObject({ name: "Marcos Lima", login_code: "marcos02", branch_id: null })
-    expect(String(created.password)).toMatch(/^\d{6}$/)
+    expect(String(created.password)).toMatch(/^\d{8}$/)
     // Vem a sugestão de fiscal de caixa marcada.
     expect(created.permissions).toEqual(expect.arrayContaining(["pos_cash", "pos_posters"]))
     expect(created.permissions).not.toContain("users")

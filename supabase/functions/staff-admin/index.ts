@@ -123,7 +123,7 @@ async function staffTarget(admin: Admin, organizationId: string, callerId: strin
 }
 
 function checkPassword(password: string) {
-  if (password.length < 6) throw new HttpError(400, "A senha precisa ter pelo menos 6 caracteres.")
+  if (password.length < 8) throw new HttpError(400, "A senha precisa ter pelo menos 8 caracteres.")
   if (password.length > 72) throw new HttpError(400, "A senha é longa demais (máximo 72 caracteres).")
 }
 

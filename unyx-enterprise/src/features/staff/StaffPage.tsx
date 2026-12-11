@@ -42,11 +42,11 @@ import type { UserProfile } from "@/types/domain"
 
 const NO_BRANCH = "__none__"
 
-/** Senha fácil de ditar: 6 dígitos. */
+/** Senha fácil de ditar: 8 dígitos. */
 function generatePassword() {
   const values = new Uint32Array(1)
   crypto.getRandomValues(values)
-  return String(100000 + (values[0] % 900000))
+  return String(10000000 + (values[0] % 90000000))
 }
 
 function PermissionPicker({
@@ -141,7 +141,7 @@ function PasswordField({
         <Button
           type="button"
           variant="outline"
-          title="Gerar uma senha de 6 números"
+          title="Gerar uma senha de 8 números"
           onClick={() => {
             onChange(generatePassword())
             setVisible(true)

@@ -26,8 +26,8 @@ test("sign-up only goes through with the terms accepted, and records the version
   await page.goto("/login")
   await page.getByRole("tab", { name: "Criar conta" }).click()
   await page.getByLabel("Email").fill("novo@example.test")
-  await page.getByLabel("Senha", { exact: true }).fill("123456")
-  await page.getByLabel("Confirmar senha", { exact: true }).fill("123456")
+  await page.getByLabel("Senha", { exact: true }).fill("12345678")
+  await page.getByLabel("Confirmar senha", { exact: true }).fill("12345678")
 
   const submit = page.getByRole("button", { name: "Criar conta", exact: true }).last()
   await submit.click()

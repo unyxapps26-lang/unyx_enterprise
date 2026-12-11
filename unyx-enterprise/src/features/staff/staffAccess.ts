@@ -5,7 +5,7 @@ import type { PermissionKey } from "@/lib/permissions"
 
 export const STAFF_EMAIL_DOMAIN = "unyx.app"
 export const STAFF_CODE_MAX = 20
-export const STAFF_PASSWORD_MIN = 6
+export const STAFF_PASSWORD_MIN = 8
 
 /** Só letras minúsculas e números: o mesmo formato vale para o código da loja e o do fiscal. */
 export function normalizeStaffCode(value: string) {
