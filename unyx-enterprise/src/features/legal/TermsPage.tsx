@@ -9,14 +9,45 @@ const contact = (
   </a>
 )
 
+const privacyLink = (
+  <Link className="font-medium text-[color:var(--primary)] underline" to="/privacidade">
+    Política de Privacidade
+  </Link>
+)
+
 const sections: LegalSection[] = [
   {
-    title: "Quem oferece o serviço",
+    title: "Quem oferece o serviço e definições",
     body: (
-      <p>
-        O Unyx Enterprise é um programa de computador desenvolvido e oferecido por {LEGAL_OWNER}, pessoa
-        física, titular do software (“Unyx”, “nós”). Contato: {contact}.
-      </p>
+      <>
+        <p>
+          O Unyx Enterprise é um programa de computador desenvolvido, mantido e oferecido por {LEGAL_OWNER},
+          pessoa física, titular de todos os direitos sobre o software (“Unyx”, “nós”). Todo contato sobre estes
+          termos, o serviço, a cobrança ou os dados pessoais é feito pelo e-mail {contact}.
+        </p>
+        <p>Neste documento:</p>
+        <ul>
+          <li>
+            <strong>Serviço</strong> é o Unyx Enterprise acessado pelo navegador, com todos os seus módulos,
+            telas, funções do servidor e integrações.
+          </li>
+          <li>
+            <strong>Cliente</strong> é a empresa (ou o profissional autônomo) cadastrada no Serviço, que contrata
+            o plano e é dona dos dados que insere.
+          </li>
+          <li>
+            <strong>Responsável pela conta</strong> é a pessoa que cria a conta da empresa e tem o perfil de dono.
+          </li>
+          <li>
+            <strong>Usuários</strong> são todas as pessoas que acessam o Serviço com um acesso criado pelo
+            Cliente: administradores, gerentes, supervisores, operadores e fiscais.
+          </li>
+          <li>
+            <strong>Dados do Cliente</strong> são todas as informações inseridas no Serviço pelo Cliente e pelos
+            seus Usuários.
+          </li>
+        </ul>
+      </>
     ),
   },
   {
@@ -24,69 +55,266 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Ao criar uma conta ou usar o Unyx Enterprise, você declara que leu e aceita estes Termos de Uso e a{" "}
-          <Link className="font-medium text-[color:var(--primary)] underline" to="/privacidade">
-            Política de Privacidade
-          </Link>
-          . Se não concordar, não use o serviço.
+          Para criar uma conta é obrigatório marcar que leu e aceita estes Termos de Uso e a {privacyLink}. Quem
+          já tem conta precisa aceitar a versão vigente antes de continuar usando o Serviço. O Serviço registra
+          na conta de cada pessoa a versão aceita e a data e hora do aceite.
         </p>
         <p>
-          Quem cria a conta em nome de uma empresa declara ter poderes para aceitar estes termos por ela. A
-          empresa cadastrada é chamada aqui de “Cliente”.
+          Quem cria a conta em nome de uma empresa declara ser maior de 18 anos e ter poderes para contratar por
+          ela. O Cliente responde pelo cumprimento destes termos por todos os seus Usuários.
         </p>
+        <p>Se você não concorda com estes termos, não crie a conta nem use o Serviço.</p>
       </>
     ),
   },
   {
-    title: "O que é o serviço",
+    title: "O que o Unyx Enterprise oferece",
     body: (
       <>
         <p>
-          O Unyx Enterprise é um sistema de gestão empresarial e operacional acessado pelo navegador (software
-          como serviço). Reúne, conforme o plano contratado, módulos de operação de loja (escalas, postos,
-          intervalos, alertas), frente de caixa, cadastros, gestão (financeiro, estoque, compras, comercial),
-          relatórios, auditoria e recursos adicionais.
+          O Unyx Enterprise é um sistema de gestão operacional e empresarial oferecido como serviço (SaaS),
+          acessado pelo navegador, sem instalação. No cadastro, o Cliente escolhe o tipo de negócio
+          (supermercado, atacado e varejo, restaurante, farmácia ou outro) e o Serviço sugere setores, postos e
+          regras adequados. Conforme o plano, o Serviço reúne:
         </p>
+        <ul>
+          <li>
+            <strong>Operação da loja:</strong> painel ao vivo da equipe, mapa de postos e caixas, sala de
+            intervalo, alertas de atrasos, faltas e intervalos estourados, escalas com conciliação da presença
+            real, checklists, anotações de ocorrências e formulários.
+          </li>
+          <li>
+            <strong>Cadastros:</strong> filiais e setores, colaboradores, clientes, usuários e permissões, acessos
+            de fiscais por código da loja e regras operacionais (tolerâncias, horários de pico, intervalos).
+          </li>
+          <li>
+            <strong>Vendas (PDV):</strong> frente de caixa; abertura, sangria, suprimento e fechamento de caixa;
+            produtos com variantes e embalagens; descontos; troca de moedas; encomendas; ordens de produção;
+            editor de cartazes de preço com geração de PDF; histórico de vendas; controle local de cupons e
+            rascunhos de NFC-e (veja o item 14); e entregas.
+          </li>
+          <li>
+            <strong>Gestão:</strong> financeiro (contas a pagar e a receber, contas bancárias), estoque
+            (depósitos, lotes, movimentações), compras (solicitações, cotações, pedidos) e comercial
+            (orçamentos, tabelas de preço, metas e comissões).
+          </li>
+          <li>
+            <strong>Relatórios e auditoria:</strong> relatórios de faltas, atrasos, recorrência e vendas,
+            exportação de algumas listas em planilha (CSV) e histórico de ações com autor e horário.
+          </li>
+          <li>
+            <strong>Recursos adicionais:</strong> comunicados internos, gamificação da equipe, treinamentos e
+            assistente de inteligência artificial (veja o item 13).
+          </li>
+        </ul>
         <p>
-          Podemos incluir, alterar ou retirar funcionalidades para evoluir o serviço. Mudanças que reduzam de
-          forma relevante o que o Cliente contratou serão avisadas com antecedência razoável.
+          A lista acima descreve o Serviço na data desta versão. O que está liberado para cada Cliente é o que
+          aparece no seu plano, na tela “Plano e cobrança”.
         </p>
       </>
     ),
   },
   {
-    title: "Conta, acesso e senhas",
+    title: "Um serviço em evolução contínua",
+    body: (
+      <>
+        <p>
+          O Unyx Enterprise é desenvolvido de forma contínua. Novas versões são publicadas com frequência, às
+          vezes mais de uma vez no mesmo dia, e passam a valer para todos os Clientes ao mesmo tempo, sem
+          necessidade de instalação. Por isso:
+        </p>
+        <ul>
+          <li>telas, textos, menus, fluxos e relatórios podem mudar de aparência, de lugar ou de funcionamento;</li>
+          <li>
+            funcionalidades podem ser incluídas, melhoradas, substituídas ou, quando deixarem de fazer sentido,
+            retiradas;
+          </li>
+          <li>
+            alguns módulos podem ser oferecidos ainda em desenvolvimento, com funções parciais, e são
+            identificados como tal na própria tela quando isso afetar o uso;
+          </li>
+          <li>
+            o Cliente não tem direito a manter uma versão antiga do Serviço nem a exigir funcionalidades que não
+            foram contratadas.
+          </li>
+        </ul>
+        <p>
+          Quando uma mudança retirar ou reduzir de forma relevante algo que o Cliente usa no plano pago,
+          avisaremos com antecedência razoável, sempre que possível, pelo próprio sistema ou pelo e-mail do
+          Responsável pela conta. Se a mudança tornar o Serviço inadequado para o Cliente, ele pode cancelar
+          conforme o item 18.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Limitações conhecidas desta versão",
+    body: (
+      <>
+        <p>Para que o Cliente decida com clareza, informamos o que o Serviço não faz hoje:</p>
+        <ul>
+          <li>
+            <strong>Depende de internet.</strong> O Serviço não funciona sem conexão, inclusive a frente de
+            caixa. Se a internet ou os fornecedores falharem, vendas e registros não podem ser feitos no Serviço
+            até a conexão voltar. O Cliente deve ter um procedimento alternativo para essas situações.
+          </li>
+          <li>
+            <strong>NFC-e sem validade fiscal.</strong> O módulo de cupons e NFC-e opera apenas em modo local:
+            não transmite documentos à SEFAZ, não obtém autorização e os documentos gerados nele não têm
+            validade fiscal.
+          </li>
+          <li>
+            <strong>Sem integração com equipamentos.</strong> Nesta versão o Serviço não se conecta a máquinas
+            de cartão (TEF), balanças, gavetas ou impressoras fiscais. Os pagamentos recebidos são registrados
+            manualmente, e a impressão de cupons, formulários e cartazes usa a impressão do próprio navegador.
+          </li>
+          <li>
+            <strong>Sem aplicativo instalável.</strong> O acesso é pelo navegador, em computador, tablet ou
+            celular. Recomendamos navegadores atualizados (Chrome, Edge, Firefox ou Safari). Algumas telas foram
+            pensadas para telas maiores e podem ficar menos práticas no celular.
+          </li>
+          <li>
+            <strong>Sem recuperação automática de senha.</strong> Não há, nesta versão, a opção “esqueci minha
+            senha” por e-mail. A senha de fiscais é redefinida pelo gerente que criou o acesso; as demais, pelo
+            contato do item 1.
+          </li>
+          <li>
+            <strong>Sem verificação em duas etapas.</strong> O acesso é feito com e-mail e senha, ou com código
+            da loja, código e senha, no caso de fiscais.
+          </li>
+          <li>
+            <strong>Exportação parcial.</strong> Algumas listas e relatórios podem ser baixados em planilha. Não
+            há, nesta versão, um botão para exportar todos os dados de uma vez; a exportação completa é feita
+            sob pedido, conforme o item 11.
+          </li>
+          <li>
+            <strong>Cálculos e regras de apoio.</strong> Alertas, sugestões de escala, intervalos, metas,
+            comissões e relatórios seguem as regras configuradas e os dados registrados. Não substituem a
+            conferência humana, a folha de pagamento, o sistema contábil ou o controle de ponto oficial.
+          </li>
+        </ul>
+        <p>
+          Esta lista é atualizada a cada nova versão destes termos. Se uma limitação for resolvida antes disso, a
+          funcionalidade nova passa a valer normalmente.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Falhas, erros e como reportar",
+    body: (
+      <>
+        <p>
+          Por estar em evolução contínua, o Serviço pode apresentar falhas (bugs), como telas que não carregam,
+          botões que não respondem, valores ou totais exibidos incorretamente, dados que demoram a aparecer
+          para outros usuários, registros duplicados ou não gravados, mensagens de erro e lentidão. Uma nova
+          versão também pode, por engano, alterar algo que funcionava antes.
+        </p>
+        <p>Diante disso, o Cliente se compromete a:</p>
+        <ul>
+          <li>
+            conferir as informações importantes antes de usá-las em decisões financeiras, fiscais, trabalhistas
+            ou com clientes, como fechamentos de caixa, valores a pagar e a receber, estoque e escalas;
+          </li>
+          <li>manter registros próprios do que for exigido por lei, sem depender só do Serviço;</li>
+          <li>
+            avisar pelo contato do item 1 qualquer falha que encontrar, descrevendo a tela, o que fez, o que
+            esperava e o que aconteceu, com imagem da tela quando possível.
+          </li>
+        </ul>
+        <p>
+          De nossa parte, analisamos cada falha relatada, priorizamos as que impedem a operação ou afetam dados e
+          publicamos as correções assim que ficarem prontas. Não há prazo garantido de correção, e algumas
+          falhas podem ser resolvidas por um caminho diferente do esperado ou com a retirada da função afetada.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Conta, perfis e acessos",
     body: (
       <ul>
-        <li>Os dados informados no cadastro devem ser verdadeiros e mantidos atualizados.</li>
-        <li>Cada pessoa usa o próprio acesso. A senha é pessoal e não deve ser compartilhada.</li>
+        <li>Os dados do cadastro devem ser verdadeiros, completos e mantidos atualizados.</li>
         <li>
-          O Cliente cria e gerencia os acessos da sua equipe (usuários e fiscais), define as telas que cada um
-          pode abrir e responde pelo uso feito com esses acessos.
+          O Cliente cria e gerencia os acessos da sua equipe, define o perfil de cada um (dono, administrador,
+          gerente de filial, supervisor, operador, colaborador ou fiscal) e as telas que cada acesso pode abrir.
+          Usuários que não são administradores só veem os dados da própria filial.
         </li>
-        <li>Suspeita de uso indevido de uma conta deve ser comunicada imediatamente pelo contato acima.</li>
+        <li>
+          Cada pessoa usa o próprio acesso. Senhas e códigos são pessoais, não devem ser compartilhados e devem
+          ser trocados ou desativados quando a pessoa deixar a empresa.
+        </li>
+        <li>
+          O Cliente responde por tudo o que for feito com os acessos que criou, inclusive por fiscais e
+          funcionários que já saíram e não tiveram o acesso desativado.
+        </li>
+        <li>
+          Suspeita de uso indevido, vazamento de senha ou acesso não autorizado deve ser comunicada imediatamente
+          pelo contato do item 1.
+        </li>
       </ul>
     ),
   },
   {
-    title: "Teste grátis, planos e pagamento",
+    title: "Teste grátis",
     body: (
       <ul>
         <li>
-          Cada empresa tem direito a um único período de teste grátis de 14 dias, com todos os módulos. O
-          direito ao teste é verificado pela conta, pelo e-mail e pelo CPF ou CNPJ do responsável.
+          Cada empresa tem direito a um único teste grátis de 14 dias, com todos os módulos liberados, sem
+          pagamento nem cartão.
         </li>
         <li>
-          Ao fim do teste ou de um período pago sem renovação, o Cliente tem um prazo para pagar e recebe um
-          aviso final. Depois disso, a conta passa a funcionar apenas para consulta, até o pagamento.
+          O direito ao teste é verificado pela conta, pelo e-mail e pelo CPF ou CNPJ informado. Uma nova conta
+          com dados já usados começa sem teste grátis.
         </li>
         <li>
-          Empresas que nunca fizeram um pagamento têm a conta e os dados excluídos 14 dias após o fim do teste
-          grátis.
+          Ao fim do teste valem os mesmos prazos de pagamento do item 9. Sem pagamento, a conta passa a
+          funcionar apenas para consulta.
         </li>
         <li>
-          Os valores, módulos e limites de cada plano são os mostrados na tela “Plano e cobrança” no momento da
-          contratação. O pagamento é feito por PIX, com envio do comprovante pelo sistema.
+          Se nenhum pagamento for feito, a conta da empresa e todos os seus dados são excluídos definitivamente
+          14 dias após o fim do teste grátis, e não é possível recuperá-los depois. Guardamos apenas o registro
+          de que o teste foi usado, para impedir um novo teste.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "Planos, cobrança e atraso",
+    body: (
+      <ul>
+        <li>
+          Os planos atuais são Starter (1 filial e até 30 colaboradores), Growth (até 5 filiais e 150
+          colaboradores) e Enterprise (sem esses limites). Os valores, os módulos de cada plano e os limites são
+          os mostrados na tela “Plano e cobrança” no momento do pagamento.
+        </li>
+        <li>
+          A cobrança é mensal e antecipada, por PIX. O sistema gera o código PIX do valor; o Cliente paga e envia
+          o comprovante pela mesma tela. Não há cobrança automática nem pagamento por cartão nesta versão.
+        </li>
+        <li>
+          A confirmação do pagamento é feita manualmente pela nossa equipe. Enquanto o comprovante é analisado,
+          o acesso continua liberado por até 72 horas. Um comprovante que não corresponda a um pagamento
+          recebido é recusado, e o prazo volta a correr.
+        </li>
+        <li>
+          A partir de 7 dias antes do vencimento, o sistema mostra o aviso de renovação. No dia do vencimento e
+          nas 24 horas seguintes aparece o aviso de cobrança; entre 24 e 48 horas, o aviso final. Passadas 48
+          horas sem pagamento, a conta passa a funcionar apenas para consulta: os dados continuam visíveis, mas
+          não é possível incluir ou alterar registros até o pagamento.
+        </li>
+        <li>
+          Contas que já fizeram algum pagamento não são excluídas automaticamente por atraso. A exclusão segue o
+          item 18.
+        </li>
+        <li>
+          Mudanças de preço valem a partir do período seguinte ao aviso, que será dado com pelo menos 30 dias de
+          antecedência.
+        </li>
+        <li>
+          Valores pagos não são devolvidos de forma proporcional em caso de cancelamento no meio do período,
+          exceto quando a lei exigir ou quando uma falha nossa impedir o uso do Serviço durante a maior parte do
+          período pago.
         </li>
       </ul>
     ),
@@ -95,100 +323,237 @@ const sections: LegalSection[] = [
     title: "Uso permitido e proibido",
     body: (
       <>
-        <p>O serviço deve ser usado apenas para a gestão do negócio do Cliente, de acordo com a lei. É proibido:</p>
+        <p>
+          O Serviço deve ser usado somente para a gestão do negócio do próprio Cliente, de boa-fé e de acordo com
+          a lei. É proibido:
+        </p>
         <ul>
-          <li>acessar dados de outras empresas ou tentar contornar os controles de acesso;</li>
-          <li>copiar, modificar, revender ou fazer engenharia reversa do software;</li>
-          <li>sobrecarregar, atacar ou testar a segurança do sistema sem autorização por escrito;</li>
-          <li>inserir conteúdo ilícito ou dados pessoais sem base legal para tratá-los;</li>
-          <li>usar o serviço para enviar comunicações não solicitadas.</li>
+          <li>acessar ou tentar acessar dados de outras empresas ou filiais sem permissão;</li>
+          <li>contornar ou testar os controles de acesso, os limites do plano ou a cobrança;</li>
+          <li>
+            copiar, modificar, revender, sublicenciar, fazer engenharia reversa ou criar produto concorrente a
+            partir do Serviço;
+          </li>
+          <li>
+            usar robôs, raspagem de dados ou chamadas automatizadas que sobrecarreguem o Serviço, ou testar sua
+            segurança sem autorização por escrito;
+          </li>
+          <li>
+            inserir conteúdo ilícito, ofensivo ou discriminatório, que viole direitos de terceiros ou que
+            contenha código malicioso;
+          </li>
+          <li>inserir dados pessoais sem base legal para tratá-los, ou dados sensíveis sem necessidade;</li>
+          <li>usar o Serviço para enviar mensagens não solicitadas ou para cometer fraudes.</li>
+        </ul>
+        <p>Encontrou uma falha de segurança? Avise pelo contato do item 1 e não a explore.</p>
+      </>
+    ),
+  },
+  {
+    title: "Dados do Cliente, cópias e exportação",
+    body: (
+      <>
+        <p>
+          Os Dados do Cliente pertencem ao Cliente. Nós os usamos apenas para prestar, manter, proteger e
+          melhorar o Serviço, cumprir a lei e atender o Cliente. Para os dados pessoais de colaboradores e
+          clientes do Cliente, o Cliente é o controlador e nós somos o operador, nos termos da Lei nº
+          13.709/2018 (LGPD). Cabe ao Cliente ter base legal para coletar esses dados e informar os titulares.
+          Os detalhes estão na {privacyLink}.
+        </p>
+        <ul>
+          <li>
+            Os dados ficam no banco de dados do nosso fornecedor de infraestrutura, que mantém cópias de
+            segurança próprias. Essas cópias servem para recuperar o Serviço em caso de desastre; não garantimos
+            a restauração de registros apagados ou alterados por Usuários.
+          </li>
+          <li>
+            Exclusões feitas por Usuários com permissão podem ser definitivas. O Cliente deve configurar com
+            cuidado as permissões da equipe.
+          </li>
+          <li>
+            O Cliente pode baixar em planilha, a qualquer momento, as listas e relatórios que têm essa opção. Um
+            arquivo com todos os seus dados pode ser pedido pelo contato do item 1 enquanto a conta existir, e
+            será enviado em formato aberto (como CSV ou JSON) em até 15 dias.
+          </li>
         </ul>
       </>
     ),
   },
   {
-    title: "Dados inseridos pelo Cliente",
+    title: "Integrações e serviços de terceiros",
     body: (
       <>
+        <p>O Serviço funciona apoiado em fornecedores e integrações:</p>
+        <ul>
+          <li>
+            <strong>Infraestrutura:</strong> Supabase (banco de dados, autenticação, arquivos e funções do
+            servidor) e GitHub Pages (hospedagem das páginas).
+          </li>
+          <li>
+            <strong>Inteligência artificial:</strong> OpenAI, usada apenas pelo assistente de IA.
+          </li>
+          <li>
+            <strong>Consulta de CEP:</strong> ViaCEP, para preencher endereços.
+          </li>
+          <li>
+            <strong>Integrações opcionais:</strong> o aplicativo Atlas, quando o próprio Usuário gera e usa um
+            código de ligação, e o aplicativo de leitura de cupons para entregas, quando o Cliente o usa. Elas só
+            funcionam se forem ativadas.
+          </li>
+        </ul>
         <p>
-          Os dados que o Cliente insere no sistema (colaboradores, escalas, clientes, produtos, vendas, finanças
-          e demais registros) pertencem ao Cliente. Nós os tratamos apenas para prestar o serviço.
-        </p>
-        <p>
-          Para os dados pessoais de colaboradores e clientes do Cliente, o Cliente é o controlador e nós somos o
-          operador, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Cabe ao Cliente ter base
-          legal para coletar esses dados e informar os titulares. Os detalhes estão na Política de Privacidade.
+          Falhas, mudanças de preço ou de regras e interrupções desses fornecedores podem afetar o Serviço sem
+          que tenhamos como evitá-las. Se um fornecedor deixar de atender, podemos trocá-lo por outro
+          equivalente e informaremos a troca na {privacyLink} quando ela envolver dados pessoais.
         </p>
       </>
     ),
   },
   {
+    title: "Assistente de inteligência artificial",
+    body: (
+      <ul>
+        <li>
+          O assistente analisa a operação (escalas, presença, alertas, postos e outros dados do Cliente) e gera
+          respostas, resumos e sugestões de forma automática. As respostas podem conter erros, omissões ou
+          conclusões imprecisas, mesmo quando parecem seguras.
+        </li>
+        <li>
+          O assistente executa sozinho apenas ações que não alteram dados, como gerar um relatório. Qualquer ação
+          que grave ou altere algo, como alocar um colaborador em um posto, só é feita depois da confirmação de
+          um Usuário com permissão. Quem confirma é responsável pela decisão.
+        </li>
+        <li>
+          Para gerar a resposta, a pergunta e o contexto operacional necessário, que pode incluir nomes de
+          colaboradores e informações de escala e presença, são enviados ao provedor de IA. As perguntas,
+          respostas e ações sugeridas ficam guardadas no histórico do assistente da empresa.
+        </li>
+        <li>O assistente não dá orientação jurídica, contábil, fiscal ou trabalhista.</li>
+      </ul>
+    ),
+  },
+  {
+    title: "Obrigações fiscais, trabalhistas e regulatórias",
+    body: (
+      <>
+        <p>
+          O Unyx Enterprise é uma ferramenta de apoio à gestão. Ele não é emissor fiscal homologado, sistema de
+          ponto eletrônico (REP), folha de pagamento nem sistema contábil.
+        </p>
+        <ul>
+          <li>
+            O módulo de cupons e NFC-e funciona apenas em modo local e não transmite documentos à SEFAZ. Os
+            documentos gerados nele não têm validade fiscal e não substituem o emissor fiscal do Cliente.
+          </li>
+          <li>
+            Escalas, intervalos, atrasos e presenças registrados no Serviço servem à organização da operação. O
+            cumprimento da legislação trabalhista, das convenções coletivas e do controle oficial de jornada é
+            do Cliente.
+          </li>
+          <li>
+            Preços, cartazes, descontos e informações ao consumidor devem ser conferidos pelo Cliente, que
+            responde perante o consumidor e os órgãos de fiscalização.
+          </li>
+          <li>
+            As regras próprias de cada segmento, como as sanitárias e as de venda de medicamentos, continuam sob
+            responsabilidade do Cliente.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Disponibilidade, manutenção e suporte",
+    body: (
+      <ul>
+        <li>
+          Trabalhamos para manter o Serviço disponível e seguro, mas não garantimos funcionamento ininterrupto,
+          livre de erros ou com um percentual mínimo de disponibilidade.
+        </li>
+        <li>
+          O Serviço pode ficar fora do ar ou lento durante a publicação de novas versões, em manutenções, por
+          falhas de fornecedores, por problemas de internet ou por eventos fora do nosso controle. Manutenções
+          programadas que possam interromper o uso serão feitas, sempre que possível, fora do horário comercial.
+        </li>
+        <li>
+          O suporte é feito pelo e-mail do item 1, em dias úteis, sem prazo garantido de resposta. Pedidos que
+          impedem a operação ou envolvem segurança e dados têm prioridade.
+        </li>
+        <li>
+          Por segurança, podemos limitar temporariamente funções ou acessos quando houver risco ao Serviço ou aos
+          dados.
+        </li>
+      </ul>
+    ),
+  },
+  {
     title: "Propriedade intelectual",
     body: (
-      <p>
-        O software, o código, as telas, os textos e as marcas Unyx, Unyx Enterprise e UNYX DIGITAL pertencem ao
-        titular indicado no item 1 e são protegidos pelas Leis nº 9.609/1998 e nº 9.610/1998. O Cliente recebe
-        apenas o direito de usar o serviço, de forma limitada, não exclusiva e intransferível, enquanto a conta
-        estiver ativa. Nenhum direito sobre o código-fonte é concedido.
-      </p>
-    ),
-  },
-  {
-    title: "Recursos de inteligência artificial",
-    body: (
-      <p>
-        O assistente de IA gera análises e sugestões de forma automática e pode cometer erros. As respostas são
-        apoio à decisão: a decisão final e a conferência são sempre do usuário. Ao usar o assistente, as
-        informações da pergunta e o contexto operacional necessário são enviados ao provedor de IA para gerar
-        a resposta, como descrito na Política de Privacidade.
-      </p>
-    ),
-  },
-  {
-    title: "Obrigações fiscais e trabalhistas",
-    body: (
-      <p>
-        O Unyx Enterprise é uma ferramenta de apoio à gestão. O módulo de cupons e NFC-e funciona em modo local e
-        não transmite documentos à SEFAZ: os documentos gerados nele não têm validade fiscal. O cumprimento das
-        obrigações fiscais, trabalhistas (escalas, jornadas, intervalos) e contábeis continua sendo
-        responsabilidade do Cliente.
-      </p>
-    ),
-  },
-  {
-    title: "Disponibilidade e suporte",
-    body: (
-      <p>
-        Trabalhamos para manter o serviço disponível e seguro, mas ele pode ter interrupções para manutenção,
-        por falhas de provedores de infraestrutura ou de internet. Não garantimos funcionamento ininterrupto ou
-        livre de erros. O suporte é prestado pelo contato do item 1.
-      </p>
+      <>
+        <p>
+          O software, o código-fonte e o código objeto, o banco de dados e sua estrutura, as telas, os textos,
+          os modelos de cartaz e as marcas Unyx, Unyx Enterprise e UNYX DIGITAL pertencem ao titular indicado no
+          item 1 e são protegidos pelas Leis nº 9.609/1998 (programa de computador), nº 9.610/1998 (direitos
+          autorais) e nº 9.279/1996 (propriedade industrial).
+        </p>
+        <p>
+          O Cliente recebe somente o direito de usar o Serviço, de forma limitada, não exclusiva, intransferível
+          e revogável, enquanto a conta estiver ativa e dentro do plano contratado. Nenhum direito sobre o
+          código-fonte é concedido. Sugestões de melhoria enviadas pelo Cliente podem ser usadas livremente no
+          Serviço, sem obrigação de pagamento.
+        </p>
+      </>
     ),
   },
   {
     title: "Limitação de responsabilidade",
     body: (
-      <p>
-        Na máxima extensão permitida pela lei, não respondemos por lucros cessantes, perda de receita ou danos
-        indiretos decorrentes do uso ou da indisponibilidade do serviço, nem por decisões tomadas com base nas
-        informações do sistema. Nossa responsabilidade total fica limitada ao valor pago pelo Cliente nos 12
-        meses anteriores ao fato. Esta limitação não se aplica aos casos em que a lei a proíbe.
-      </p>
+      <>
+        <p>
+          O Serviço é fornecido no estado em que se encontra, com as limitações descritas nos itens 4 a 6. Na
+          máxima extensão permitida pela lei, não respondemos por:
+        </p>
+        <ul>
+          <li>lucros cessantes, perda de vendas, perda de receita ou danos indiretos;</li>
+          <li>
+            decisões tomadas com base em informações, cálculos, relatórios ou sugestões do Serviço, inclusive do
+            assistente de IA, sem a conferência prevista nestes termos;
+          </li>
+          <li>multas, autuações ou condenações fiscais, trabalhistas ou de consumo do Cliente;</li>
+          <li>
+            dados apagados ou alterados por Usuários, ou acessos feitos com senhas compartilhadas ou não
+            desativadas;
+          </li>
+          <li>indisponibilidade causada por internet, fornecedores ou eventos fora do nosso controle.</li>
+        </ul>
+        <p>
+          Nossa responsabilidade total, por qualquer causa, fica limitada ao valor pago pelo Cliente nos 12 meses
+          anteriores ao fato. Durante o teste grátis, como não há pagamento, o Serviço é oferecido sem garantia.
+          Estas limitações não se aplicam a danos causados por dolo ou culpa grave nossa nem aos casos em que a
+          lei as proíbe.
+        </p>
+      </>
     ),
   },
   {
-    title: "Suspensão e encerramento",
+    title: "Suspensão, cancelamento e exclusão",
     body: (
       <ul>
-        <li>O Cliente pode encerrar a conta a qualquer momento pelo contato do item 1.</li>
         <li>
-          Podemos suspender ou encerrar contas que violem estes termos, coloquem o sistema em risco ou fiquem
-          sem pagamento, conforme o item 5.
+          O Cliente pode cancelar a qualquer momento pelo contato do item 1. O acesso continua até o fim do
+          período já pago.
         </li>
         <li>
-          Antes da exclusão de uma conta paga, o Cliente pode pedir a exportação dos seus dados pelo contato do
-          item 1.
+          Podemos suspender ou encerrar contas que violem estes termos, coloquem o Serviço ou outros Clientes em
+          risco, usem dados falsos ou fiquem sem pagamento conforme o item 9. Em casos graves a suspensão pode
+          ser imediata; nos demais, avisaremos antes.
         </li>
+        <li>
+          Após o cancelamento ou o encerramento de uma conta paga, os dados ficam disponíveis por 30 dias para o
+          pedido de exportação do item 11 e depois podem ser excluídos, ressalvados os dados que a lei manda
+          guardar.
+        </li>
+        <li>Contas que nunca fizeram pagamento seguem o item 8.</li>
       </ul>
     ),
   },
@@ -196,19 +561,31 @@ const sections: LegalSection[] = [
     title: "Alterações destes termos",
     body: (
       <p>
-        Estes termos podem ser atualizados. Cada versão tem data. Quando houver mudança relevante, o sistema
-        pedirá um novo aceite no próximo acesso; sem o aceite, o uso do serviço fica bloqueado.
+        Estes termos acompanham a evolução do Serviço e podem ser atualizados. Cada versão tem data, mostrada no
+        topo da página. Quando houver mudança relevante, o Serviço pedirá um novo aceite no próximo acesso; sem o
+        aceite o uso fica bloqueado, e o Cliente pode optar por cancelar conforme o item 18. Correções de texto
+        que não mudam direitos nem deveres podem ser feitas sem novo aceite.
       </p>
     ),
   },
   {
-    title: "Lei aplicável e foro",
+    title: "Disposições gerais, lei e foro",
     body: (
-      <p>
-        Estes termos são regidos pelas leis brasileiras. Fica eleito o foro do domicílio do titular indicado no
-        item 1, ressalvado o direito do consumidor, quando houver relação de consumo, de propor ação no seu
-        próprio domicílio.
-      </p>
+      <ul>
+        <li>
+          Se alguma cláusula for considerada inválida, as demais continuam valendo. A tolerância com um
+          descumprimento não significa renúncia ao direito.
+        </li>
+        <li>
+          Comunicações ao Cliente são feitas pelo próprio Serviço ou pelo e-mail do Responsável pela conta;
+          comunicações a nós, pelo e-mail do item 1.
+        </li>
+        <li>
+          Estes termos são regidos pelas leis brasileiras. Fica eleito o foro do domicílio do titular indicado no
+          item 1, ressalvado o direito do consumidor, quando houver relação de consumo, de propor ação no seu
+          próprio domicílio.
+        </li>
+      </ul>
     ),
   },
 ]
@@ -218,10 +595,17 @@ export function TermsPage() {
     <LegalDocumentPage
       title="Termos de Uso"
       intro={
-        <p>
-          Estes termos regulam o uso do Unyx Enterprise. Leia com atenção: eles explicam o que o serviço oferece,
-          as regras de uso, o teste grátis e a cobrança, e os limites de responsabilidade.
-        </p>
+        <>
+          <p>
+            Estes termos regulam o uso do Unyx Enterprise. Eles explicam o que o serviço oferece hoje, o que ainda
+            não faz, como funcionam o teste grátis e a cobrança, as regras de uso e os limites de
+            responsabilidade.
+          </p>
+          <p>
+            O Unyx Enterprise está em evolução contínua: recebe melhorias com frequência e pode apresentar falhas.
+            Os itens 4, 5 e 6 explicam o que isso significa para você. Leia com atenção.
+          </p>
+        </>
       }
       sections={sections}
     />
