@@ -76,7 +76,7 @@ export function LandingPage() {
                 </Link>
               </Button>
               <Button variant="outline" asChild className="border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)]">
-                <a href="mailto:unyx.app@gmail.com">Falar com a Unyx</a>
+                <a href="mailto:unyx.atlas@gmail.com">Falar com a Unyx</a>
               </Button>
             </div>
           </div>

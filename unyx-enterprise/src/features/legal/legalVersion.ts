@@ -8,7 +8,7 @@ export const LEGAL_VERSION = "2026-12-10"
 export const LEGAL_VERSION_LABEL = "10 de dezembro de 2026"
 
 export const LEGAL_OWNER = "Marco Aurelio C. Prudente"
-export const LEGAL_CONTACT_EMAIL = "unyx.app@gmail.com"
+export const LEGAL_CONTACT_EMAIL = "unyx.atlas@gmail.com"
 
 /** O aceite fica gravado nos metadados da conta (auth.users.raw_user_meta_data), com data e hora. */
 export function legalAcceptanceMetadata() {
