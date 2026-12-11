@@ -1,7 +1,7 @@
 // Gerencia os acessos de fiscais (código + senha) de uma loja.
 //
 // Cada fiscal é um usuário de verdade do Supabase Auth, com e-mail interno
-// (codigo@prefixo.unyx.app) e perfil na mesma organização de quem o criou. Criar usuário no Auth
+// (codigo@prefixo.fiscal.unyxdigital.com.br) e perfil na mesma organização de quem o criou. Criar usuário no Auth
 // exige a chave de serviço, que só existe aqui no servidor: por isso estas ações passam por esta
 // função, e só o proprietário ou administrador da loja pode chamá-la.
 //
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
       }
 
       const prefix = await ensurePrefix(admin, organizationId)
-      const email = `${code}@${prefix}.unyx.app`
+      const email = `${code}@${prefix}.fiscal.unyxdigital.com.br`
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email,
         password,

@@ -3,7 +3,7 @@ import type { PermissionKey } from "@/lib/permissions"
 // Acesso de fiscais por código e senha. Cada fiscal é um usuário do Supabase Auth com um e-mail
 // interno montado a partir do código da loja e do código dele (ninguém digita esse e-mail).
 
-export const STAFF_EMAIL_DOMAIN = "unyx.app"
+export const STAFF_EMAIL_DOMAIN = "fiscal.unyxdigital.com.br"
 export const STAFF_CODE_MAX = 20
 export const STAFF_PASSWORD_MIN = 8
 
@@ -21,7 +21,7 @@ export function isValidStaffCode(code: string) {
   return /^[a-z0-9]{2,20}$/.test(code)
 }
 
-/** O e-mail interno do fiscal: codigo@loja.unyx.app */
+/** O e-mail interno do fiscal: codigo@loja.fiscal.unyxdigital.com.br (domínio nosso, sem caixa de e-mail). */
 export function staffEmail(store: string, code: string) {
   return `${normalizeStaffCode(code)}@${normalizeStaffCode(store)}.${STAFF_EMAIL_DOMAIN}`
 }

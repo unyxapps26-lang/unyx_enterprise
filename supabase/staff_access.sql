@@ -2,7 +2,7 @@
 -- Rode no SQL Editor do Supabase. Seguro rodar mais de uma vez.
 --
 -- Cada fiscal é um usuário de verdade do Supabase Auth, com e-mail interno
--- (codigo@loja.unyx.app) criado pela Edge Function "staff-admin". Aqui ficam só os campos
+-- (codigo@loja.fiscal.unyxdigital.com.br) criado pela Edge Function "staff-admin". Aqui ficam só os campos
 -- que o perfil precisa: o código de acesso, a função e o "código da loja" (prefixo do login).
 
 alter table public.organizations add column if not exists staff_login_prefix text;

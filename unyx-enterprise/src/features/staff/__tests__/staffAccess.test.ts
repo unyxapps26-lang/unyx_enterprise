@@ -26,7 +26,7 @@ describe("staffAccess", () => {
   })
 
   it("monta o e-mail interno igual ao que a função do servidor cria", () => {
-    expect(staffEmail("Mercado ABC", "Lorena01")).toBe("lorena01@mercadoabc.unyx.app")
+    expect(staffEmail("Mercado ABC", "Lorena01")).toBe("lorena01@mercadoabc.fiscal.unyxdigital.com.br")
   })
 
   it("não deixa liberar telas de administração a um fiscal", () => {

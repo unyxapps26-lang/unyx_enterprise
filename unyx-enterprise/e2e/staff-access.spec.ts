@@ -9,7 +9,7 @@ const staffProfile = {
   organization_id: organizationId,
   branch_id: null,
   name: "Lorena Souza",
-  email: "lorena01@mercadoabc.unyx.app",
+  email: "lorena01@mercadoabc.fiscal.unyxdigital.com.br",
   role: "operator",
   active: true,
   custom_permissions: ["pos_cash", "front_notes"],
@@ -44,7 +44,7 @@ test("the staff login tab builds the internal email from store and code", async 
   await page.getByRole("button", { name: "Entrar", exact: true }).last().click()
 
   await expect.poll(() => attempt).not.toBeNull()
-  expect(attempt).toMatchObject({ email: "lorena01@mercadoabc.unyx.app", password: "123456" })
+  expect(attempt).toMatchObject({ email: "lorena01@mercadoabc.fiscal.unyxdigital.com.br", password: "123456" })
   await expect(page.getByText("Loja, código ou senha incorretos.")).toBeVisible()
 })
 
