@@ -357,6 +357,6 @@ test("production bundle renders the public login page without runtime errors", a
   const runtimeErrors: string[] = []
   page.on("pageerror", (error) => runtimeErrors.push(error.message))
   await page.goto("/unyx_enterprise/")
-  await expect(page.getByRole("heading", { name: "Centro de comando para a operação do dia." })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "A plataforma de gestão operacional do seu negócio." })).toBeVisible()
   expect(runtimeErrors).toEqual([])
 })
