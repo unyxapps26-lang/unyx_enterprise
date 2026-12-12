@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { pagesPrefix } from "./pagesBase"
 
 const userId = "11111111-1111-4111-8111-111111111111"
 const organizationId = "22222222-2222-4222-8222-222222222222"
@@ -31,7 +32,7 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: [] })
   })
 
-  await page.goto(`${production ? "/unyx_enterprise" : ""}/app/pos/posters`)
+  await page.goto(`${production ? pagesPrefix : ""}/app/pos/posters`)
   await expect(page.getByRole("heading", { name: "Editor de cartazes" })).toBeVisible()
 })
 test("coin exchange sums coins with the percentage per type and registers", async ({ page }) => {

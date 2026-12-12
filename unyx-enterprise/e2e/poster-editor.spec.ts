@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
+import { pagesPrefix } from "./pagesBase"
 
 const userId = "11111111-1111-4111-8111-111111111111"
 const organizationId = "22222222-2222-4222-8222-222222222222"
@@ -51,7 +52,7 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: [] })
   })
 
-  await page.goto(`${production ? "/unyx_enterprise" : ""}/app/pos/posters`)
+  await page.goto(`${production ? pagesPrefix : ""}/app/pos/posters`)
   await expect(page.getByRole("heading", { name: "Editor de cartazes" })).toBeVisible()
 })
 
@@ -356,7 +357,7 @@ test("production bundle renders the public login page without runtime errors", a
   test.skip(!production, "Runs only against the deployed base path bundle.")
   const runtimeErrors: string[] = []
   page.on("pageerror", (error) => runtimeErrors.push(error.message))
-  await page.goto("/unyx_enterprise/")
+  await page.goto(`${pagesPrefix}/`)
   await expect(page.getByRole("heading", { name: "A plataforma de gestão operacional do seu negócio." })).toBeVisible()
   expect(runtimeErrors).toEqual([])
 })

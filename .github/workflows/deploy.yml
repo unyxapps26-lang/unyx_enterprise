@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  # "/unyx_enterprise/" enquanto o app roda em github.io; "/" quando o domínio app.unyxdigital.com.br estiver ativo.
+  PAGES_BASE: "/unyx_enterprise/"
+
 permissions:
   contents: read
   pages: write

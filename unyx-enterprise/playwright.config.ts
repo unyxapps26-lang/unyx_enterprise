@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
 const production = process.env.PLAYWRIGHT_PRODUCTION === "true"
+const pagesPrefix = (process.env.PAGES_BASE || "/unyx_enterprise/").replace(/\/$/, "")
 
 export default defineConfig({
   testDir: "./e2e",
@@ -22,7 +23,7 @@ export default defineConfig({
       ? "node scripts/serve-pages.mjs"
       : "npm run dev -- --host 127.0.0.1 --port 4173",
     url: production
-      ? "http://127.0.0.1:4173/unyx_enterprise/"
+      ? `http://127.0.0.1:4173${pagesPrefix}/`
       : "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     env: {
