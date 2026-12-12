@@ -712,6 +712,8 @@ export interface Product {
   prescription_required: boolean
   controlled_substance: boolean
   preparation_time_minutes: number | null
+  /** Restaurante: para onde o item vai na comanda. Vazio = alimento vai para a cozinha. */
+  prep_station?: "kitchen" | "bar" | "none" | null
   active: boolean
   created_at: string
   updated_at: string

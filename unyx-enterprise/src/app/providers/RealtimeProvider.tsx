@@ -23,6 +23,9 @@ const tableQueryKeyMap: Record<string, string> = {
   cash_sessions: "pos-sessions",
   sales: "pos-sales",
   audit_logs: "audit-logs",
+  table_orders: "table-orders",
+  table_order_items: "table-orders",
+  restaurant_tables: "restaurant-tables",
 }
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {

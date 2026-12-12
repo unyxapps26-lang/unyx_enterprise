@@ -27,6 +27,13 @@ describe("segmentFeatures", () => {
     }
   })
 
+  it("keeps tables and kitchen for the restaurant only", () => {
+    expect(isPathInSegment("restaurant", "/app/pos/tables")).toBe(true)
+    expect(isPathInSegment("restaurant", "/app/pos/kitchen")).toBe(true)
+    expect(isPathInSegment("supermarket", "/app/pos/tables")).toBe(false)
+    expect(isPathInSegment("supermarket", "/app/pos/kitchen")).toBe(false)
+  })
+
   it("keeps supermarket-only screens away from the other segments", () => {
     expect(isPathInSegment("restaurant", "/app/pos/coins")).toBe(false)
     expect(isPathInSegment("restaurant", "/app/pos/posters")).toBe(false)

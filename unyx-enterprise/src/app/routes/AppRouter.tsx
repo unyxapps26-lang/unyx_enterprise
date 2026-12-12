@@ -54,6 +54,8 @@ const PlatformAdminPage = lazy(() =>
 const BranchesPage = lazy(() =>
   import("@/features/branches/BranchesPage").then((m) => ({ default: m.BranchesPage }))
 )
+const TablesPage = lazy(() => import("@/features/restaurant/TablesPage").then((m) => ({ default: m.TablesPage })))
+const KitchenPage = lazy(() => import("@/features/restaurant/KitchenPage").then((m) => ({ default: m.KitchenPage })))
 const RecipesPage = lazy(() => import("@/features/recipes/RecipesPage").then((m) => ({ default: m.RecipesPage })))
 const ImoPage = lazy(() => import("@/features/imo/ImoPage").then((m) => ({ default: m.ImoPage })))
 const ChecklistsPage = lazy(() =>
@@ -249,6 +251,7 @@ export function AppRouter() {
 
             <Route element={<RequirePermission perm="pos_sell" />}>
               <Route path="pos/sell" element={<PosSellPage />} />
+              <Route path="pos/tables" element={<TablesPage />} />
             </Route>
             <Route element={<RequirePermission perm="pos_cash" />}>
               <Route path="pos/cash" element={<PosCashPage />} />
@@ -269,6 +272,7 @@ export function AppRouter() {
             </Route>
             <Route element={<RequirePermission perm="production_orders" />}>
               <Route path="pos/production" element={<PosSellPage initialWorkspace="production" />} />
+              <Route path="pos/kitchen" element={<KitchenPage />} />
             </Route>
             <Route element={<RequirePermission perm="fiscal_documents" />}>
               <Route path="pos/fiscal" element={<FiscalDocumentsPage />} />

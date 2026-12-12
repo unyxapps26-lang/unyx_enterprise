@@ -50,6 +50,7 @@ import {
   useProductVariants,
   useUpdateProduct,
   useUpdateProductCategory,
+  useOrganization,
   useUpdateProductVariant,
 } from "@/hooks/useUnyxData"
 import { ProductExtrasPanel } from "@/features/pos/ProductExtrasPanel"
@@ -144,6 +145,7 @@ type ProductForm = {
   prescription_required: boolean
   controlled_substance: boolean
   preparation_time_minutes: string
+  prep_station: "" | "kitchen" | "bar" | "none"
   active: boolean
 }
 
@@ -191,6 +193,7 @@ function emptyProductForm(branchId?: string | null): ProductForm {
     prescription_required: false,
     controlled_substance: false,
     preparation_time_minutes: "",
+    prep_station: "",
     active: true,
   }
 }
@@ -256,6 +259,7 @@ function productFormToInput(
     prescription_required: form.prescription_required,
     controlled_substance: form.controlled_substance,
     preparation_time_minutes: optionalMinutes(form.preparation_time_minutes),
+    prep_station: form.prep_station || null,
   }
 }
 
@@ -857,6 +861,7 @@ function ProductsImportDialog({
 }
 
 export function PosProductsPage() {
+  const isRestaurant = useOrganization().data?.segment === "restaurant"
   const selectedBranchId = useAppStore((state) => state.selectedBranchId)
   const branches = useBranches()
   const products = useProducts()
@@ -1044,6 +1049,7 @@ export function PosProductsPage() {
         product.preparation_time_minutes != null
           ? String(product.preparation_time_minutes)
           : "",
+      prep_station: product.prep_station ?? "",
       active: product.active,
     })
     setProductDialogOpen(true)
@@ -1756,6 +1762,22 @@ export function PosProductsPage() {
                   }
                 />
               </label>
+              {isRestaurant ? (
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Preparo em</span>
+                  <Select
+                    aria-label="Preparo em"
+                    value={productForm.prep_station}
+                    onValueChange={(value) => setProductField("prep_station", value as ProductForm["prep_station"])}
+                    options={[
+                      { value: "", label: "Automático (comida vai para a cozinha)" },
+                      { value: "kitchen", label: "Cozinha" },
+                      { value: "bar", label: "Bar" },
+                      { value: "none", label: "Direto (não passa pela cozinha)" },
+                    ]}
+                  />
+                </label>
+              ) : null}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-4">

@@ -4611,6 +4611,7 @@ export interface ProductInput {
   prescription_required: boolean
   controlled_substance: boolean
   preparation_time_minutes: number | null
+  prep_station?: "kitchen" | "bar" | "none" | null
 }
 
 export interface ProductCategoryInput {

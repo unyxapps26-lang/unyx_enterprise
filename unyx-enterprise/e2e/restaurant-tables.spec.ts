@@ -1,0 +1,161 @@
+import { expect, test, type Page } from "@playwright/test"
+
+const userId = "11111111-1111-4111-8111-111111111111"
+const organizationId = "22222222-2222-4222-8222-222222222222"
+const branchId = "44444444-4444-4444-8444-444444444444"
+const now = new Date().toISOString()
+
+function product(id: string, name: string, extra: Record<string, unknown>) {
+  return {
+    id, organization_id: organizationId, branch_id: null, category_id: null, name, description: null, barcode: null,
+    sku: null, category: null, brand: null, product_kind: "food", size_label: null, dosage: null, unit: "un", price: 0,
+    cost_price: null, stock_quantity: 0, min_stock_quantity: 0, track_inventory: false, allow_fractional_quantity: false,
+    perishable: false, prescription_required: false, controlled_substance: false, preparation_time_minutes: null,
+    active: true, created_at: now, updated_at: now, ...extra,
+  }
+}
+
+const products = [
+  product("p-burger", "X-Burguer", { price: 30 }),
+  product("p-fries", "Batata frita", { price: 18 }),
+  product("p-soda", "Refrigerante lata", { price: 6, product_kind: "retail" }),
+]
+
+function item(id: string, extra: Record<string, unknown>) {
+  return {
+    id, order_id: "o-1", product_id: null, variant_id: null, product_name: "", quantity: 1, unit_price: 0, notes: null,
+    station: "kitchen", status: "pending", added_by_name: "Garçom", created_at: now, started_at: null, ready_at: null,
+    delivered_at: null, cancel_reason: null, ...extra,
+  }
+}
+
+const tables = [
+  { id: "t-1", branch_id: branchId, label: "1", area: "Salão", seats: 4, sort: 1 },
+  { id: "t-2", branch_id: branchId, label: "2", area: "Salão", seats: 2, sort: 2 },
+]
+
+const openOrders = [
+  {
+    id: "o-1", branch_id: branchId, table_id: "t-1", code: 3, label: "Mesa 1", status: "open", guests: 2,
+    customer_name: null, opened_by_name: "Garçom", opened_at: now, closed_at: null, sale_id: null, service_fee_pct: null,
+    table_order_items: [
+      item("i-1", { product_id: "p-burger", product_name: "X-Burguer", quantity: 2, unit_price: 30, status: "ready", notes: "sem cebola" }),
+      item("i-2", { product_id: "p-soda", product_name: "Refrigerante lata", unit_price: 6, station: "none", status: "delivered" }),
+      item("i-3", { product_id: "p-fries", product_name: "Batata frita", unit_price: 18, status: "pending", notes: "bem sequinha" }),
+    ],
+  },
+]
+
+const sessions = [
+  {
+    id: "s-1", organization_id: organizationId, branch_id: branchId, post_id: null, user_profile_id: null, employee_id: "e-1",
+    opened_at: now, closed_at: null, initial_amount: 100, expected_amount: 100, final_amount: null, difference_amount: null,
+    status: "open", notes: null, created_at: now, updated_at: now, operational_posts: { name: "Caixa 1", type: "cashier" },
+    user_profiles: { name: "Dono" }, employees: { name: "Ana" },
+  },
+]
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ userId }) => {
+    const t = Math.floor(Date.now() / 1000)
+    const token = `${btoa("{\"alg\":\"HS256\",\"typ\":\"JWT\"}")}.${btoa(JSON.stringify({ sub: userId, aud: "authenticated", role: "authenticated", exp: t + 3600, iat: t, email: "dono@example.test", session_id: "test-session" }))}.signature`
+    localStorage.setItem("sb-test-auth-token", JSON.stringify({ access_token: token, refresh_token: "test-refresh", token_type: "bearer", expires_in: 3600, expires_at: t + 3600, user: { id: userId, aud: "authenticated", role: "authenticated", email: "dono@example.test", app_metadata: {}, user_metadata: { terms_version: "2026-12-11", privacy_version: "2026-12-11" } } }))
+    sessionStorage.setItem("unyx-access-mode", "system")
+  }, { userId })
+})
+
+async function mockRestaurant(page: Page, calls: Record<string, unknown[]>) {
+  await page.route("https://test.supabase.co/**", async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith("/auth/v1/user")) {
+      return route.fulfill({ json: { id: userId, aud: "authenticated", role: "authenticated", email: "dono@example.test", app_metadata: {}, user_metadata: { terms_version: "2026-12-11", privacy_version: "2026-12-11" } } })
+    }
+    if (path.endsWith("/rest/v1/user_profiles")) {
+      return route.fulfill({ json: { id: "33333333-3333-4333-8333-333333333333", auth_user_id: userId, organization_id: organizationId, branch_id: null, name: "Dono", email: "dono@example.test", role: "owner", active: true, custom_permissions: null } })
+    }
+    if (path.endsWith("/rest/v1/organizations")) {
+      return route.fulfill({ json: { id: organizationId, name: "Restaurante Teste", trade_name: null, document: null, segment: "restaurant", status: "active", plan: "starter", created_at: now, updated_at: now } })
+    }
+    if (path.endsWith("/rest/v1/branches")) {
+      return route.fulfill({ json: [{ id: branchId, organization_id: organizationId, name: "Centro", active: true, created_at: now, updated_at: now }] })
+    }
+    if (path.endsWith("/rest/v1/products")) return route.fulfill({ json: products })
+    if (path.endsWith("/rest/v1/restaurant_tables")) return route.fulfill({ json: tables })
+    if (path.endsWith("/rest/v1/table_orders")) return route.fulfill({ json: openOrders })
+    if (path.endsWith("/rest/v1/cash_sessions")) return route.fulfill({ json: sessions })
+    const rpc = path.match(/\/rest\/v1\/rpc\/(\w+)$/)?.[1]
+    if (rpc && rpc in calls) {
+      calls[rpc].push(route.request().postDataJSON())
+      return route.fulfill({ json: rpc === "close_table_order" ? "sale-1" : null })
+    }
+    return route.fulfill({ json: [] })
+  })
+}
+
+test("waiter adds an order to a table and closes the bill with service fee", async ({ page }) => {
+  const calls: Record<string, unknown[]> = { add_table_order_items: [], close_table_order: [], set_table_item_status: [] }
+  await mockRestaurant(page, calls)
+  await page.setViewportSize({ width: 1400, height: 1000 })
+  await page.goto("/app/pos/tables")
+  await expect(page.getByRole("heading", { name: "Mesas" }).first()).toBeVisible({ timeout: 20_000 })
+
+  await expect(page.getByText("1 de 2")).toBeVisible()
+  const table1 = page.getByRole("button", { name: /^1\s*Pedido pronto/ })
+  await expect(table1).toContainText("R$ 84,00")
+  await table1.click()
+
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toContainText("Comanda 3")
+  await dialog.getByPlaceholder("Buscar no cardápio").fill("Batata")
+  await dialog.getByRole("button", { name: "Batata frita · R$ 18,00" }).click()
+  await dialog.getByLabel("Quantidade").fill("2")
+  await dialog.getByLabel("Observação").fill("para dividir")
+  await dialog.getByRole("button", { name: "Adicionar" }).click()
+  await dialog.getByRole("button", { name: /Enviar pedido/ }).click()
+  await expect.poll(() => calls.add_table_order_items.length).toBe(1)
+  expect(calls.add_table_order_items[0]).toEqual({
+    p_order: "o-1",
+    p_items: [{ product_id: "p-fries", variant_id: null, quantity: 2, notes: "para dividir" }],
+  })
+
+  // Item pronto: garçom marca entregue.
+  await dialog.getByRole("button", { name: "Entregue" }).click()
+  await expect.poll(() => calls.set_table_item_status.length).toBe(1)
+  expect(calls.set_table_item_status[0]).toEqual({ p_item: "i-1", p_status: "delivered" })
+
+  // Consumo 84,00 + 10% = 92,40.
+  await dialog.getByRole("button", { name: "Fechar conta" }).click()
+  const bill = page.getByRole("dialog", { name: /Fechar conta/ })
+  await expect(bill).toContainText("R$ 92,40")
+  await expect(bill).toContainText("Por pessoa (2)")
+  await bill.getByLabel(/Senha do PDV/).fill("1234")
+  await bill.getByRole("button", { name: "Restante" }).click()
+  await bill.getByRole("button", { name: "Receber R$ 92,40" }).click()
+  await expect.poll(() => calls.close_table_order.length).toBe(1)
+  expect(calls.close_table_order[0]).toMatchObject({
+    p_order: "o-1",
+    p_session_id: "s-1",
+    p_operator_employee_id: "e-1",
+    p_operator_password: "1234",
+    p_service_fee_pct: 10,
+    p_discount_amount: 0,
+    p_payments: [{ method: "pix", amount: 92.4, change_amount: 0 }],
+  })
+})
+
+test("kitchen screen shows pending items with notes and advances them", async ({ page }) => {
+  const calls: Record<string, unknown[]> = { set_table_item_status: [] }
+  await mockRestaurant(page, calls)
+  await page.setViewportSize({ width: 1400, height: 1000 })
+  await page.goto("/app/pos/kitchen")
+  await expect(page.getByRole("heading", { name: "Cozinha" }).first()).toBeVisible({ timeout: 20_000 })
+
+  await expect(page.getByText("bem sequinha")).toBeVisible()
+  await expect(page.getByText("sem cebola")).toBeVisible()
+  // Refrigerante vai direto: não aparece na cozinha.
+  await expect(page.getByText("Refrigerante lata")).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Batata frita: iniciar preparo" }).click()
+  await expect.poll(() => calls.set_table_item_status.length).toBe(1)
+  expect(calls.set_table_item_status[0]).toEqual({ p_item: "i-3", p_status: "preparing" })
+})

@@ -18,6 +18,9 @@ const FOOD: BusinessSegment[] = ["supermarket", "restaurant"]
 
 const SUPERMARKET_ONLY: BusinessSegment[] = ["supermarket"]
 
+/** Salão do restaurante: mesas, comandas e cozinha. */
+const RESTAURANT_ONLY: BusinessSegment[] = ["restaurant"]
+
 const ROUTE_SEGMENTS: Array<[prefix: string, segments: BusinessSegment[]]> = [
   ["/app/profile", SHARED],
   ["/app/billing", SHARED],
@@ -44,6 +47,8 @@ const ROUTE_SEGMENTS: Array<[prefix: string, segments: BusinessSegment[]]> = [
   ["/app/pos", FOOD],
   ["/app/pos/coins", SUPERMARKET_ONLY],
   ["/app/pos/posters", SUPERMARKET_ONLY],
+  ["/app/pos/tables", RESTAURANT_ONLY],
+  ["/app/pos/kitchen", RESTAURANT_ONLY],
   ["/app/deliveries", FOOD],
 
   // Gestão e relatórios

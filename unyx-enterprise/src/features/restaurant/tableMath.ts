@@ -1,0 +1,61 @@
+// Contas da comanda e da cozinha. O banco refaz a conta ao fechar; aqui é para a tela.
+
+import type { TableOrder, TableOrderItem } from "@/services/tablesApi"
+
+const round2 = (value: number) => Math.round(value * 100) / 100
+
+export function activeItems(order: Pick<TableOrder, "table_order_items">) {
+  return order.table_order_items.filter((item) => item.status !== "cancelled")
+}
+
+export function orderSubtotal(order: Pick<TableOrder, "table_order_items">) {
+  return round2(activeItems(order).reduce((sum, item) => sum + round2(item.quantity * item.unit_price), 0))
+}
+
+export function serviceFee(subtotal: number, pct: number) {
+  if (!Number.isFinite(pct) || pct <= 0) return 0
+  return round2((subtotal * pct) / 100)
+}
+
+export function billTotal(subtotal: number, pct: number, discount: number) {
+  return round2(subtotal + serviceFee(subtotal, pct) - (Number.isFinite(discount) ? discount : 0))
+}
+
+/** Valor por pessoa, arredondado para cima no centavo (ninguém paga a menos). */
+export function perPerson(total: number, people: number) {
+  if (people <= 1) return total
+  return Math.ceil((total / people) * 100) / 100
+}
+
+export function minutesSince(iso: string, now = Date.now()) {
+  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000))
+}
+
+export function elapsedLabel(minutes: number) {
+  if (minutes < 60) return `${minutes} min`
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`
+}
+
+/** Itens que ainda estão na cozinha/bar (aguardando, preparando ou prontos para levar). */
+export function kitchenPending(item: TableOrderItem) {
+  return item.station !== "none" && (item.status === "pending" || item.status === "preparing" || item.status === "ready")
+}
+
+/** Situação da mesa no mapa. */
+export type TableState = "free" | "occupied" | "ready" | "bill"
+
+export function tableState(order: TableOrder | undefined): TableState {
+  if (!order) return "free"
+  if (order.status === "bill_requested") return "bill"
+  if (order.table_order_items.some((item) => item.status === "ready")) return "ready"
+  return "occupied"
+}
+
+/** Tempo de espera na cozinha: até 15 min normal, até 25 atenção, depois atrasado. */
+export function waitTone(minutes: number): "" | "warning" | "danger" {
+  if (minutes > 25) return "danger"
+  if (minutes > 15) return "warning"
+  return ""
+}
