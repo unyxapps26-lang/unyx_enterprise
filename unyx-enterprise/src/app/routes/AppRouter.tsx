@@ -297,6 +297,7 @@ export function AppRouter() {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="billing" element={<BillingPage />} />
             <Route path="platform" element={<PlatformAdminPage />} />
+            <Route path="platform/:tab" element={<PlatformAdminPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/login" replace />} />

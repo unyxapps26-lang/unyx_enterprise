@@ -37,6 +37,7 @@ import { OnboardingPage } from "@/features/onboarding/OnboardingPage"
 import { useOperationalStatuses } from "@/hooks/useUnyxData"
 import { clearAccessMode, getAccessMode, setAccessMode, type AccessMode } from "@/lib/accessMode"
 import { BillingBanner, ModuleLockedPage } from "@/features/billing/PlanGate"
+import { AnnouncementsBanner } from "@/features/platform/AnnouncementsBanner"
 import { useEntitlements, useIsPlatformAdmin } from "@/hooks/useBilling"
 import { isPathLocked } from "@/lib/entitlements"
 import { canAccessUser } from "@/lib/permissions"
@@ -618,6 +619,7 @@ export function AppLayout() {
           )}
         </div>
       ) : null}
+      <AnnouncementsBanner />
       <BillingBanner />
       <main className="app-content">
         {isLocked(location.pathname) ? <ModuleLockedPage pathname={location.pathname} /> : <Outlet />}

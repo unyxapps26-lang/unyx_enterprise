@@ -3,6 +3,7 @@
 
 import { supabase } from "@/lib/supabase"
 import type { SubscriptionPlan } from "@/types/domain"
+import type { OrgPhase } from "./platformApi"
 
 export const PAYMENT_PROOFS_BUCKET = "payment-proofs"
 
@@ -114,6 +115,15 @@ export interface AdminOrganization {
   days_to_due: number | null
   proofs_waiting: number
   users: number
+  /** Campos da suíte de administração (platform_admin_suite.sql). */
+  trial_ends_at?: string | null
+  branches?: number
+  employees?: number
+  internal?: boolean
+  phase?: OrgPhase
+  price_cents?: number | null
+  last_seen_at?: string | null
+  paid_ever?: boolean
 }
 
 function raise(error: { message: string } | null) {

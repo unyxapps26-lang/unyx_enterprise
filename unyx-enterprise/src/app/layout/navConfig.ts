@@ -162,7 +162,7 @@ export const navItemDescriptions: Record<string, string> = {
   "/app/commercial": "Orçamentos, tabelas de preço, devoluções, metas e comissões.",
   "/app/profile": "Seu nome, e-mail de login, filial padrão e senha.",
   "/app/billing": "Plano, pagamento por PIX, limites e histórico.",
-  "/app/platform": "Conferência de pagamentos, empresas, preços e PIX.",
+  "/app/platform": "Visão geral, tempo real, empresas, testes, financeiro, relatórios, auditoria e comunicados.",
   "/app/pos/sell": "Venda rápida, carrinho e finalização.",
   "/app/pos/cash": "Abertura, fechamento e movimentos de caixa.",
   "/app/pos/products": "Catálogo, preços e disponibilidade.",

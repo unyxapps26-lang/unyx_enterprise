@@ -1,7 +1,17 @@
 import { useMemo, useState } from "react"
-import type { FormEvent } from "react"
+import type { FormEvent, ReactNode } from "react"
+import { Navigate, useNavigate, useParams } from "react-router-dom"
+import { useQueryClient } from "@tanstack/react-query"
 import {
+  Activity,
+  BarChart3,
   Building2,
+  Hourglass,
+  LayoutDashboard,
+  Megaphone,
+  ScrollText,
+  Wallet,
+  type LucideIcon,
   CheckCircle2,
   ExternalLink,
   FileClock,
@@ -35,6 +45,8 @@ import {
 } from "@/hooks/useBilling"
 import { formatDateBR, formatDateTimeBR } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { Pill } from "@/features/reports/reportKit"
+import type { OrgPhase } from "@/services/platformApi"
 import {
   getProofSignedUrl,
   type AdminOrganization,
@@ -50,14 +62,15 @@ import {
   paymentStatusVariant,
   subscriptionStatusLabel,
 } from "../billing/billingLabels"
-
-type Tab = "payments" | "organizations" | "settings"
-
-const tabs: Array<{ key: Tab; label: string; icon: typeof FileClock }> = [
-  { key: "payments", label: "Comprovantes", icon: FileClock },
-  { key: "organizations", label: "Empresas", icon: Building2 },
-  { key: "settings", label: "Preços e PIX", icon: Settings2 },
-]
+import { phaseLabel, phaseTone, relativeTime } from "./platformLabels"
+import { AnnouncementsTab } from "./tabs/AnnouncementsTab"
+import { AuditTab } from "./tabs/AuditTab"
+import { FinanceTab } from "./tabs/FinanceTab"
+import { LiveTab } from "./tabs/LiveTab"
+import { OrganizationDetailDialog } from "./tabs/OrganizationDetailDialog"
+import { OverviewTab } from "./tabs/OverviewTab"
+import { ReportsTab } from "./tabs/ReportsTab"
+import { TrialsTab } from "./tabs/TrialsTab"
 
 const statusFilterOptions: Array<{ value: string; label: string }> = [
   { value: "proof_sent", label: paymentStatusLabel.proof_sent },
@@ -266,6 +279,8 @@ function OrganizationsTab() {
   const extendTrial = useAdminExtendTrial()
   const [search, setSearch] = useState("")
   const [grantsFor, setGrantsFor] = useState<AdminOrganization | null>(null)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [phase, setPhase] = useState("")
 
   function askExtend(org: AdminOrganization) {
     const raw = window.prompt(`Estender o teste de ${org.trade_name || org.name} por quantos dias?`, "7")
@@ -282,7 +297,9 @@ function OrganizationsTab() {
   const list = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (organizations.data ?? []).filter((org) =>
-      !q
+      phase && org.phase !== phase
+        ? false
+        : !q
         ? true
         : [org.name, org.trade_name, org.document, org.owner_name, org.owner_email, org.contact_email, org.phone]
             .filter(Boolean)
@@ -290,7 +307,16 @@ function OrganizationsTab() {
             .toLowerCase()
             .includes(q)
     )
-  }, [organizations.data, search])
+  }, [organizations.data, search, phase])
+
+  const phaseOptions = useMemo(() => {
+    const counts = new Map<OrgPhase, number>()
+    for (const org of organizations.data ?? []) if (org.phase) counts.set(org.phase, (counts.get(org.phase) ?? 0) + 1)
+    return [
+      { value: "", label: "Todas as situações" },
+      ...[...counts.entries()].map(([value, n]) => ({ value, label: `${phaseLabel[value]} (${n})` })),
+    ]
+  }, [organizations.data])
 
   return (
     <>
@@ -298,6 +324,8 @@ function OrganizationsTab() {
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Empresas</CardTitle>
+          <div className="flex flex-col gap-2 sm:flex-row">
+          <Select aria-label="Filtrar por situação" className="w-56" value={phase} onValueChange={setPhase} options={phaseOptions} />
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -306,6 +334,7 @@ function OrganizationsTab() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
+          </div>
           </div>
         </div>
         <div className="pt-2 text-xs text-muted-foreground">
@@ -329,7 +358,7 @@ function OrganizationsTab() {
                   <th className="px-4 py-3 font-medium">Plano</th>
                   <th className="px-4 py-3 font-medium">Vencimento</th>
                   <th className="px-4 py-3 font-medium">Exclusão</th>
-                  <th className="px-4 py-3 font-medium">Usuários</th>
+                  <th className="px-4 py-3 font-medium">Uso</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -337,9 +366,15 @@ function OrganizationsTab() {
                 {list.map((org) => (
                   <tr key={org.id} className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800">
                     <td className="px-4 py-3">
-                      <div className="font-medium">{org.trade_name || org.name}</div>
+                      <button type="button" className="text-left" onClick={() => setDetailId(org.id)}>
+                        <div className="font-medium hover:underline">{org.trade_name || org.name}</div>
+                      </button>
                       <div className="text-xs text-muted-foreground">
                         {org.document ?? "Sem documento"} · desde {formatDateBR(org.created_at)}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                        {org.phase ? <Pill tone={phaseTone[org.phase]}>{phaseLabel[org.phase]}</Pill> : null}
+                        <span className="text-[11px] text-muted-foreground">Último acesso: {relativeTime(org.last_seen_at)}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs">
@@ -374,9 +409,15 @@ function OrganizationsTab() {
                           })()
                         : <span className="text-muted-foreground">—</span>}
                     </td>
-                    <td className="px-4 py-3">{org.users}</td>
+                    <td className="px-4 py-3 text-xs">
+                      <div>{org.users} usuário(s)</div>
+                      <div className="text-muted-foreground">{org.branches ?? 0} filial(is) · {org.employees ?? 0} func.</div>
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
+                        <Button type="button" size="sm" variant="outline" onClick={() => setDetailId(org.id)}>
+                          Ficha
+                        </Button>
                         <Button type="button" size="sm" variant="outline" disabled={extendTrial.isPending} onClick={() => askExtend(org)}>
                           Estender teste
                         </Button>
@@ -392,6 +433,7 @@ function OrganizationsTab() {
           </div>
         )}
         <ModuleGrantsDialog org={grantsFor} onClose={() => setGrantsFor(null)} />
+        <OrganizationDetailDialog orgId={detailId} onClose={() => setDetailId(null)} />
         <p className="pt-3 text-xs text-muted-foreground">
           Teste não convertido é excluído 14 dias após o fim do teste (rotina diária às 03:00). “Estender teste” adia a exclusão.
         </p>
@@ -574,11 +616,27 @@ function SettingsTab() {
   )
 }
 
+const tabs: Array<{ slug: string; label: string; icon: LucideIcon; render: () => ReactNode }> = [
+  { slug: "", label: "Visão geral", icon: LayoutDashboard, render: () => <OverviewTab /> },
+  { slug: "tempo-real", label: "Tempo real", icon: Activity, render: () => <LiveTab /> },
+  { slug: "empresas", label: "Empresas", icon: Building2, render: () => <OrganizationsTab /> },
+  { slug: "testes", label: "Testes grátis", icon: Hourglass, render: () => <TrialsTab /> },
+  { slug: "financeiro", label: "Financeiro", icon: Wallet, render: () => <FinanceTab /> },
+  { slug: "comprovantes", label: "Comprovantes", icon: FileClock, render: () => <PaymentsTab /> },
+  { slug: "relatorios", label: "Relatórios", icon: BarChart3, render: () => <ReportsTab /> },
+  { slug: "auditoria", label: "Auditoria", icon: ScrollText, render: () => <AuditTab /> },
+  { slug: "comunicados", label: "Comunicados", icon: Megaphone, render: () => <AnnouncementsTab /> },
+  { slug: "configuracoes", label: "Preços e PIX", icon: Settings2, render: () => <SettingsTab /> },
+]
+
 export function PlatformAdminPage() {
   const platformAdmin = useIsPlatformAdmin()
-  const [tab, setTab] = useState<Tab>("payments")
+  const { tab: slug = "" } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const payments = useAdminPaymentRequests(Boolean(platformAdmin.data), "proof_sent")
   const waiting = payments.data?.length ?? 0
+  const current = tabs.find((t) => t.slug === slug)
 
   if (platformAdmin.isLoading) {
     return (
@@ -599,47 +657,58 @@ export function PlatformAdminPage() {
     )
   }
 
+  if (!current) return <Navigate to="/app/platform" replace />
+
+  function refresh() {
+    void queryClient.invalidateQueries({
+      predicate: (query) => {
+        const key = String(query.queryKey[0] ?? "")
+        return key.startsWith("platform-") || key.startsWith("admin-")
+      },
+    })
+  }
+
   return (
     <>
       <PageHeader
         large
         title="Admin da plataforma"
-        description="Conferência de pagamentos, empresas clientes, preços e dados do PIX."
+        description="Clientes, testes, receita, comprovantes, comunicados e auditoria da Unyx."
         action={
-          <Button
-            variant="outline"
-            size="icon"
-            type="button"
-            aria-label="Atualizar"
-            onClick={() => void payments.refetch()}
-          >
+          <Button variant="outline" size="icon" type="button" aria-label="Atualizar" onClick={refresh}>
             <RefreshCw className="size-4" />
           </Button>
         }
       />
 
       <div className="space-y-6 p-6">
-        <div className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border bg-[color:var(--bg-surface)] p-1 shadow-sm">
-          {tabs.map(({ key, label, icon: Icon }) => (
-            <Button
-              key={key}
-              type="button"
-              size="sm"
-              variant={tab === key ? "default" : "ghost"}
-              aria-pressed={tab === key}
-              className="h-8 shrink-0 rounded-md px-3 text-xs"
-              onClick={() => setTab(key)}
-            >
-              <Icon className="size-3.5" />
-              {label}
-              {key === "payments" && waiting > 0 ? (
-                <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">{waiting}</span>
-              ) : null}
-            </Button>
-          ))}
-        </div>
+        <nav
+          aria-label="Seções da administração"
+          className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border bg-[color:var(--bg-surface)] p-1 shadow-sm"
+        >
+          {tabs.map(({ slug: tabSlug, label, icon: Icon }) => {
+            const active = tabSlug === current.slug
+            return (
+              <Button
+                key={tabSlug || "index"}
+                type="button"
+                size="sm"
+                variant={active ? "default" : "ghost"}
+                aria-current={active ? "page" : undefined}
+                className="h-8 shrink-0 rounded-md px-3 text-xs"
+                onClick={() => void navigate(tabSlug ? `/app/platform/${tabSlug}` : "/app/platform")}
+              >
+                <Icon className="size-3.5" />
+                {label}
+                {tabSlug === "comprovantes" && waiting > 0 ? (
+                  <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">{waiting}</span>
+                ) : null}
+              </Button>
+            )
+          })}
+        </nav>
 
-        {tab === "payments" ? <PaymentsTab /> : tab === "organizations" ? <OrganizationsTab /> : <SettingsTab />}
+        {current.render()}
       </div>
     </>
   )
