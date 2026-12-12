@@ -1,12 +1,19 @@
 // Modelos prontos do construtor de formulários. O gestor aplica e ajusta depois.
 // Opções de escolha não podem ter vírgula nem "|" (o construtor separa por vírgula).
+import type { BusinessSegment } from "@/types/domain"
+
 import { frontStoreTemplate, selfAssessmentTemplate, type FormTemplate } from "./formQuestions"
+import { restaurantTemplates } from "./restaurantTemplates"
+
+/** Modelos pensados para a frente de caixa de loja (checkouts, carrinhos, gôndola). */
+const STORE: BusinessSegment[] = ["supermarket", "retail_store"]
 
 const conformity = "Conforme|Não conforme|N/A"
 const yesNo = "Sim|Não"
 
 const openingTemplate: FormTemplate = {
   key: "front-opening",
+  segments: STORE,
   name: "Abertura da frente de caixa",
   title: "Abertura da frente de caixa",
   category: "Operacional",
@@ -24,6 +31,7 @@ const openingTemplate: FormTemplate = {
 
 const shiftHandoverTemplate: FormTemplate = {
   key: "front-shift-handover",
+  segments: STORE,
   name: "Passagem de turno",
   title: "Passagem de turno - fiscal",
   category: "Operacional",
@@ -41,6 +49,7 @@ const shiftHandoverTemplate: FormTemplate = {
 
 const breakReliefTemplate: FormTemplate = {
   key: "front-break-relief",
+  segments: STORE,
   name: "Rendição e pausas",
   title: "Rendição e pausas",
   category: "Operacional",
@@ -108,6 +117,7 @@ const cancellationTemplate: FormTemplate = {
 
 const queueTemplate: FormTemplate = {
   key: "front-queue",
+  segments: STORE,
   name: "Monitoramento de filas",
   title: "Monitoramento de filas",
   category: "Atendimento",
@@ -123,6 +133,7 @@ const queueTemplate: FormTemplate = {
 
 const priceDivergenceTemplate: FormTemplate = {
   key: "front-price-divergence",
+  segments: STORE,
   name: "Divergência de preço",
   title: "Divergência de preço (gôndola x caixa)",
   category: "Atendimento",
@@ -156,6 +167,7 @@ const customerIncidentTemplate: FormTemplate = {
 
 const lossPreventionTemplate: FormTemplate = {
   key: "front-loss-prevention",
+  segments: STORE,
   name: "Prevenção de perdas",
   title: "Prevenção de perdas",
   category: "Fiscal",
@@ -222,6 +234,7 @@ const trainingTemplate: FormTemplate = {
 
 const operatorSwapTemplate: FormTemplate = {
   key: "cash-operator-swap",
+  segments: STORE,
   name: "Troca de operador no caixa",
   title: "Troca de operador no caixa",
   category: "Fiscal",
@@ -239,6 +252,7 @@ const operatorSwapTemplate: FormTemplate = {
 
 const changeFundTemplate: FormTemplate = {
   key: "cash-change-fund",
+  segments: STORE,
   name: "Recebimento de troco e moedas",
   title: "Recebimento de troco e moedas",
   category: "Fiscal",
@@ -288,6 +302,7 @@ const equipmentTemplate: FormTemplate = {
 
 const cleaningTemplate: FormTemplate = {
   key: "store-cleaning",
+  segments: STORE,
   name: "Limpeza e organização da frente",
   title: "Limpeza e organização da frente de loja",
   category: "Operacional",
@@ -305,6 +320,7 @@ const cleaningTemplate: FormTemplate = {
 
 const cartsTemplate: FormTemplate = {
   key: "store-carts",
+  segments: STORE,
   name: "Carrinhos e cestas",
   title: "Recolhimento de carrinhos e cestas",
   category: "Operacional",
@@ -321,6 +337,7 @@ const cartsTemplate: FormTemplate = {
 
 const storeClosingTemplate: FormTemplate = {
   key: "store-closing",
+  segments: STORE,
   name: "Fechamento da loja",
   title: "Fechamento da loja",
   category: "Operacional",
@@ -413,4 +430,5 @@ export const formTemplates: FormTemplate[] = [
   returnTemplate,
   satisfactionTemplate,
   lostFoundTemplate,
+  ...restaurantTemplates,
 ]

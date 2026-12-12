@@ -3,6 +3,7 @@ import {
   BarChart2,
   BellRing,
   Boxes,
+  ChefHat,
   Building2,
   CalendarDays,
   ClipboardList,
@@ -116,6 +117,7 @@ export const navGroups: Array<{
     items: [
       { to: "/app/finance",    label: "Financeiro", icon: HandCoins,   perm: "pos_sales" as PermissionKey },
       { to: "/app/stock",      label: "Estoque",    icon: Boxes,       perm: "pos_products" as PermissionKey },
+      { to: "/app/recipes",    label: "Fichas técnicas", icon: ChefHat, perm: "pos_products" as PermissionKey },
       { to: "/app/purchases",  label: "Compras",    icon: ShoppingBag, perm: "pos_products" as PermissionKey },
       { to: "/app/commercial", label: "Comercial",  icon: Handshake,   perm: "pos_sales" as PermissionKey },
     ],
@@ -163,6 +165,7 @@ export const navItemDescriptions: Record<string, string> = {
   "/app/settings": "Regras operacionais e parâmetros da empresa.",
   "/app/finance": "Contas a receber e a pagar, lançamentos e conciliação bancária.",
   "/app/stock": "Saldos por depósito, movimentações, lotes, validade e inventário.",
+  "/app/recipes": "Receita e custo de cada prato, baixa dos ingredientes na venda, consumo previsto x real e CMV.",
   "/app/purchases": "Pedidos de compra, solicitações, cotações e fornecedores.",
   "/app/commercial": "Orçamentos, tabelas de preço, devoluções, metas e comissões.",
   "/app/profile": "Seu nome, e-mail de login, filial padrão e senha.",

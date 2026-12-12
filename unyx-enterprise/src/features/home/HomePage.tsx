@@ -33,6 +33,7 @@ import {
   useSectors,
 } from "@/hooks/useUnyxData"
 import { canAccessUser, type PermissionKey } from "@/lib/permissions"
+import { sectorExamples } from "@/lib/segmentConfig"
 import { isPathInSegment } from "@/lib/segmentFeatures"
 import { cn } from "@/lib/utils"
 import type { OperationalStatus } from "@/types/domain"
@@ -343,6 +344,7 @@ function AdminToday({ can }: { can: (perm: PermissionKey) => boolean }) {
   // `null` = todas as filiais: a base está vazia só se não houver ninguém em nenhuma.
   const employees = useEmployees(null)
   const sectors = useSectors(null)
+  const segment = useOrganization().data?.segment ?? null
   const schedules = useSchedules(localDateKey())
   const procedures = useChecklistProcedures()
 
@@ -369,7 +371,7 @@ function AdminToday({ can }: { can: (perm: PermissionKey) => boolean }) {
           key: "sectors",
           label: "Crie os setores",
           description:
-            "Ex.: Caixa, Padaria, Açougue. Ajuda a organizar a equipe. Também dá para criar ao cadastrar um colaborador.",
+            `${sectorExamples(segment)}. Ajuda a organizar a equipe. Também dá para criar ao cadastrar um colaborador.`,
           to: "/app/branches",
           icon: Layers,
           done: (sectors.data?.length ?? 0) > 0,

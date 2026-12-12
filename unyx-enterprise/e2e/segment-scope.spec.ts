@@ -30,13 +30,19 @@ function mockCompany(segment: string) {
 test.describe("restaurant company", () => {
   test.beforeEach(mockCompany("restaurant"))
 
-  test("supermarket screens are blocked and the segment is read-only", async ({ page }) => {
+  test("gets the adapted screens, supermarket-only ones stay blocked and the segment is read-only", async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 1000 })
     await page.goto("/app/pos/coins")
     await expect(page.getByRole("heading", { name: "Esta tela não faz parte do seu segmento" })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByText("Restaurante", { exact: false }).first()).toBeVisible()
-    // O menu não mostra as telas de supermercado.
-    await expect(page.getByRole("button", { name: "Vendas" })).toHaveCount(0)
+    // As telas adaptadas aparecem; as exclusivas do supermercado, não.
+    await page.goto("/app/pos/cash")
+    await expect(page.getByRole("heading", { name: "Esta tela não faz parte do seu segmento" })).toHaveCount(0)
+    await page.getByRole("button", { name: "Vendas" }).first().click()
+    await expect(page.getByRole("menuitem", { name: /Caixa/ }).first()).toBeVisible()
+    await expect(page.getByRole("menuitem", { name: /Troca de moedas/ })).toHaveCount(0)
+    await expect(page.getByRole("menuitem", { name: /Cartazes/ })).toHaveCount(0)
+    await page.keyboard.press("Escape")
 
     await page.goto("/app/settings")
     const segmentField = page.getByText("Definido no cadastro e não pode ser alterado.", { exact: false })

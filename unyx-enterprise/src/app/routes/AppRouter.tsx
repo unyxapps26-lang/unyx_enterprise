@@ -54,6 +54,7 @@ const PlatformAdminPage = lazy(() =>
 const BranchesPage = lazy(() =>
   import("@/features/branches/BranchesPage").then((m) => ({ default: m.BranchesPage }))
 )
+const RecipesPage = lazy(() => import("@/features/recipes/RecipesPage").then((m) => ({ default: m.RecipesPage })))
 const ImoPage = lazy(() => import("@/features/imo/ImoPage").then((m) => ({ default: m.ImoPage })))
 const ChecklistsPage = lazy(() =>
   import("@/features/checklists/ChecklistsPage").then((m) => ({ default: m.ChecklistsPage }))
@@ -282,6 +283,7 @@ export function AppRouter() {
             </Route>
             <Route element={<RequirePermission perm="pos_products" />}>
               <Route path="stock" element={<StockPage />} />
+              <Route path="recipes" element={<RecipesPage />} />
               <Route path="purchases" element={<PurchasesPage />} />
             </Route>
 

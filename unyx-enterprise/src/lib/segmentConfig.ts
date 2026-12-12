@@ -170,3 +170,16 @@ export const SEGMENT_PANEL_ALERTS: Record<BusinessSegment, SegmentPanelAlert[]> 
     { label: "Atraso detectado",    description: "Atraso na entrada",                 severity: "warning",  priorityMin: 80  },
   ],
 }
+
+/** Exemplos de setor mostrados nos campos de cadastro, conforme o segmento da empresa. */
+const SECTOR_EXAMPLES: Record<BusinessSegment, string> = {
+  supermarket: "Caixa, Padaria, Açougue",
+  retail_store: "Vendas, Estoque, Expedição",
+  restaurant: "Cozinha, Salão, Caixa",
+  pharmacy: "Balcão, Caixa, Estoque",
+  other: "Atendimento, Caixa, Estoque",
+}
+
+export function sectorExamples(segment: BusinessSegment | null | undefined) {
+  return `Ex.: ${SECTOR_EXAMPLES[segment ?? "supermarket"]}`
+}

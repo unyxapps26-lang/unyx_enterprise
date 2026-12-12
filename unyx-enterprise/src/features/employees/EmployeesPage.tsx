@@ -42,6 +42,7 @@ import {
   useBranches,
   useCreateEmployee,
   useCreateSector,
+  useOrganization,
   useDeleteEmployees,
   useEmployees,
   useImportEmployees,
@@ -58,6 +59,7 @@ import {
   normalizeColumn,
   parseSpreadsheet,
 } from "@/lib/spreadsheet"
+import { sectorExamples } from "@/lib/segmentConfig"
 import { useAppStore } from "@/store/useAppStore"
 import type { EmployeeImportInput } from "@/services/unyxApi"
 import type { Branch, EmployeeWithRelations, Sector } from "@/types/domain"
@@ -296,6 +298,7 @@ function SectorField({
   onChange: (sectorId: string) => void
 }) {
   const createSector = useCreateSector()
+  const segment = useOrganization().data?.segment ?? null
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -367,7 +370,7 @@ function SectorField({
             <Input
               autoFocus
               value={name}
-              placeholder="Ex.: Caixa, Padaria, Açougue"
+              placeholder={sectorExamples(segment)}
               onChange={(event) => {
                 setName(event.target.value)
                 setError(null)

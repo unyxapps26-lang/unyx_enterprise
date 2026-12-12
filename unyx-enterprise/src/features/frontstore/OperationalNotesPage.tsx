@@ -155,7 +155,7 @@ export function OperationalNotesPage() {
       <PageHeader
         large
         title="Anotações"
-        description="Pendências, ocorrências e lembretes operacionais para fiscais de frente de loja."
+        description="Pendências, ocorrências e lembretes operacionais para a equipe da loja."
         action={
           permissions.canCreate && boardBranchId ? (
             <Button onClick={() => setDialog((current) => ({ key: (current?.key ?? 0) + 1, editing: null }))}>
@@ -272,7 +272,7 @@ export function OperationalNotesPage() {
             ) : allNotes.length === 0 ? (
               <StateBlock
                 title="Nenhuma anotação"
-                description="Registre pendências, ocorrências e orientações para a frente de loja."
+                description="Registre pendências, ocorrências e orientações para a equipe."
               />
             ) : filteredNotes.length === 0 && hasFilter ? (
               <StateBlock

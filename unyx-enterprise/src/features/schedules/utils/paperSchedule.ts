@@ -52,6 +52,11 @@ const KNOWN_SECTIONS = new Set([
   "estoque",
   "limpeza",
   "atendimento",
+  "cozinha",
+  "salao",
+  "bar",
+  "copa",
+  "delivery",
 ])
 
 const HEADER_WORDS = new Set(["horario", "entrada", "intervalo", "retorno", "saida"])

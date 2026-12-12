@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { ALL_SEGMENTS, isPathInSegment } from "./segmentFeatures"
+import { ALL_SEGMENTS, fitsSegment, isPathInSegment } from "./segmentFeatures"
 
 describe("segmentFeatures", () => {
   it("gives the supermarket every existing screen", () => {
-    for (const path of ["/app", "/app/pos/sell", "/app/pos/coins", "/app/allocation", "/app/stock", "/app/settings"]) {
+    for (const path of ["/app", "/app/pos/sell", "/app/pos/coins", "/app/pos/posters", "/app/allocation", "/app/stock", "/app/settings"]) {
       expect(isPathInSegment("supermarket", path)).toBe(true)
     }
   })
@@ -17,8 +17,20 @@ describe("segmentFeatures", () => {
     }
   })
 
-  it("keeps supermarket screens away from the other segments until they are adapted", () => {
+  it("opens the adapted screens to the restaurant", () => {
+    for (const path of [
+      "/app/dashboard", "/app/allocation", "/app/checklists", "/app/forms", "/app/pos/sell", "/app/pos/cash",
+      "/app/pos/products", "/app/pos/production", "/app/pos/orders", "/app/deliveries", "/app/stock",
+      "/app/purchases", "/app/finance", "/app/reports", "/app/imo", "/app/imo/avaliacoes/x",
+    ]) {
+      expect(isPathInSegment("restaurant", path), path).toBe(true)
+    }
+  })
+
+  it("keeps supermarket-only screens away from the other segments", () => {
     expect(isPathInSegment("restaurant", "/app/pos/coins")).toBe(false)
+    expect(isPathInSegment("restaurant", "/app/pos/posters")).toBe(false)
+    expect(isPathInSegment("restaurant", "/app/unknown")).toBe(false)
     expect(isPathInSegment("pharmacy", "/app/allocation")).toBe(false)
     expect(isPathInSegment("other", "/app/pos/sell")).toBe(false)
     expect(isPathInSegment("retail_store", "/app/appx")).toBe(false)
@@ -26,5 +38,12 @@ describe("segmentFeatures", () => {
 
   it("does not block while the segment is unknown", () => {
     expect(isPathInSegment(null, "/app/pos/coins")).toBe(true)
+  })
+
+  it("filters segment-tagged lists", () => {
+    expect(fitsSegment("restaurant", undefined)).toBe(true)
+    expect(fitsSegment("restaurant", ["supermarket"])).toBe(false)
+    expect(fitsSegment("restaurant", ["supermarket", "restaurant"])).toBe(true)
+    expect(fitsSegment(null, ["supermarket"])).toBe(true)
   })
 })

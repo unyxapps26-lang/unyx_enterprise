@@ -1,3 +1,5 @@
+import type { BusinessSegment } from "@/types/domain"
+
 // Cada pergunta continua sendo uma string em operational_forms.questions (sem migração).
 // Formato: "Rotulo ::tipo[=op1|op2][?]". Sem "::" vale a detecção legada por palavra-chave.
 
@@ -85,6 +87,8 @@ export interface FormTemplate {
   category: string
   description: string
   questions: string[]
+  /** Segmentos em que o modelo aparece; sem valor = todos. */
+  segments?: BusinessSegment[]
 }
 
 const conformity = "Conforme|Não conforme|N/A"
@@ -94,6 +98,7 @@ const frequency = "Sim|Às vezes|Não"
 // o gestor ajusta perguntas e opções no construtor depois de aplicar o modelo).
 export const frontStoreTemplate: FormTemplate = {
   key: "front-store-control",
+  segments: ["supermarket", "retail_store"],
   name: "Controle de frente de loja",
   title: "Controle de frente de loja",
   category: "Operacional",

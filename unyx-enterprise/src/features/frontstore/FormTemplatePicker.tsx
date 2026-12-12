@@ -3,6 +3,8 @@ import { Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useOrganization } from "@/hooks/useUnyxData"
+import { fitsSegment } from "@/lib/segmentFeatures"
 import { cn } from "@/lib/utils"
 import type { FormTemplate } from "./formQuestions"
 import { formTemplates } from "./formTemplates"
@@ -21,26 +23,29 @@ export function FormTemplatePicker({
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState<CategoryKey | "all">("all")
   const [pending, setPending] = useState<FormTemplate | null>(null)
+  const segment = useOrganization().data?.segment ?? null
+  // Só os modelos que fazem sentido no segmento da empresa.
+  const available = useMemo(() => formTemplates.filter((template) => fitsSegment(segment, template.segments)), [segment])
 
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const template of formTemplates) {
+    for (const template of available) {
       const key = categoryGroup(template).key
       map.set(key, (map.get(key) ?? 0) + 1)
     }
     return map
-  }, [])
+  }, [available])
 
   const visible = useMemo(() => {
     const query = normalizeText(search.trim())
-    return formTemplates.filter((template) => {
+    return available.filter((template) => {
       if (category !== "all" && categoryGroup(template).key !== category) return false
       if (!query) return true
       return normalizeText(
         [template.name, template.description, template.category, ...template.questions].join(" ")
       ).includes(query)
     })
-  }, [category, search])
+  }, [available, category, search])
 
   function choose(template: FormTemplate) {
     if (currentQuestionCount > 0) setPending(template)
@@ -55,7 +60,7 @@ export function FormTemplatePicker({
           <Input
             className="pl-8"
             value={search}
-            placeholder={`Buscar entre ${formTemplates.length} modelos...`}
+            placeholder={`Buscar entre ${available.length} modelos...`}
             aria-label="Buscar modelo"
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -79,7 +84,7 @@ export function FormTemplatePicker({
             >
               {label}
               <span className="text-[10px] opacity-70">
-                {key === "all" ? formTemplates.length : counts.get(key)}
+                {key === "all" ? available.length : counts.get(key)}
               </span>
             </Button>
           ))}
