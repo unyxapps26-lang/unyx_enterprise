@@ -70,6 +70,7 @@ const auditLabels: Record<string, string> = {
   announcement_insert: "Comunicado publicado",
   announcement_update: "Comunicado alterado",
   announcement_delete: "Comunicado excluído",
+  organization_segment_changed: "Segmento da empresa trocado",
 }
 
 export function auditActionLabel(action: string) {
@@ -114,6 +115,10 @@ export function auditDetailText(entry: Pick<PlatformAuditEntry, "action" | "deta
       const plan = str("plan")
       if (plan) parts.push(`plano ${plan}`)
       parts.push(`${centsToBRL(num("from_cents"))} → ${centsToBRL(num("to_cents"))}`)
+      break
+    }
+    case "organization_segment_changed": {
+      parts.push(`${segmentLabel(str("from"))} → ${segmentLabel(str("to"))}`)
       break
     }
     case "payment_settings_changed": {

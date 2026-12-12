@@ -155,7 +155,6 @@ function CompanyTab({ organization, disabled }: { organization: Organization; di
     name: organization.name,
     trade_name: organization.trade_name ?? "",
     document: formatDocument(organization.document),
-    segment: organization.segment,
   })
   const [error, setError] = useState<string | null>(null)
   const docChanged = onlyDigits(form.document) !== onlyDigits(organization.document)
@@ -171,7 +170,6 @@ function CompanyTab({ organization, disabled }: { organization: Organization; di
         name: form.name.trim(),
         trade_name: form.trade_name.trim() || null,
         document: onlyDigits(form.document) || null,
-        segment: form.segment,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar.")
@@ -200,12 +198,10 @@ function CompanyTab({ organization, disabled }: { organization: Organization; di
             />
           </Field>
           <Field label="Segmento">
-            <Select
-              disabled={disabled}
-              value={form.segment}
-              onValueChange={(value) => setForm((f) => ({ ...f, segment: value as BusinessSegment }))}
-              options={Object.entries(segmentLabel).map(([value, label]) => ({ value, label }))}
-            />
+            <Input disabled value={segmentLabel[organization.segment] ?? organization.segment} />
+            <span className="block text-xs text-muted-foreground">
+              Definido no cadastro e não pode ser alterado. Telas e módulos seguem este segmento.
+            </span>
           </Field>
         </div>
         {docChanged && onlyDigits(form.document) ? (
@@ -304,15 +300,8 @@ function OperationEditor({
             />
           </Field>
           <Field label="Modo operacional">
-            <Select
-              disabled={disabled}
-              value={form.mode}
-              onValueChange={(value) => {
-                const mode = value as OperationalMode
-                setForm({ mode, ...getOperationalModeDefaults(mode), peak_windows: form.peak_windows })
-              }}
-              options={Object.entries(operationalModeNames).map(([value, label]) => ({ value, label }))}
-            />
+            <Input disabled value={operationalModeNames[form.mode] ?? form.mode} />
+            <span className="block text-xs text-muted-foreground">Segue o segmento da empresa.</span>
           </Field>
         </div>
         <p className="pt-2 text-xs text-muted-foreground">

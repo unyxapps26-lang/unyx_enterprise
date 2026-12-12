@@ -34,12 +34,14 @@ import { CommandPalette, type PaletteItem } from "@/app/layout/CommandPalette"
 import { useNavFavorites } from "@/app/layout/navFavorites"
 import { readRecentModules, recordRecentModule } from "@/features/home/recentModules"
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage"
-import { useOperationalStatuses } from "@/hooks/useUnyxData"
+import { useOperationalStatuses, useOrganization } from "@/hooks/useUnyxData"
 import { clearAccessMode, getAccessMode, setAccessMode, type AccessMode } from "@/lib/accessMode"
 import { BillingBanner, ModuleLockedPage } from "@/features/billing/PlanGate"
 import { AnnouncementsBanner } from "@/features/platform/AnnouncementsBanner"
 import { useEntitlements, useIsPlatformAdmin } from "@/hooks/useBilling"
 import { isPathLocked } from "@/lib/entitlements"
+import { isPathInSegment } from "@/lib/segmentFeatures"
+import { SegmentUnavailablePage } from "@/features/billing/SegmentUnavailablePage"
 import { canAccessUser } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 
@@ -103,6 +105,7 @@ export function AppLayout() {
   const isPlatformAdmin = Boolean(useIsPlatformAdmin().data)
   const entitlements = useEntitlements().data
   const isLocked = (path: string) => isPathLocked(entitlements, path)
+  const segment = useOrganization().data?.segment ?? null
   const [paletteOpen, setPaletteOpen] = useState(false)
   const { favorites, toggle: toggleFavorite, isFavorite } = useNavFavorites(profile?.id)
 
@@ -143,7 +146,7 @@ export function AppLayout() {
     return <Navigate to="/access" replace />
   }
 
-  if (accessMode === "pos" && !canAccessUser(profile, "pos_sell")) {
+  if (accessMode === "pos" && (!canAccessUser(profile, "pos_sell") || !isPathInSegment(segment, "/app/pos/sell"))) {
     return <Navigate to="/access" replace />
   }
 
@@ -168,13 +171,13 @@ export function AppLayout() {
   // Telas que o usuário vê; as de conta ficam fora da barra (menu do usuário e busca).
   const allItems = visibleNavGroups.flatMap((group) =>
     group.items
-      .filter((item) => isNavItemVisible(item, profile, isPlatformAdmin))
+      .filter((item) => isNavItemVisible(item, profile, isPlatformAdmin, segment))
       .map((item) => ({ ...item, group: group.label }))
   )
   const barGroups = visibleNavGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.placement && isNavItemVisible(item, profile, isPlatformAdmin)),
+      items: group.items.filter((item) => !item.placement && isNavItemVisible(item, profile, isPlatformAdmin, segment)),
     }))
     .filter((group) => group.items.length > 0)
   const accountItems = allItems
@@ -492,7 +495,7 @@ export function AppLayout() {
             <nav className="space-y-4 px-3 py-2">
               {visibleNavGroups.map((group) => {
                 const visibleItems = group.items.filter((item) =>
-                  isNavItemVisible(item, profile, isPlatformAdmin)
+                  isNavItemVisible(item, profile, isPlatformAdmin, segment)
                 )
                 if (visibleItems.length === 0) return null
                 return (
@@ -622,7 +625,13 @@ export function AppLayout() {
       <AnnouncementsBanner />
       <BillingBanner />
       <main className="app-content">
-        {isLocked(location.pathname) ? <ModuleLockedPage pathname={location.pathname} /> : <Outlet />}
+        {!isPathInSegment(segment, location.pathname) ? (
+          <SegmentUnavailablePage segment={segment} />
+        ) : isLocked(location.pathname) ? (
+          <ModuleLockedPage pathname={location.pathname} />
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
   )

@@ -38,7 +38,8 @@ import {
 } from "lucide-react"
 
 import { canAccessUser, type PermissionKey } from "@/lib/permissions"
-import type { UserRole } from "@/types/domain"
+import { isPathInSegment } from "@/lib/segmentFeatures"
+import type { BusinessSegment, UserRole } from "@/types/domain"
 
 export interface NavItem {
   to: string
@@ -56,9 +57,11 @@ export interface NavItem {
 export function isNavItemVisible(
   item: NavItem,
   profile: { role: UserRole; custom_permissions: string[] | null },
-  isPlatformAdmin: boolean
+  isPlatformAdmin: boolean,
+  segment?: BusinessSegment | null
 ) {
   if (item.platformOnly) return isPlatformAdmin
+  if (!isPathInSegment(segment, item.to)) return false
   if (item.roles && !item.roles.includes(profile.role)) return false
   return !item.perm || canAccessUser(profile, item.perm)
 }

@@ -17,8 +17,8 @@ import { completeCurrentUserOnboarding } from "@/services/unyxApi"
 import type { BusinessSegment } from "@/types/domain"
 
 const segmentOptions: Array<{ value: BusinessSegment; label: string }> = [
-  { value: "retail_store", label: "Loja de varejo" },
   { value: "supermarket", label: "Supermercado" },
+  { value: "retail_store", label: "Atacado / Varejo" },
   { value: "restaurant", label: "Restaurante" },
   { value: "pharmacy", label: "Farmácia" },
   { value: "other", label: "Outro" },
@@ -41,7 +41,7 @@ export function OnboardingPage() {
     organizationName: "",
     tradeName: "",
     document: "",
-    segment: "other" as BusinessSegment,
+    segment: "" as BusinessSegment | "",
     branchName: "Loja principal",
     city: "",
     state: "",
@@ -64,6 +64,11 @@ export function OnboardingPage() {
       return
     }
 
+    if (!form.segment) {
+      setSubmitError("Escolha o segmento da empresa.")
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -72,7 +77,7 @@ export function OnboardingPage() {
         organizationName: form.organizationName.trim(),
         tradeName: form.tradeName.trim() || null,
         document: form.document.trim() || null,
-        segment: form.segment,
+        segment: form.segment as BusinessSegment,
         branchName: form.branchName.trim() || "Loja principal",
         city: form.city.trim() || null,
         state: form.state.trim() || null,
@@ -177,7 +182,16 @@ export function OnboardingPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm">
                   <span className="font-medium">Segmento</span>
-                  <Select value={form.segment} onValueChange={(value) => update("segment", value as BusinessSegment)} options={[...segmentOptions.map((option) => ({ value: option.value, label: option.label }))]} />
+                  <Select
+                    aria-label="Segmento"
+                    placeholder="Escolha o ramo da empresa"
+                    value={form.segment}
+                    onValueChange={(value) => update("segment", value as BusinessSegment)}
+                    options={segmentOptions}
+                  />
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Escolha com atenção: o segmento não pode ser trocado depois. Telas e módulos são feitos para ele.
+                  </span>
                 </label>
 
                 <label className="space-y-1 text-sm">

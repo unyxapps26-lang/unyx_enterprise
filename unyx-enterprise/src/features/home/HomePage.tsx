@@ -28,10 +28,12 @@ import {
   useEmployees,
   useOperationalNotes,
   useOperationalStatuses,
+  useOrganization,
   useSchedules,
   useSectors,
 } from "@/hooks/useUnyxData"
 import { canAccessUser, type PermissionKey } from "@/lib/permissions"
+import { isPathInSegment } from "@/lib/segmentFeatures"
 import { cn } from "@/lib/utils"
 import type { OperationalStatus } from "@/types/domain"
 
@@ -413,11 +415,24 @@ function TodaySection({ can }: { can: (perm: PermissionKey) => boolean }) {
   return can("branches") || can("employees") ? <AdminToday can={can} /> : <DaySummaries can={can} />
 }
 
+/** Tela de cada permissão usada no Início: o cartão só aparece se a tela é do segmento. */
+const PERM_ROUTE: Partial<Record<PermissionKey, string>> = {
+  schedules: "/app/schedules",
+  dashboard: "/app/dashboard",
+  alerts: "/app/alerts",
+  front_notes: "/app/notes",
+  checklists: "/app/checklists",
+  branches: "/app/branches",
+  employees: "/app/employees",
+}
+
 export function HomePage() {
   const { profile } = useAuth()
+  const segment = useOrganization().data?.segment ?? null
   if (!profile) return null
 
-  const can = (perm: PermissionKey) => canAccessUser(profile, perm)
+  const can = (perm: PermissionKey) =>
+    canAccessUser(profile, perm) && isPathInSegment(segment, PERM_ROUTE[perm] ?? "/app")
   const firstName = profile.name.trim().split(/\s+/)[0] ?? profile.name
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -429,7 +444,7 @@ export function HomePage() {
   const allItems = navGroups.flatMap((group) => group.items)
   const allowedItem = (to: string) => {
     const item = allItems.find((candidate) => candidate.to === to)
-    return item && item.perm && can(item.perm) ? item : null
+    return item && item.perm && canAccessUser(profile, item.perm) && isPathInSegment(segment, item.to) ? item : null
   }
   // Seleção curta das ações do dia a dia; o menu superior continua tendo todos os módulos.
   const quickActions = QUICK_ACTION_PATHS.map(allowedItem).filter((item) => item !== null).slice(0, 6)

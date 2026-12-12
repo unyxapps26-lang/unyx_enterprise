@@ -218,3 +218,13 @@ export async function deleteAnnouncement(id: string) {
   const { error } = await supabase.from("platform_announcements").delete().eq("id", id)
   raise(error)
 }
+
+/** Só a equipe Unyx: corrige o segmento de uma empresa (fica na auditoria). */
+export async function setOrganizationSegment(orgId: string, segment: string, note?: string) {
+  const { error } = await supabase.rpc("admin_set_organization_segment", {
+    p_org: orgId,
+    p_segment: segment,
+    p_note: note ?? null,
+  })
+  raise(error)
+}

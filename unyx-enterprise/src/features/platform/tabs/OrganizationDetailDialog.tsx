@@ -1,10 +1,15 @@
+import { useState } from "react"
 import type { ReactNode } from "react"
 
 import { roleLabel } from "@/app/layout/navConfig"
+import { useConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { StateBlock } from "@/components/shared/StateBlock"
+import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Pill } from "@/features/reports/reportKit"
-import { useOrganizationDetail } from "@/hooks/usePlatform"
+import { useAdminSetSegment, useOrganizationDetail } from "@/hooks/usePlatform"
+import { SEGMENT_LABELS } from "@/lib/segmentConfig"
 import { formatCurrency, formatDateBR, formatDateTimeBR } from "@/lib/format"
 
 import { centsToBRL, paymentStatusLabel } from "../../billing/billingLabels"
@@ -19,7 +24,45 @@ function Info({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-/** Ficha completa de uma empresa cliente (somente leitura). */
+const segmentOptions = Object.entries(SEGMENT_LABELS).map(([value, label]) => ({ value, label }))
+
+/** Só a equipe Unyx troca o segmento (o cliente escolhe uma vez, no cadastro). */
+function SegmentControl({ orgId, orgName, current }: { orgId: string; orgName: string; current: string | null }) {
+  const setSegment = useAdminSetSegment()
+  const { confirm, confirmDialog } = useConfirmDialog()
+  const [value, setValue] = useState(current ?? "other")
+  const [syncedFor, setSyncedFor] = useState(current)
+  if (current !== syncedFor) {
+    setSyncedFor(current)
+    setValue(current ?? "other")
+  }
+
+  async function apply() {
+    const ok = await confirm({
+      title: "Trocar o segmento?",
+      description: `${orgName} passa de ${segmentLabel(current)} para ${segmentLabel(value)}. O menu, as telas e as regras de operação mudam na hora para todos os usuários da empresa. Os dados já lançados continuam guardados.`,
+      confirmLabel: "Trocar segmento",
+    })
+    if (ok) setSegment.mutate({ orgId, segment: value })
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-dashed p-3 sm:flex-row sm:items-end">
+      <div className="flex-1 space-y-1">
+        <div className="text-[11px] text-muted-foreground">Segmento (só a equipe Unyx pode trocar)</div>
+        <Select aria-label="Segmento da empresa" value={value} onValueChange={setValue} options={segmentOptions} />
+      </div>
+      {value !== current ? (
+        <Button type="button" size="sm" disabled={setSegment.isPending} onClick={() => void apply()}>
+          Trocar segmento
+        </Button>
+      ) : null}
+      {confirmDialog}
+    </div>
+  )
+}
+
+/** Ficha completa de uma empresa cliente. */
 export function OrganizationDetailDialog({ orgId, onClose }: { orgId: string | null; onClose: () => void }) {
   const detail = useOrganizationDetail(orgId)
   const data = detail.data
@@ -45,9 +88,10 @@ export function OrganizationDetailDialog({ orgId, onClose }: { orgId: string | n
               <span className="text-xs text-muted-foreground">Último acesso: {relativeTime(org.last_seen_at)}</span>
             </div>
 
+            <SegmentControl orgId={org.id} orgName={org.trade_name || org.name} current={org.segment} />
+
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Info label="Documento" value={org.document ?? "—"} />
-              <Info label="Ramo" value={segmentLabel(org.segment)} />
               <Info label="Cliente desde" value={formatDateBR(org.created_at)} />
               <Info label="Plano" value={<span className="capitalize">{org.plan ?? "—"}</span>} />
               <Info label="Mensalidade" value={centsToBRL(org.price_cents)} />

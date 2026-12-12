@@ -12,6 +12,7 @@ import {
   getPlatformReports,
   listAnnouncements,
   saveAnnouncement,
+  setOrganizationSegment,
   type AnnouncementInput,
 } from "@/services/platformApi"
 
@@ -90,6 +91,25 @@ export function useDeleteAnnouncement() {
         queryClient.invalidateQueries({ queryKey: ["platform-audit"] }),
       ])
       toast.success("Comunicado excluído.")
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+export function useAdminSetSegment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { orgId: string; segment: string; note?: string }) =>
+      setOrganizationSegment(input.orgId, input.segment, input.note),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-org-detail"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-organizations"] }),
+        queryClient.invalidateQueries({ queryKey: ["platform-audit"] }),
+        queryClient.invalidateQueries({ queryKey: ["organization"] }),
+        queryClient.invalidateQueries({ queryKey: ["operational-settings"] }),
+      ])
+      toast.success("Segmento alterado.")
     },
     onError: (error) => toast.error(error.message),
   })

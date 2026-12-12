@@ -840,7 +840,6 @@ export async function updateOrganization(
     name: string
     trade_name: string | null
     document: string | null
-    segment: BusinessSegment
   }
 ) {
   const { data: previous, error: previousError } = await supabase

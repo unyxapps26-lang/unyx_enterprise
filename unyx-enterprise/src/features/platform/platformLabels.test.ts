@@ -74,6 +74,9 @@ describe("platformLabels", () => {
     expect(auditDetailText({ action: "payment_settings_changed", details: { fields: ["pix_key", "x"] } })).toBe("chave PIX")
     expect(auditDetailText({ action: "announcement_insert", details: { title: "Manutenção" } })).toBe("“Manutenção”")
     expect(auditDetailText({ action: "payment_approved", details: null })).toBe("")
+    expect(
+      auditDetailText({ action: "organization_segment_changed", details: { from: "other", to: "supermarket", note: "teste" } })
+    ).toBe("Outro → Supermercado · motivo: teste")
   })
 
   it("computes the state of an announcement", () => {

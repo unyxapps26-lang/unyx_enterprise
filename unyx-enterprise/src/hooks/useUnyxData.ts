@@ -1899,7 +1899,6 @@ export function useUpdateOrganization() {
       name: string
       trade_name: string | null
       document: string | null
-      segment: BusinessSegment
     }) => updateOrganization(profile, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["organization"] })

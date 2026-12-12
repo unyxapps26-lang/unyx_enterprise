@@ -6,13 +6,16 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useIsPlatformAdmin } from "@/hooks/useBilling"
 import { setAccessMode } from "@/lib/accessMode"
+import { useOrganization } from "@/hooks/useUnyxData"
 import { canAccessUser } from "@/lib/permissions"
+import { isPathInSegment } from "@/lib/segmentFeatures"
 
 export function AccessChoicePage() {
   const { profile, profileLoading } = useAuth()
   const navigate = useNavigate()
   const platformAdmin = useIsPlatformAdmin()
   const isPlatformAdmin = Boolean(platformAdmin.data)
+  const segment = useOrganization().data?.segment ?? null
 
   if (profileLoading || platformAdmin.isLoading) {
     return (
@@ -26,6 +29,8 @@ export function AccessChoicePage() {
 
   const currentProfile = profile
   const canUsePos = canAccessUser(currentProfile, "pos_sell")
+  // O PDV hoje é do supermercado: fora dele o cartão nem aparece.
+  const posInSegment = isPathInSegment(segment, "/app/pos/sell")
 
   function chooseSystem() {
     setAccessMode("system")
@@ -98,6 +103,7 @@ export function AccessChoicePage() {
               </CardContent>
             </Card>
 
+            {posInSegment ? (
             <Card className="h-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] transition-colors hover:border-[color:var(--border-strong)]">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -119,6 +125,7 @@ export function AccessChoicePage() {
                 ) : null}
               </CardContent>
             </Card>
+            ) : null}
           </div>
         </div>
       </div>
