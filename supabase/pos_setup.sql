@@ -565,6 +565,9 @@ BEGIN
 
   PERFORM 1
   FROM public.pos_verify_operator(p_session_id, p_operator_employee_id, p_operator_password);
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Senha do PDV inválida.';
+  END IF;
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
     v_subtotal := v_subtotal
