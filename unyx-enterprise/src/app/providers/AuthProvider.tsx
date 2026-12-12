@@ -9,6 +9,7 @@ import type { ReactNode } from "react"
 import type { Session } from "@supabase/supabase-js"
 
 import { AuthContext } from "@/app/providers/auth-context"
+import { confirmRedirectUrl } from "@/features/auth/emailConfirmation"
 import { clearAccessMode } from "@/lib/accessMode"
 import { supabase } from "@/lib/supabase"
 import { getCurrentProfile } from "@/services/unyxApi"
@@ -99,16 +100,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(
     async (email: string, password: string, metadata?: Record<string, unknown>) => {
-      const baseUrl =
-        import.meta.env.BASE_URL === "/"
-          ? window.location.origin
-          : `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}`
-
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${baseUrl}/access`,
+          emailRedirectTo: confirmRedirectUrl(),
           data: metadata,
         },
       })

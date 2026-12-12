@@ -39,7 +39,7 @@ test("sign-up only goes through with the terms accepted, and records the version
   await submit.click()
   await expect.poll(() => signupBody).not.toBeNull()
   expect(signupBody).toMatchObject({ data: { terms_version: LEGAL_VERSION, privacy_version: LEGAL_VERSION } })
-  await expect(page.getByText("Cadastro criado.")).toBeVisible()
+  await expect(page.getByText(/Enviamos um link de confirmação para novo@example.test/)).toBeVisible()
 })
 
 test("an existing account without the current acceptance sees the acceptance screen", async ({ page }) => {

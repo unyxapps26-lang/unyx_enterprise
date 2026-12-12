@@ -29,6 +29,7 @@ import {
 import { legalAcceptanceMetadata } from "@/features/legal/legalVersion"
 import { getAccessMode, setAccessMode } from "@/lib/accessMode"
 import { sendPasswordReset } from "@/features/auth/passwordRecovery"
+import { isEmailNotConfirmed, resendConfirmation, signInErrorMessage } from "@/features/auth/emailConfirmation"
 
 type AuthMode = "sign-in" | "staff" | "sign-up" | "forgot"
 
@@ -61,6 +62,9 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // E-mail que ainda precisa confirmar: mostra o botão de reenviar o link.
+  const [pendingConfirmation, setPendingConfirmation] = useState<string | null>(null)
+  const [resending, setResending] = useState(false)
 
   if (session) {
     if (!getAccessMode()) setAccessMode("system")
@@ -71,6 +75,7 @@ export function LoginPage() {
     event.preventDefault()
     setError(null)
     setMessage(null)
+    setPendingConfirmation(null)
 
     if (mode === "sign-up" && password !== confirmPassword) {
       setError("As senhas não conferem.")
@@ -103,8 +108,11 @@ export function LoginPage() {
 
         if (result.needsEmailConfirmation) {
           setMessage(
-            "Cadastro criado. Confirme seu email e depois faça login para acessar o sistema."
+            `Enviamos um link de confirmação para ${email.trim()}. Abra o e-mail (confira também o spam) e clique em “Confirmar e-mail” para entrar.`
           )
+          setPendingConfirmation(email.trim())
+          setPassword("")
+          setConfirmPassword("")
         }
 
         return
@@ -122,15 +130,24 @@ export function LoginPage() {
 
       await signIn(email, password)
     } catch (authError) {
-      setError(
-        mode === "staff"
-          ? staffLoginErrorMessage(authError)
-          : authError instanceof Error
-            ? authError.message
-            : "Não foi possível continuar."
-      )
+      if (mode !== "staff" && isEmailNotConfirmed(authError)) setPendingConfirmation(email.trim())
+      setError(mode === "staff" ? staffLoginErrorMessage(authError) : signInErrorMessage(authError))
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function resend() {
+    if (!pendingConfirmation) return
+    setResending(true)
+    setError(null)
+    try {
+      await resendConfirmation(pendingConfirmation)
+      setMessage(`Enviamos outro link para ${pendingConfirmation}. Confira também o spam.`)
+    } catch (resendError) {
+      setError(resendError instanceof Error ? resendError.message : "Não foi possível reenviar.")
+    } finally {
+      setResending(false)
     }
   }
 
@@ -138,6 +155,7 @@ export function LoginPage() {
     setMode(nextMode)
     setError(null)
     setMessage(null)
+    setPendingConfirmation(null)
     setConfirmPassword("")
   }
 
@@ -361,6 +379,17 @@ export function LoginPage() {
                 >
                   {message}
                 </div>
+              ) : null}
+
+              {pendingConfirmation ? (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={() => void resend()}
+                  className="text-sm font-medium text-[color:var(--primary)] underline disabled:opacity-60"
+                >
+                  {resending ? "Reenviando..." : "Reenviar e-mail de confirmação"}
+                </button>
               ) : null}
 
               <Button className="w-full" type="submit" disabled={isSubmitting}>
