@@ -1,17 +1,20 @@
-import { Building2, ShoppingCart } from "lucide-react"
+import { Building2, ShieldCheck, ShoppingCart } from "lucide-react"
 import { Navigate, useNavigate } from "react-router-dom"
 
 import { useAuth } from "@/app/providers/auth-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useIsPlatformAdmin } from "@/hooks/useBilling"
 import { setAccessMode } from "@/lib/accessMode"
 import { canAccessUser } from "@/lib/permissions"
 
 export function AccessChoicePage() {
   const { profile, profileLoading } = useAuth()
   const navigate = useNavigate()
+  const platformAdmin = useIsPlatformAdmin()
+  const isPlatformAdmin = Boolean(platformAdmin.data)
 
-  if (profileLoading) {
+  if (profileLoading || platformAdmin.isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[color:var(--bg-app)] p-6">
         <div className="text-sm text-[color:var(--text-muted)]">Carregando perfil...</div>
@@ -27,6 +30,11 @@ export function AccessChoicePage() {
   function chooseSystem() {
     setAccessMode("system")
     navigate("/app", { replace: true })
+  }
+
+  function choosePlatform() {
+    setAccessMode("system")
+    navigate("/app/platform", { replace: true })
   }
 
   function choosePos() {
@@ -46,6 +54,31 @@ export function AccessChoicePage() {
               O que você vai fazer agora?
             </h1>
           </div>
+
+          {isPlatformAdmin ? (
+            <Card className="border-2 border-[color:var(--primary)] bg-[color:var(--bg-surface)]">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="size-5" />
+                  Administração da plataforma
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-[color:var(--text-muted)]">
+                  Empresas clientes, pagamentos, testes grátis e módulos liberados.
+                </p>
+                <Button type="button" onClick={choosePlatform}>
+                  Entrar na administração
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {isPlatformAdmin ? (
+            <p className="text-sm font-medium text-[color:var(--text-muted)]">
+              Ou teste o app como cliente, com a sua empresa:
+            </p>
+          ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="h-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] transition-colors hover:border-[color:var(--border-strong)]">

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 
 import {
   Building2,
+  FlaskConical,
+  ShieldCheck,
   ChevronDown,
   LogOut,
   Menu,
@@ -33,7 +35,7 @@ import { useNavFavorites } from "@/app/layout/navFavorites"
 import { readRecentModules, recordRecentModule } from "@/features/home/recentModules"
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage"
 import { useOperationalStatuses } from "@/hooks/useUnyxData"
-import { clearAccessMode, getAccessMode, type AccessMode } from "@/lib/accessMode"
+import { clearAccessMode, getAccessMode, setAccessMode, type AccessMode } from "@/lib/accessMode"
 import { BillingBanner, ModuleLockedPage } from "@/features/billing/PlanGate"
 import { useEntitlements, useIsPlatformAdmin } from "@/hooks/useBilling"
 import { isPathLocked } from "@/lib/entitlements"
@@ -196,6 +198,17 @@ export function AppLayout() {
     setAccessModeState(null)
     setMobileOpen(false)
     navigate("/access", { replace: true })
+  }
+
+  // Equipe Unyx: alterna entre a administração da plataforma e o app da própria empresa (para testar).
+  const onPlatformArea = location.pathname === "/app/platform" || location.pathname.startsWith("/app/platform/")
+
+  function goToPlatform() {
+    if (accessMode !== "system") {
+      setAccessMode("system")
+      setAccessModeState("system")
+    }
+    navigate("/app/platform")
   }
 
   async function handleSignOut() {
@@ -571,6 +584,40 @@ export function AppLayout() {
       />
 
       {/* ── Content ──────────────────────────────────────────── */}
+      {isPlatformAdmin ? (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 border-b px-4 py-1.5 text-xs",
+            onPlatformArea
+              ? "border-[color:var(--border-soft)] bg-[color:var(--bg-surface-soft)] text-[color:var(--text-secondary)]"
+              : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+          )}
+        >
+          <span className="flex items-center gap-2 font-medium">
+            {onPlatformArea ? <ShieldCheck className="size-4" /> : <FlaskConical className="size-4" />}
+            {onPlatformArea
+              ? "Administração da plataforma"
+              : "Modo teste: você está usando o app como cliente, com a sua empresa."}
+          </span>
+          {onPlatformArea ? (
+            <button
+              type="button"
+              onClick={() => void navigate("/app")}
+              className="rounded-full border border-[color:var(--border-soft)] bg-[color:var(--bg-surface)] px-3 py-1 font-medium text-[color:var(--text-primary)] hover:bg-[color:var(--bg-muted)]"
+            >
+              Testar o app
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={goToPlatform}
+              className="rounded-full border border-amber-400 bg-white px-3 py-1 font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-transparent dark:text-amber-100 dark:hover:bg-amber-500/20"
+            >
+              Voltar para a administração
+            </button>
+          )}
+        </div>
+      ) : null}
       <BillingBanner />
       <main className="app-content">
         {isLocked(location.pathname) ? <ModuleLockedPage pathname={location.pathname} /> : <Outlet />}
