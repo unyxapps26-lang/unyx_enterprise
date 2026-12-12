@@ -14,6 +14,18 @@ if (!supabaseUrl || !supabasePublishableKey) {
   )
 }
 
+/** Chegou pelo link de "esqueci minha senha": o app leva para a tela de nova senha. */
+export const PASSWORD_RECOVERY_FLAG = "unyx-password-recovery"
+
+// Lido antes de criar o cliente, que limpa o endereço ao abrir a sessão do link.
+if (typeof window !== "undefined" && /(^|[#&?])type=recovery(&|$)/.test(window.location.hash + window.location.search)) {
+  try {
+    window.sessionStorage.setItem(PASSWORD_RECOVERY_FLAG, "1")
+  } catch {
+    // sem armazenamento de sessão: a tela de nova senha continua acessível pelo link direto
+  }
+}
+
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
     autoRefreshToken: true,

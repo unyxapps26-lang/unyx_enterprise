@@ -174,9 +174,9 @@ const sections: LegalSection[] = [
             pensadas para telas maiores e podem ficar menos práticas no celular.
           </li>
           <li>
-            <strong>Sem recuperação automática de senha.</strong> Não há, nesta versão, a opção “esqueci minha
-            senha” por e-mail. A senha de fiscais é redefinida pelo gerente que criou o acesso; as demais, pelo
-            contato do item 1.
+            <strong>Recuperação de senha.</strong> Contas com e-mail podem criar uma nova senha pela opção
+            “Esqueci minha senha”, com um link enviado ao e-mail cadastrado. A senha de fiscais (acesso por código)
+            é redefinida pelo gerente que criou o acesso.
           </li>
           <li>
             <strong>Sem verificação em duas etapas.</strong> O acesso é feito com e-mail e senha, ou com código

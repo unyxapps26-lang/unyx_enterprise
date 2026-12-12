@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react"
 import type { ReactNode } from "react"
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom"
+import { isRecoveryPending, RESET_PASSWORD_PATH } from "@/features/auth/passwordRecovery"
+import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage"
 
 import { AppLayout } from "@/app/layout/AppLayout"
 import { useAuth } from "@/app/providers/auth-context"
@@ -161,6 +163,13 @@ function RequirePermission({ perm }: { perm: PermissionKey }) {
   return <Outlet />
 }
 
+/** Quem chegou pelo link de recuperação vai para a tela de nova senha antes de qualquer outra. */
+function RecoveryRedirect() {
+  const { pathname } = useLocation()
+  if (isRecoveryPending() && pathname !== RESET_PASSWORD_PATH) return <Navigate to={RESET_PASSWORD_PATH} replace />
+  return null
+}
+
 function RouteFallback() {
   return (
     <main className="min-h-screen bg-[color:var(--bg-app)] p-6">
@@ -184,7 +193,9 @@ export function AppRouter() {
     <BrowserRouter basename={basename}>
       <RouteErrorBoundary>
       <Suspense fallback={<RouteFallback />}>
+        <RecoveryRedirect />
         <Routes>
+          <Route path={RESET_PASSWORD_PATH} element={<ResetPasswordPage />} />
           <Route path="/" element={<LoginPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/termos" element={<TermsPage />} />

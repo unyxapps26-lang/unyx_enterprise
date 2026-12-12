@@ -28,8 +28,9 @@ import {
 } from "@/features/staff/staffAccess"
 import { legalAcceptanceMetadata } from "@/features/legal/legalVersion"
 import { getAccessMode, setAccessMode } from "@/lib/accessMode"
+import { sendPasswordReset } from "@/features/auth/passwordRecovery"
 
-type AuthMode = "sign-in" | "staff" | "sign-up"
+type AuthMode = "sign-in" | "staff" | "sign-up" | "forgot"
 
 // O computador lembra a loja do último fiscal: no dia a dia ele digita só código e senha.
 const STAFF_STORE_KEY = "unyx-staff-store"
@@ -89,6 +90,14 @@ export function LoginPage() {
     setIsSubmitting(true)
 
     try {
+      if (mode === "forgot") {
+        await sendPasswordReset(email)
+        setMessage(
+          "Se houver uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também a caixa de spam."
+        )
+        return
+      }
+
       if (mode === "sign-up") {
         const result = await signUp(email, password, legalAcceptanceMetadata())
 
@@ -144,6 +153,10 @@ export function LoginPage() {
     "sign-up": {
       title: "Criar conta",
       subtitle: "Cadastre-se e configure a empresa em seguida.",
+    },
+    forgot: {
+      title: "Recuperar senha",
+      subtitle: "Informe o e-mail da conta. Enviaremos um link para você criar uma nova senha.",
     },
   }
 
@@ -205,7 +218,7 @@ export function LoginPage() {
             <p className="text-sm text-[color:var(--text-muted)]">{modeCopy[mode].subtitle}</p>
           </CardHeader>
           <CardContent>
-            {mode === "staff" ? null : (
+            {mode === "staff" || mode === "forgot" ? null : (
               <div
                 role="tablist"
                 aria-label="Tipo de acesso"
@@ -276,14 +289,28 @@ export function LoginPage() {
                 </div>
               )}
 
-              <PasswordField
-                id="password"
-                label="Senha"
-                value={password}
-                onChange={setPassword}
-                autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
-                hint={mode === "sign-up" ? "Mínimo de 6 caracteres." : undefined}
-              />
+              {mode === "forgot" ? null : (
+                <PasswordField
+                  id="password"
+                  label="Senha"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                  hint={mode === "sign-up" ? "Mínimo de 8 caracteres." : undefined}
+                />
+              )}
+
+              {mode === "sign-in" ? (
+                <div className="-mt-2 text-right">
+                  <button
+                    type="button"
+                    onClick={() => changeMode("forgot")}
+                    className="text-xs font-medium text-[color:var(--primary)] hover:underline"
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
+              ) : null}
 
               {mode === "sign-up" ? (
                 <PasswordField
@@ -344,14 +371,28 @@ export function LoginPage() {
                   </>
                 ) : (
                   <>
-                    {mode === "sign-up" ? "Criar conta" : "Entrar"}
+                    {mode === "sign-up" ? "Criar conta" : mode === "forgot" ? "Enviar link" : "Entrar"}
                     <ArrowRight className="size-4" />
                   </>
                 )}
               </Button>
             </form>
 
-            {mode === "staff" ? (
+            {mode === "forgot" ? (
+              <div className="mt-5 space-y-3">
+                <p className="text-xs text-[color:var(--text-muted)]">
+                  Fiscal com acesso por código: a senha é trocada pelo gerente da loja, em Fiscais.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => changeMode("sign-in")}
+                  className="inline-flex items-center gap-1.5 text-sm text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
+                >
+                  <ArrowLeft className="size-4" />
+                  Voltar para o login
+                </button>
+              </div>
+            ) : mode === "staff" ? (
               <button
                 type="button"
                 onClick={() => changeMode("sign-in")}
