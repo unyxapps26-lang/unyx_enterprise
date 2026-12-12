@@ -49,7 +49,7 @@ privado na conta gratuita).
 
 ## 5. Pendências para o congelamento
 
-1. Substituir `hero.png` e os modelos de cartaz com a marca "Carrossel" (ou guardar autorização).
+1. ~~Substituir `hero.png` e os modelos de cartaz com a marca "Carrossel"~~ — removidos do app em 2026-12-11.
 2. Remover os arquivos de modelo não usados (`react.svg`, `vite.svg`, `icons.svg`).
 3. Trazer para o repositório o código da Edge Function `entregas`, que está publicada mas não versionada.
 4. Decidir a visibilidade dos repositórios.

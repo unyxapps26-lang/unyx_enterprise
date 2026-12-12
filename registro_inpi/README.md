@@ -36,7 +36,7 @@ A licença do software está em `/LICENSE` (proprietária, todos os direitos res
 | Testes funcionais concluídos | PENDENTE | Auditoria funcional do item 5 do plano com usuário de teste; testes automatizados existem (45 unidade + 10 e2e) |
 | Falhas críticas resolvidas | PENDENTE | Depende da auditoria funcional |
 | Inventário de dependências concluído | APROVADO | Nenhuma licença copyleft forte |
-| Licenças verificadas | **REPROVADO** | `hero.png` (modelo do Vite) e cartazes com a marca "Carrossel Supermercados" são de terceiros |
+| Licenças verificadas | APROVADO | `hero.png` e os 4 modelos de cartaz de terceiros foram removidos do app em 2026-12-11 (cópia guardada fora do repositório) |
 | Titularidade documentada | PENDENTE | Provar que as 3 contas de autor são do titular; orientação jurídica sobre o uso de IA |
 | Colaboradores e cessões regularizados | N/A | Não há colaboradores humanos além do titular (declarado pelo titular) |
 | Certificado ICP-Brasil válido | PENDENTE | e-CPF do titular |
@@ -44,7 +44,7 @@ A licença do software está em `/LICENSE` (proprietária, todos os direitos res
 
 ## Próximos passos, em ordem
 
-1. Substituir a ilustração `hero.png` e os 4 modelos de cartaz (ou guardar autorização escrita).
+1. ~~Substituir a ilustração `hero.png` e os 4 modelos de cartaz~~ — removidos em 2026-12-11; o editor de cartazes usa só artes importadas pelo cliente.
 2. Trazer o código da Edge Function `entregas` para `supabase/functions/`.
 3. Decidir se a ponte do Atlas entra no pacote do Enterprise.
 4. Decidir a visibilidade dos repositórios (ver `02_AUDITORIA/auditoria_codigo.md`, seção 4).

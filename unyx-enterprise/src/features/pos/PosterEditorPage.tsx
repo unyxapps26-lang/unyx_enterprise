@@ -125,7 +125,6 @@ import {
   type TransformSession,
   type SmartGuides,
   type PosterTemplate,
-  EXPECTED_TEMPLATE_NAMES,
   DEFAULT_CANVAS,
   DEFAULT_FIELDS,
   FIELD_META,
@@ -2721,16 +2720,10 @@ function PosterEditorWorkspace({
                 <div className="col-span-2 rounded-lg border border-dashed border-slate-700 p-3 text-slate-400">
                   <FileImage className="mb-2 size-5" />
                   <p className="text-xs font-medium text-slate-300">Nenhum template</p>
-                  <div className="mt-3 space-y-1">
-                    {EXPECTED_TEMPLATE_NAMES.map((name) => (
-                      <p
-                        key={name}
-                        className="truncate rounded bg-slate-800/70 px-1.5 py-1 text-[0.7rem]"
-                      >
-                        {name}
-                      </p>
-                    ))}
-                  </div>
+                  <p className="mt-2 text-[0.7rem] leading-relaxed">
+                    Use &quot;Importar template&quot; para enviar a arte da sua loja (PNG, JPG ou SVG). Depois é só preencher
+                    produto e preço.
+                  </p>
                 </div>
               ) : null}
 

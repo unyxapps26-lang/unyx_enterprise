@@ -12,7 +12,6 @@ import {
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 
-import heroImage from "@/assets/hero.png"
 import { Button } from "@/components/ui/button"
 
 const metrics = [
@@ -32,11 +31,6 @@ export function LandingPage() {
   return (
     <main className="min-h-screen bg-[color:var(--bg-app)] text-[color:var(--text-primary)]">
       <section className="relative isolate min-h-[82vh] overflow-hidden bg-[color:var(--bg-surface)] px-6 py-6 lg:px-10">
-        <img
-          src={heroImage}
-          alt=""
-          className="absolute right-[-80px] top-12 -z-10 h-[420px] w-[420px] opacity-20 lg:right-20 lg:top-8 lg:h-[520px] lg:w-[520px]"
-        />
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <Link to="/" className="text-lg font-semibold tracking-tight">
             Unyx Enterprise

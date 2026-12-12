@@ -44,8 +44,8 @@ ponto a um advogado de propriedade intelectual antes de assinar a Declaração d
 | Design e textos das telas | Titular, com assistentes de IA | Histórico git | PENDENTE (itens 1 e 2) |
 | Componentes de UI (shadcn/Radix) | Terceiros, adaptados no projeto | Licença MIT | APROVADO: licença verificada; não reivindicar autoria do componente original |
 | Bibliotecas npm | Terceiros | `inventario_dependencias.md` | APROVADO: nenhuma licença copyleft forte |
-| Ilustração `hero.png` | Terceiro (modelo do Vite) | — | **REPROVADO** até ser substituída |
-| Modelos de cartaz (`public/templates/cartazes`) | Terceiro (marca "Carrossel Supermercados" e foto de banco de imagens) | — | **REPROVADO** até substituir ou obter autorização |
+| Ilustração `hero.png` | Terceiro (modelo do Vite) | — | RESOLVIDO: removida em 2026-12-11 |
+| Modelos de cartaz (`public/templates/cartazes`) | Terceiro (marca "Carrossel Supermercados" e foto de banco de imagens) | — | RESOLVIDO: removidos em 2026-12-11; a biblioteca pública ficou vazia |
 
 ## 4. Critério de aprovação (item 6.4 do plano)
 
@@ -54,5 +54,5 @@ ponto a um advogado de propriedade intelectual antes de assinar a Declaração d
 - [x] Nenhuma credencial versionada (ver `auditoria_codigo.md`).
 - [ ] Prova de que as três identidades de autor pertencem ao titular.
 - [ ] Orientação jurídica sobre o uso de IA.
-- [ ] Conteúdo de terceiros (hero e cartazes) substituído ou autorizado.
+- [x] Conteúdo de terceiros (hero e cartazes) removido do app (2026-12-11).
 - [ ] Decisão sobre a Edge Function `entregas` e a ponte do Atlas.

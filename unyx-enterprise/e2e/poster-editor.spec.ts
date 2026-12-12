@@ -5,6 +5,24 @@ const userId = "11111111-1111-4111-8111-111111111111"
 const organizationId = "22222222-2222-4222-8222-222222222222"
 const production = process.env.PLAYWRIGHT_PRODUCTION === "true"
 
+// O app não traz modelos prontos (os antigos tinham marca de terceiros); os testes servem um modelo
+// próprio com o mesmo nome no lugar da biblioteca pública.
+const testTemplateSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100">' +
+  '<rect width="800" height="1100" fill="#ffffff"/>' +
+  '<rect width="800" height="220" fill="#d62828"/>' +
+  '<rect y="900" width="800" height="200" fill="#f7b801"/>' +
+  "</svg>"
+
+async function serveTestTemplateLibrary(page: import("@playwright/test").Page) {
+  await page.route("**/templates/cartazes/manifest.json", (route) =>
+    route.fulfill({ json: { templates: [{ file: "aproveite-agora.svg", name: "Aproveite Agora" }] } })
+  )
+  await page.route("**/templates/cartazes/aproveite-agora.svg", (route) =>
+    route.fulfill({ body: testTemplateSvg, contentType: "image/svg+xml" })
+  )
+}
+
 test.describe("authenticated poster editor", () => {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(({ userId }) => {
@@ -14,6 +32,7 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem("unyx-access-mode", "system")
   }, { userId })
 
+  await serveTestTemplateLibrary(page)
   await page.route("https://test.supabase.co/**", async (route) => {
     const url = new URL(route.request().url())
     if (url.pathname.endsWith("/auth/v1/user")) {

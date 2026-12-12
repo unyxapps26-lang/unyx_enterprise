@@ -87,9 +87,9 @@ Levantado em 10/12/2026 a partir de `unyx-enterprise/package.json` e `package-lo
 
 | Arquivo | Origem | Situação | Ação |
 |---|---|---|---|
-| `src/assets/hero.png` (ilustração da página inicial) | Modelo padrão do Vite (terceiro) | **Não é obra própria** | Substituir por arte própria antes do congelamento |
+| `src/assets/hero.png` (ilustração da página inicial) | Modelo padrão do Vite (terceiro) | **Não é obra própria** | Removido do app em 2026-12-11 |
 | `unyx-enterprise/src/assets/react.svg` e `vite.svg`, `icons.svg` na raiz e em `unyx-enterprise/public/` | Modelo padrão do Vite/React | Não usados | Remover |
-| `public/templates/cartazes/*.png` (4 modelos de cartaz) | Contêm o logotipo **"Carrossel Supermercados"** e foto de banco de imagens | **Conteúdo de terceiros** | Substituir por modelos próprios ou guardar autorização por escrito do dono da marca e da licença da foto |
+| `public/templates/cartazes/*.png` (4 modelos de cartaz) | Contêm o logotipo **"Carrossel Supermercados"** e foto de banco de imagens | **Conteúdo de terceiros** | Removidos do app em 2026-12-11 (biblioteca pública vazia) |
 | `public/templates/importacoes/*.xlsx` | Planilhas-modelo de checklists | A confirmar | Confirmar que o conteúdo é próprio |
 | `favicon.svg` (raiz e `public/`) | A confirmar | A confirmar | Confirmar origem |
 | Ícones da interface | `lucide-react` (ISC) | Licença verificada | Manter |

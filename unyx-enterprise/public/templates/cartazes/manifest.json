@@ -1,20 +1,3 @@
 {
-  "templates": [
-    {
-      "file": "aproveite-agora.png",
-      "name": "Aproveite Agora"
-    },
-    {
-      "file": "super-dia.png",
-      "name": "Super Dia"
-    },
-    {
-      "file": "proximo-vencimento.png",
-      "name": "Proximo Vencimento"
-    },
-    {
-      "file": "super-oferta.png",
-      "name": "Super Oferta"
-    }
-  ]
+  "templates": []
 }

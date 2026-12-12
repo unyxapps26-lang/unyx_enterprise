@@ -105,13 +105,6 @@ export type PosterTemplateManifest = {
   templates?: PosterTemplateManifestItem[]
 }
 
-export const EXPECTED_TEMPLATE_NAMES = [
-  "Aproveite Agora",
-  "Proximo Vencimento",
-  "Super Dia",
-  "Super Oferta",
-]
-
 export const DEFAULT_CANVAS = {
   width: 800,
   height: 1100,
