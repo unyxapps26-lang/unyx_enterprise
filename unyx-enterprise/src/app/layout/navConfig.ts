@@ -11,6 +11,7 @@ import {
   CreditCard,
   Contact,
   FileText,
+  Gauge,
   GraduationCap,
   Home,
   HandCoins,
@@ -123,6 +124,7 @@ export const navGroups: Array<{
     label: "Relatórios",
     items: [
       { to: "/app/reports", label: "Relatórios", icon: BarChart2,     perm: "reports" as PermissionKey },
+      { to: "/app/imo",     label: "Maturidade", icon: Gauge,         perm: "imo" as PermissionKey },
       { to: "/app/audit",   label: "Auditoria",  icon: ClipboardList, perm: "audit" as PermissionKey },
     ],
   },
@@ -178,6 +180,7 @@ export const navItemDescriptions: Record<string, string> = {
   "/app/pos/fiscal": "Documentos fiscais e emissão vinculada.",
   "/app/deliveries": "Pedidos, despachos e acompanhamento.",
   "/app/reports": "Análises, exportações e leitura de desempenho.",
+  "/app/imo": "Diagnóstico da operação, índice de maturidade, pendências críticas e plano de ação.",
   "/app/audit": "Eventos, rastreabilidade e histórico de ações.",
   "/app/comms": "Comunicação interna e alinhamento da equipe.",
   "/app/game": "Engajamento, metas e reconhecimento.",

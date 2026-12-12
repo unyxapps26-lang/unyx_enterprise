@@ -23,6 +23,7 @@ export type PermissionKey =
   | "deliveries"
   | "reports"
   | "audit"
+  | "imo"
   | "comms"
   | "game"
   | "academy"
@@ -51,6 +52,7 @@ export const PERMISSION_LABEL: Record<PermissionKey, string> = {
   deliveries: "Entregas",
   reports: "Relatorios",
   audit: "Auditoria",
+  imo: "Maturidade operacional (IMO)",
   comms: "Comms",
   game: "Game",
   academy: "Academy",
@@ -61,7 +63,7 @@ export const PERMISSION_GROUP: Record<string, PermissionKey[]> = {
   "Unyx Ops": ["dashboard", "operations", "alerts", "schedules", "checklists", "front_notes", "front_forms"],
   "Unyx Control": ["branches", "employees", "customers", "users", "settings"],
   "Unyx POS": ["pos_sell", "pos_cash", "pos_products", "pos_posters", "pos_sales", "production_orders", "fiscal_documents", "deliveries"],
-  "Unyx Insight": ["reports", "audit"],
+  "Unyx Insight": ["reports", "audit", "imo"],
   Expansao: ["comms", "game", "academy", "ai"],
 }
 
@@ -88,6 +90,7 @@ export const PERMISSIONS: Record<PermissionKey, UserRole[]> = {
   deliveries: ["owner", "admin", "branch_manager", "supervisor", "operator", "employee"],
   reports: ["owner", "admin", "branch_manager"],
   audit: ["owner", "admin"],
+  imo: ["owner", "admin", "branch_manager", "supervisor"],
   comms: ["owner", "admin", "branch_manager"],
   game: ["owner", "admin", "branch_manager", "supervisor", "operator", "employee"],
   academy: ["owner", "admin", "branch_manager", "supervisor", "operator", "employee"],

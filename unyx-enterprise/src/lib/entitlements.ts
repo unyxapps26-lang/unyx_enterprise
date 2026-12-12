@@ -18,6 +18,7 @@ const ROUTE_MODULES: Array<[prefix: string, module: string]> = [
   ["/app/deliveries", "unyx_deliveries"],
   ["/app/reports", "unyx_insight"],
   ["/app/audit", "unyx_insight"],
+  ["/app/imo", "unyx_insight"],
   ["/app/pos", "unyx_pos"],
   ["/app/stock", "unyx_pos"],
   ["/app/purchases", "unyx_pos"],
